@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17130f">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Tavern</title>
+<style>
+:root{color-scheme:dark;--bg:#17130f;--panel:#282019;--gold:#d5a84f;--muted:#b9a994}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#39291c,var(--bg) 58%);color:#f4ead9;font:16px system-ui,sans-serif;min-height:100vh}
+main{max-width:760px;margin:auto;padding:28px 18px 60px}.brand{text-align:center;margin:20px 0 34px}.brand .mark{font-size:42px}.brand h1{font: bold 38px Georgia,serif;color:var(--gold);margin:4px}.brand p{color:var(--muted);margin:0}
+.panel{background:#282019eF;border:1px solid #6b5034;border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 12px 30px #0005}
+h2{font: bold 23px Georgia,serif;color:var(--gold);margin:0 0 14px}label{display:block;color:var(--muted);font-size:13px;margin:12px 0 5px}
+input,select,textarea{width:100%;padding:12px;border-radius:9px;border:1px solid #71563b;background:#17130f;color:#fff;font:inherit}
+button{border:1px solid #b88a3d;border-radius:10px;padding:12px 16px;background:#9c6c28;color:#fff;font-weight:700;font:inherit;cursor:pointer;margin:8px 6px 0 0}
+button.secondary{background:#34291f;border-color:#66503a}.muted{color:var(--muted)}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:110px}
+.character{padding:14px;border:1px solid #59432e;border-radius:12px;margin:10px 0;background:#201912}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#1b1611;padding:10px;border-radius:9px;text-align:center}.stat b{display:block;color:var(--gold);font-size:21px}
+small{color:var(--muted)}.hidden{display:none}
+</style>
+</head>
+<body><main>
+<header class="brand"><div class="mark">🍺</div><h1>Tavern</h1><p>Твой спутник в приключениях</p></header>
+<section class="panel"><h2>Путевой журнал</h2><p class="muted">Здесь начинается история твоих героев.</p><div id="characters"></div><button id="newCharacter">Создать персонажа</button></section>
+<section class="panel hidden" id="editor"><h2 id="editorTitle">Новый персонаж</h2>
+<label>Имя персонажа</label><input id="name" placeholder="Например, Торин"/>
+<label>Класс</label><input id="className" placeholder="Воин, следопыт, маг..."/>
+<label>Уровень</label><input id="level" type="number" min="1" max="20" value="1"/>
+<div class="row"><div><label>Максимум HP</label><input id="maxHp" type="number" value="10"/></div><div><label>Текущие HP</label><input id="hp" type="number" value="10"/></div><div><label>Класс брони</label><input id="ac" type="number" value="10"/></div></div>
+<h2 style="margin-top:20px">Характеристики</h2><div class="statgrid" id="stats"></div>
+<div class="row"><button id="save">Сохранить героя</button><button class="secondary" id="cancel">Отмена</button></div>
+</section>
+<section class="panel"><small>Первая тестовая версия. Данные хранятся локально в этом браузере.</small></section>
+</main>
+<script>
+const keys=['СИЛ','ЛОВ','ТЕЛ','ИНТ','МДР','ХАР'];let chars=JSON.parse(localStorage.getItem('tavern_chars')||'[]'),editing=null;
+const $=id=>document.getElementById(id);
+keys.forEach((k,i)=>{$('stats').insertAdjacentHTML('beforeend',`<div><label>${k}</label><input id="s${i}" type="number" min="1" max="30" value="10"></div>`)});
+function render(){ $('characters').innerHTML=chars.length?chars.map((c,i)=>`<div class="character"><b>${esc(c.name||'Безымянный герой')}</b><div class="muted">${esc(c.className||'Класс не указан')} · уровень ${c.level} · HP ${c.hp}/${c.maxHp} · КД ${c.ac}</div><button onclick="editChar(${i})">Открыть</button><button class="secondary" onclick="deleteChar(${i})">Удалить</button></div>`).join(''):'<p class="muted">Пока здесь пусто. Создай первого героя!</p>'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function show(c={name:'',className:'',level:1,hp:10,maxHp:10,ac:10,stats:[10,10,10,10,10,10]}){editing=c.index??null;$('editor').classList.remove('hidden');$('editorTitle').textContent=editing===null?'Новый персонаж':'Карточка персонажа';['name','className','level','hp','maxHp','ac'].forEach(k=>$(k).value=c[k]??'');keys.forEach((k,i)=>$('s'+i).value=c.stats?.[i]??10);$('editor').scrollIntoView({behavior:'smooth'})}
+window.editChar=i=>show({...chars[i],index:i});window.deleteChar=i=>{if(confirm('Удалить персонажа?')){chars.splice(i,1);persist()}};
+function persist(){localStorage.setItem('tavern_chars',JSON.stringify(chars));render()}
+$('newCharacter').onclick=()=>show();$('cancel').onclick=()=>$('editor').classList.add('hidden');
+$('save').onclick=()=>{let c={};['name','className','level','hp','maxHp','ac'].forEach(k=>c[k]=$(k).value);c.level=+c.level;c.hp=+c.hp;c.maxHp=+c.maxHp;c.ac=+c.ac;c.stats=keys.map((k,i)=>+$('s'+i).value);if(editing===null)chars.push(c);else chars[editing]=c;persist();$('editor').classList.add('hidden')};
+render();if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
