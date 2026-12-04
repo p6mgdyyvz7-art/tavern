@@ -30,7 +30,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 .equip{min-height:84px;border:1px solid var(--line);border-radius:11px;background:#191c17;padding:9px;display:flex;flex-direction:column;gap:5px;cursor:pointer}
 .equip .name{font-size:12px;color:var(--muted)}.equip .item{font-size:13px;font-weight:600}
 .effect{border:1px solid var(--line);border-radius:11px;padding:11px;margin:8px 0;background:#191c17}
-.effect p{margin:5px 0;color:var(--muted);font-size:13px}
+.effect p{margin:5px 0;color:var(--muted);font-size:13px}.modifier-row{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:7px;align-items:center;margin:7px 0}.effect-modifiers{padding:9px;border:1px solid var(--line);border-radius:10px;background:#191c17}.effect-kind{font-size:11px;color:var(--gold);text-transform:uppercase;letter-spacing:.5px}
 .hidden{display:none!important}.notice{padding:10px;border-radius:9px;background:#343025;color:#d9c99e;font-size:12px;margin:8px 0}
 .footer{text-align:center;color:#777968;font-size:11px;padding:18px}
 .modalback{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:20}
@@ -59,6 +59,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
   </div>
  </div>
  <div class="panel"><h2>Характеристики</h2><div class="stats" id="stats"></div></div>
+ <div class="panel"><h2>Активные эффекты и состояния</h2><div id="characterEffects" class="muted">Нет действующих эффектов.</div></div>
  <div class="panel"><h2>Заметки</h2><div id="notesView" class="muted">Пока пусто.</div></div>
  <div class="panel"><h2>Сводка</h2><div class="row between"><span class="muted">Предметов в сумке</span><b id="bagCount">0</b></div><div class="row between"><span class="muted">Общий вес</span><b id="bagWeight">0 кг</b></div><div class="row between"><span class="muted">Эффектов активно</span><b id="effectCount">0</b></div></div>
 </section>
@@ -105,23 +106,32 @@ const save=()=>{localStorage.setItem("tavern-state",JSON.stringify(state));rende
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const weight=()=>state.items.reduce((s,i)=>s+(+i.weight||0)*(+i.qty||1),0);
 const gearBonus=()=>Object.values(state.equipment).reduce((s,item)=>s+(item?(+item.ac||0):0),0);
+const effectBonus=target=>state.effects.reduce((sum,e)=>sum+(e.modifiers||[]).filter(m=>m.target===target).reduce((n,m)=>n+(Number(m.amount)||0),0),0);
+const currentStat=key=>(Number(state.character.stats[key])||0)+effectBonus("stat:"+key);
+const modifierTargets=[["СИЛ","Сила"],["ЛОВ","Ловкость"],["ТЕЛ","Телосложение"],["ИНТ","Интеллект"],["МДР","Мудрость"],["ХАР","Харизма"],["ac","Класс брони"],["initiative","Инициатива"]];
+const modifierTargetLabel=key=>modifierTargets.find(x=>x[0]===key)?.[1]||modifierTargets.find(x=>x[0]==="ac"&&key==="ac")?.[1]||key;
+const effectKindLabel=kind=>({info:"Информационный",mechanical:"Механический",mixed:"Смешанный"}[kind]||"Информационный");
+function modifierRowsHtml(modifiers){return modifiers.map((m,i)=>`<div class="modifier-row"><select data-mod-target="${i}">${modifierTargets.map(([key,label])=>`<option value="${key}" ${m.target===key?"selected":""}>${label}</option>`).join("")}</select><input data-mod-amount="${i}" type="number" step="any" value="${Number(m.amount)||0}" aria-label="Величина модификатора"><button type="button" class="small danger" data-remove-mod="${i}" aria-label="Удалить модификатор">×</button></div>`).join("")}
 function render(){
  let c=state.character;
  document.getElementById("charName").textContent=c.name;
  document.getElementById("charMeta").textContent=`${c.class} · Уровень ${c.level}`;
- document.getElementById("initiative").textContent=(c.initiative>=0?"+":"")+c.initiative;
- document.getElementById("ac").textContent=c.baseAC+gearBonus();
- document.getElementById("gearAC").textContent=c.baseAC+gearBonus();
+ const initiative=c.initiative+effectBonus("initiative");
+ const armorClass=c.baseAC+gearBonus()+effectBonus("ac");
+ document.getElementById("initiative").textContent=(initiative>=0?"+":"")+initiative;
+ document.getElementById("ac").textContent=armorClass;
+ document.getElementById("gearAC").textContent=armorClass;
  document.getElementById("notesView").textContent=c.notes||"Пока пусто.";
- document.getElementById("stats").innerHTML=Object.entries(c.stats).map(([k,v])=>`<div class="stat"><span>${k}</span><b>${v}</b><small>${Math.floor((v-10)/2)>=0?"+":""}${Math.floor((v-10)/2)}</small></div>`).join("");
+ document.getElementById("stats").innerHTML=Object.entries(c.stats).map(([k])=>{let v=currentStat(k),bonus=effectBonus("stat:"+k),mod=Math.floor((v-10)/2);return `<div class="stat"><span>${k}</span><b>${v}</b><small>${mod>=0?"+":""}${mod}${bonus?` · ${bonus>0?"+":""}${bonus} эфф.`:""}</small></div>`}).join("");
  document.getElementById("inventory").innerHTML=Array.from({length:state.capacity},(_,i)=>{let it=state.items[i];return `<div class="slot ${it?"filled":""}" data-id="${it?it.id:""}">${it?`<span class="emoji">${esc(it.emoji)}</span><strong>${esc(it.name)}</strong><small>× ${it.qty}</small>`:`<span class="muted">＋</span><small>Пусто</small>`}</div>`}).join("");
  document.getElementById("capacityLabel").textContent=state.capacity+" клеток";
  document.getElementById("weightLabel").textContent=weight().toFixed(2)+" кг";
  document.getElementById("bagWeight").textContent=weight().toFixed(2)+" кг";
  document.getElementById("bagCount").textContent=state.items.length+" / "+state.capacity;
  document.getElementById("effectCount").textContent=state.effects.length;
+ document.getElementById("characterEffects").innerHTML=state.effects.length?state.effects.map(e=>`<div class="effect"><div class="row between"><b>${esc(e.name)}</b><span class="effect-kind">${effectKindLabel(e.kind)}</span></div>${e.description?`<p>${esc(e.description)}</p>`:""}<div class="tiny">Осталось: ${Number(e.remaining)||0} ${esc(e.unit||"ходов")}</div>${(e.modifiers||[]).length?`<div class="tiny" style="margin-top:5px">${e.modifiers.map(m=>`${esc(modifierTargetLabel(m.target))}: ${Number(m.amount)>0?"+":""}${Number(m.amount)||0}`).join(" · ")}</div>`:""}</div>`).join(""):'<span class="muted">Нет действующих эффектов.</span>';
  document.getElementById("equipment").innerHTML=Object.entries(state.equipment).map(([slot,it])=>{return `<div class="equip" data-slot="${esc(slot)}"><span class="name">${esc(slot)}</span><span class="item">${it?esc(it.emoji+" "+it.name):"<span class='muted'>Пусто · нажать</span>"}</span></div>`}).join("");
- document.getElementById("effectsList").innerHTML=state.effects.length?state.effects.map(e=>`<div class="effect"><div class="row between"><b>${esc(e.name)}</b><button class="small danger" data-end="${e.id}">Завершить</button></div><p>${esc(e.description||"Без описания")}</p><div class="row between"><span class="tiny">Осталось: ${e.remaining} ${esc(e.unit)}</span><div class="row"><button class="small" data-dec="${e.id}">−</button><button class="small" data-inc="${e.id}">＋</button></div></div></div>`).join(""):'<p class="muted">Пока нет активных эффектов.</p>';
+ document.getElementById("effectsList").innerHTML=state.effects.length?state.effects.map(e=>`<div class="effect"><div class="row between"><div><b>${esc(e.name)}</b><div class="effect-kind">${effectKindLabel(e.kind)}</div></div><button class="small danger" data-end="${e.id}">Завершить</button></div><p>${esc(e.description||"Без описания")}</p>${(e.modifiers||[]).length?`<div class="tiny">Изменения: ${e.modifiers.map(m=>`${esc(modifierTargetLabel(m.target))} ${Number(m.amount)>0?"+":""}${Number(m.amount)||0}`).join(" · ")}</div>`:""}<div class="row between"><span class="tiny">Осталось: ${e.remaining} ${esc(e.unit)}</span><div class="row"><button class="small" data-dec="${e.id}">−</button><button class="small" data-inc="${e.id}">＋</button></div></div></div>`).join(""):'<p class="muted">Пока нет активных эффектов.</p>';
 }
 function modal(title,body){document.getElementById("modalRoot").innerHTML=`<div class="modalback" id="back"><div class="modal"><div class="row between"><h2>${title}</h2><button class="small" id="closeModal">✕</button></div>${body}</div></div>`;document.getElementById("closeModal").onclick=closeModal;document.getElementById("back").onclick=e=>{if(e.target.id==="back")closeModal()}}
 function closeModal(){document.getElementById("modalRoot").innerHTML=""}
@@ -131,7 +141,26 @@ document.getElementById("addItem").onclick=()=>{if(state.items.length>=state.cap
 document.getElementById("inventory").onclick=e=>{let cell=e.target.closest(".slot");if(!cell)return;let id=+cell.dataset.id;if(!id){document.getElementById("addItem").click();return}let it=state.items.find(x=>x.id===id);modal(esc(it.name),`<div class="row"><span style="font-size:40px">${esc(it.emoji)}</span><div><b>${esc(it.name)}</b><div class="tiny">Количество: ${it.qty} · Вес: ${it.weight} кг</div></div></div><p class="muted">${esc(it.description||"Нет описания.")}</p><div class="actions"><button id="minusQty">− 1</button><button id="plusQty">＋ 1</button><button id="equipItem" class="primary">Надеть</button><button id="removeItem" class="danger">Удалить</button></div>`);document.getElementById("minusQty").onclick=()=>{it.qty=Math.max(1,it.qty-1);closeModal();save()};document.getElementById("plusQty").onclick=()=>{it.qty++;closeModal();save()};document.getElementById("removeItem").onclick=()=>{state.items=state.items.filter(x=>x.id!==id);closeModal();save()};document.getElementById("equipItem").onclick=()=>{closeModal();modal("Выбрать слот",Object.keys(state.equipment).map(k=>`<button class="slotpick" data-pick="${esc(k)}" style="margin:4px">${esc(k)}</button>`).join(""));document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{let slot=b.dataset.pick;let old=state.equipment[slot];if(old)state.items.push(old);state.equipment[slot]=it;state.items=state.items.filter(x=>x.id!==id);closeModal();save()})}};
 document.getElementById("equipment").onclick=e=>{let el=e.target.closest(".equip");if(!el)return;let slot=el.dataset.slot,it=state.equipment[slot];let choices=state.items.map(x=>`<button class="slotpick" data-equip="${x.id}" style="display:block;width:100%;margin:6px 0;text-align:left">${esc(x.emoji+" "+x.name)}</button>`).join("");modal(slot,`<div class="tiny">Слот: ${esc(slot)}</div>${it?`<p>Сейчас надето: <b>${esc(it.name)}</b></p><button class="danger" id="unequip">Снять предмет</button>`:""}<h3 style="margin-top:14px">Надеть из сумки</h3>${choices||'<p class="muted">Сумка пуста.</p>'}`);if(document.getElementById("unequip"))document.getElementById("unequip").onclick=()=>{state.items.push(it);state.equipment[slot]=null;closeModal();save()};document.querySelectorAll("[data-equip]").forEach(b=>b.onclick=()=>{let next=state.items.find(x=>x.id===+b.dataset.equip);if(it)state.items.push(it);state.equipment[slot]=next;state.items=state.items.filter(x=>x.id!==next.id);closeModal();save()})};
 document.getElementById("bagSettings").onclick=()=>{modal("Настройки сумки",`<div class="field"><label>Количество клеток</label><input id="capacity" type="number" min="${state.items.length}" max="100" value="${state.capacity}"></div><label class="row"><input id="stacking" type="checkbox" style="width:auto" ${state.stacking?"checked":""}> Разрешить стопки одинаковых предметов</label><div class="actions"><button class="primary" id="saveBag">Сохранить</button></div>`);document.getElementById("saveBag").onclick=()=>{let n=Math.max(state.items.length,+document.getElementById("capacity").value||12);state.capacity=n;state.stacking=document.getElementById("stacking").checked;closeModal();save()}};
-document.getElementById("addEffect").onclick=()=>{modal("Новый эффект",`<div class="field"><label>Название</label><input id="eName" placeholder="Например, Благословение"></div><div class="field"><label>Описание и свойства</label><textarea id="eDesc"></textarea></div><div class="grid2"><div class="field"><label>Длительность</label><input id="eDuration" type="number" min="1" value="10"></div><div class="field"><label>Единица</label><select id="eUnit"><option>ходов</option><option>минут</option><option>часов</option><option>дней</option><option>условий</option></select></div></div><div class="actions"><button class="primary" id="saveEffect">Добавить эффект</button></div>`);document.getElementById("saveEffect").onclick=()=>{let name=document.getElementById("eName").value.trim();if(!name)return alert("Введи название.");state.effects.push({id:Date.now(),name,description:document.getElementById("eDesc").value,remaining:Math.max(1,+document.getElementById("eDuration").value||1),unit:document.getElementById("eUnit").value});closeModal();save()}};
+document.getElementById("addEffect").onclick=()=>{
+ let draftModifiers=[{target:"СИЛ",amount:1}];
+ const buildModifierSection=()=>`<div id="modifierSection" class="effect-modifiers"><div class="tiny">Укажи только те числовые изменения, которые эффект действительно даёт персонажу.</div><div id="modifierRows">${modifierRowsHtml(draftModifiers)}</div><button type="button" class="small" id="addModifier">＋ Добавить изменение</button></div>`;
+ modal("Новый эффект",`<div class="field"><label>Название</label><input id="eName" placeholder="Например, Благословение"></div><div class="field"><label>Описание и свойства</label><textarea id="eDesc" placeholder="Что происходит с персонажем?"></textarea></div><div class="field"><label>Тип эффекта</label><select id="eKind"><option value="info">Информационный: только отображается</option><option value="mechanical">Механический: меняет параметры</option><option value="mixed">Смешанный: описание и изменения</option></select></div><div id="modifierWrap" class="hidden"><div class="field"><label>Изменения параметров</label>${buildModifierSection()}</div></div><div class="grid2"><div class="field"><label>Длительность</label><input id="eDuration" type="number" min="1" value="10"></div><div class="field"><label>Единица</label><select id="eUnit"><option>ходов</option><option>минут</option><option>часов</option><option>дней</option><option>условий</option></select></div></div><div class="actions"><button class="primary" id="saveEffect">Добавить эффект</button></div>`);
+ const kind=document.getElementById("eKind"),wrap=document.getElementById("modifierWrap"),rows=document.getElementById("modifierRows");
+ const readModifiers=()=>[...rows.querySelectorAll(".modifier-row")].map((row,i)=>({target:row.querySelector("[data-mod-target]").value,amount:Number(row.querySelector("[data-mod-amount]").value)||0}));
+ const refreshRows=()=>{draftModifiers=readModifiers();rows.innerHTML=modifierRowsHtml(draftModifiers)};
+ const syncKind=()=>wrap.classList.toggle("hidden",kind.value==="info");
+ kind.onchange=syncKind;
+ document.getElementById("addModifier").onclick=()=>{draftModifiers=readModifiers();draftModifiers.push({target:"СИЛ",amount:1});rows.innerHTML=modifierRowsHtml(draftModifiers)};
+ rows.onclick=e=>{const btn=e.target.closest("[data-remove-mod]");if(!btn)return;draftModifiers=readModifiers();draftModifiers.splice(Number(btn.dataset.removeMod),1);if(!draftModifiers.length)draftModifiers.push({target:"СИЛ",amount:0});rows.innerHTML=modifierRowsHtml(draftModifiers)};
+ document.getElementById("saveEffect").onclick=()=>{
+  const name=document.getElementById("eName").value.trim();
+  if(!name)return alert("Введи название.");
+  const effectKind=kind.value,modifiers=effectKind==="info"?[]:readModifiers().filter(m=>m.amount!==0);
+  if(effectKind!=="info"&&!modifiers.length)return alert("Добавь хотя бы одно числовое изменение или выбери информационный эффект.");
+  state.effects.push({id:Date.now(),name,description:document.getElementById("eDesc").value,kind:effectKind,modifiers,remaining:Math.max(1,+document.getElementById("eDuration").value||1),unit:document.getElementById("eUnit").value});
+  closeModal();save();
+ };
+};
 document.getElementById("effectsList").onclick=e=>{let id=+(e.target.dataset.dec||e.target.dataset.inc||e.target.dataset.end);if(!id)return;let ef=state.effects.find(x=>x.id===id);if(e.target.dataset.end){state.effects=state.effects.filter(x=>x.id!==id)}else if(e.target.dataset.dec){ef.remaining--;if(ef.remaining<=0)state.effects=state.effects.filter(x=>x.id!==id)}else ef.remaining++;save()};
 render();
 </script>
