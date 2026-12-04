@@ -109,7 +109,7 @@ const gearBonus=()=>Object.values(state.equipment).reduce((s,item)=>s+(item?(+it
 const effectBonus=target=>state.effects.reduce((sum,e)=>sum+((e.kind==="mechanical"||e.kind==="mixed")?(e.modifiers||[]).filter(m=>m.target===target).reduce((n,m)=>n+(Number(m.amount)||0),0):0),0);
 const currentStat=key=>(Number(state.character.stats[key])||0)+effectBonus("stat:"+key);
 const modifierTargets=[["stat:СИЛ","Сила"],["stat:ЛОВ","Ловкость"],["stat:ТЕЛ","Телосложение"],["stat:ИНТ","Интеллект"],["stat:МДР","Мудрость"],["stat:ХАР","Харизма"],["ac","Класс брони"],["initiative","Инициатива"]];
-state.effects=(Array.isArray(state.effects)?state.effects:[]).map((e,i)=>{const modifiers=Array.isArray(e.modifiers)?e.modifiers.map(m=>({...m,target:modifierTargets.some(([key])=>key===m.target)?m.target:(modifierTargets.some(([key])=>key==="stat:"+m.target)?"stat:"+m.target:m.target),amount:Number(m.amount)||0})):[];const kind=["info","mechanical","mixed"].includes(e.kind)?e.kind:(modifiers.length?"mechanical":"info");return {...e,id:e.id??(Date.now()+i),name:String(e.name||"Эффект"),description:String(e.description||""),kind,modifiers,remaining:Math.max(0,Number(e.remaining)||0),unit:String(e.unit||"ходов")}});
+state.effects=(Array.isArray(state.effects)?state.effects:[]).map((e,i)=>{const modifiers=Array.isArray(e.modifiers)?e.modifiers.map(m=>({...m,target:modifierTargets.some(([key])=>key===m.target)?m.target:(modifierTargets.some(([key])=>key==="stat:"+m.target)?"stat:"+m.target:m.target),amount:Number(m.amount)||0})):[];const kind=["info","mechanical","mixed"].includes(e.kind)?e.kind:(modifiers.length?"mechanical":"info");return {...e,id:e.id??(Date.now()+i),name:String(e.name||"Эффект"),description:String(e.description||""),kind,modifiers,remaining:Math.max(0,Number(e.remaining)||0),unit:String(e.unit||"ходов")}}).filter(e=>e.remaining>0);
 const modifierTargetLabel=key=>modifierTargets.find(x=>x[0]===key)?.[1]||modifierTargets.find(x=>x[0]==="ac"&&key==="ac")?.[1]||key;
 const effectKindLabel=kind=>({info:"Информационный",mechanical:"Механический",mixed:"Смешанный"}[kind]||"Информационный");
 function modifierRowsHtml(modifiers){return modifiers.map((m,i)=>`<div class="modifier-row"><select data-mod-target="${i}">${modifierTargets.map(([key,label])=>`<option value="${key}" ${m.target===key?"selected":""}>${label}</option>`).join("")}</select><input data-mod-amount="${i}" type="number" step="any" value="${Number(m.amount)||0}" aria-label="Величина модификатора"><button type="button" class="small danger" data-remove-mod="${i}" aria-label="Удалить модификатор">×</button></div>`).join("")}
@@ -162,7 +162,7 @@ document.getElementById("addEffect").onclick=()=>{
   closeModal();save();
  };
 };
-document.getElementById("effectsList").onclick=e=>{let id=+(e.target.dataset.dec||e.target.dataset.inc||e.target.dataset.end);if(!id)return;let ef=state.effects.find(x=>x.id===id);if(e.target.dataset.end){state.effects=state.effects.filter(x=>x.id!==id)}else if(e.target.dataset.dec){ef.remaining--;if(ef.remaining<=0)state.effects=state.effects.filter(x=>x.id!==id)}else ef.remaining++;save()};
+document.getElementById("effectsList").onclick=e=>{let id=+(e.target.dataset.dec||e.target.dataset.inc||e.target.dataset.end);if(!id)return;let ef=state.effects.find(x=>x.id===id);if(!ef)return;if(e.target.dataset.end){state.effects=state.effects.filter(x=>x.id!==id)}else if(e.target.dataset.dec){ef.remaining--;if(ef.remaining<=0)state.effects=state.effects.filter(x=>x.id!==id)}else ef.remaining++;save()};
 render();
 </script>
 </body></html>
