@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171915">
+<title>Tavern · тестовая версия</title>
+<style>
+:root{--bg:#171915;--panel:#22251f;--panel2:#2b2f27;--line:#414638;--text:#eee9dc;--muted:#aaa995;--gold:#c8a96b;--green:#9da77b;--red:#c77d6e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,textarea,select{font:inherit}button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:10px 13px;cursor:pointer}
+button.primary{background:var(--gold);color:#211d14;border-color:var(--gold);font-weight:700}
+button.small{padding:6px 9px;font-size:13px}button.danger{color:#f0a092}
+header{padding:20px 17px 12px;display:flex;align-items:center;justify-content:space-between;max-width:900px;margin:auto}
+.brand{font-family:Georgia,serif;font-size:27px;letter-spacing:1px;color:var(--gold)}.sub{font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase}
+main{max-width:900px;margin:auto;padding:0 14px 90px}
+.tabs{display:flex;gap:7px;overflow:auto;padding:8px 0 15px;position:sticky;top:0;background:var(--bg);z-index:5}
+.tab{white-space:nowrap;flex:1;min-width:max-content}.tab.active{border-color:var(--gold);color:var(--gold);background:#333025}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px;margin-bottom:12px}
+h2{font:20px Georgia,serif;margin:0 0 12px;color:var(--gold)}h3{font-size:15px;margin:0 0 8px}
+.muted{color:var(--muted)}.tiny{font-size:12px;color:var(--muted)}.row{display:flex;align-items:center;gap:8px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}
+input,textarea,select{width:100%;border:1px solid var(--line);background:#171a16;color:var(--text);border-radius:9px;padding:10px;outline:none}
+textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 0}.field label{font-size:12px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.stat{background:#191c17;border:1px solid var(--line);border-radius:10px;text-align:center;padding:9px 3px}.stat b{display:block;font-size:20px;color:var(--gold)}.stat span{font-size:10px;color:var(--muted);text-transform:uppercase}
+.inventory{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.slot{min-height:88px;border:1px dashed #59604c;border-radius:11px;background:#1a1d18;padding:8px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;position:relative}
+.slot.filled{border-style:solid;background:#292d24}.slot .emoji{font-size:25px}.slot strong{font-size:12px;line-height:1.2}.slot small{color:var(--muted);font-size:11px}
+.slot.selected{outline:2px solid var(--gold)}.equipment{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.equip{min-height:84px;border:1px solid var(--line);border-radius:11px;background:#191c17;padding:9px;display:flex;flex-direction:column;gap:5px;cursor:pointer}
+.equip .name{font-size:12px;color:var(--muted)}.equip .item{font-size:13px;font-weight:600}
+.effect{border:1px solid var(--line);border-radius:11px;padding:11px;margin:8px 0;background:#191c17}
+.effect p{margin:5px 0;color:var(--muted);font-size:13px}
+.hidden{display:none!important}.notice{padding:10px;border-radius:9px;background:#343025;color:#d9c99e;font-size:12px;margin:8px 0}
+.footer{text-align:center;color:#777968;font-size:11px;padding:18px}
+.modalback{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:18px;width:100%;max-width:600px;max-height:88vh;overflow:auto}
+.modal h2{margin-bottom:5px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(min-width:650px){.modalback{align-items:center}.modal{border-radius:18px}.inventory{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:390px){.stats{grid-template-columns:repeat(3,1fr)}.inventory{grid-template-columns:repeat(3,minmax(0,1fr))}.brand{font-size:24px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">Tavern</div><div class="sub">помощник игрока · тестовая версия</div></div><div class="tiny">v0.1</div></header>
+<main>
+<nav class="tabs">
+<button class="tab active" data-tab="character">Персонаж</button>
+<button class="tab" data-tab="bag">Инвентарь</button>
+<button class="tab" data-tab="gear">Экипировка</button>
+<button class="tab" data-tab="effects">Эффекты</button>
+</nav>
+<section id="character" class="screen">
+ <div class="panel">
+  <div class="row between"><h2>Карточка персонажа</h2><button class="small" id="editChar">Изменить</button></div>
+  <h3 id="charName">Безымянный искатель</h3><div class="muted" id="charMeta">Персонаж · Уровень 1</div>
+  <div class="grid2" style="margin-top:12px">
+   <div class="stat"><span>Класс брони</span><b id="ac">10</b></div>
+   <div class="stat"><span>Инициатива</span><b id="initiative">+0</b></div>
+  </div>
+ </div>
+ <div class="panel"><h2>Характеристики</h2><div class="stats" id="stats"></div></div>
+ <div class="panel"><h2>Заметки</h2><div id="notesView" class="muted">Пока пусто.</div></div>
+ <div class="panel"><h2>Сводка</h2><div class="row between"><span class="muted">Предметов в сумке</span><b id="bagCount">0</b></div><div class="row between"><span class="muted">Общий вес</span><b id="bagWeight">0 кг</b></div><div class="row between"><span class="muted">Эффектов активно</span><b id="effectCount">0</b></div></div>
+</section>
+<section id="bag" class="screen hidden">
+ <div class="panel">
+  <div class="row between"><h2>Сумка</h2><button class="primary" id="addItem">＋ Предмет</button></div>
+  <div class="row between tiny"><span>Единая сетка предметов</span><span id="capacityLabel">12 клеток</span></div>
+  <div class="inventory" id="inventory" style="margin-top:12px"></div>
+  <div class="row between" style="margin-top:12px"><span class="tiny">Вес сумки</span><b id="weightLabel">0 кг</b></div>
+  <div class="tiny">Нажми на предмет, чтобы посмотреть его описание и действия. В этой версии предметы можно перемещать между сумкой и экипировкой через карточку предмета.</div>
+ </div>
+ <div class="panel"><div class="row between"><h3>Правила сумки</h3><button class="small" id="bagSettings">Настроить</button></div><div class="tiny">Вместимость и правило стопок задаются для тестовой кампании.</div></div>
+</section>
+<section id="gear" class="screen hidden">
+ <div class="panel">
+  <h2>Экипировка</h2><div class="tiny" style="margin-bottom:12px">Нажми на слот, чтобы надеть предмет из сумки или снять уже надетый.</div>
+  <div class="equipment" id="equipment"></div>
+  <div class="notice">Бонусы экипировки в тестовой версии складываются автоматически. Сейчас поддерживается бонус к КД.</div>
+  <div class="row between"><span class="muted">Итоговый класс брони</span><b id="gearAC" style="color:var(--gold);font-size:22px">10</b></div>
+ </div>
+</section>
+<section id="effects" class="screen hidden">
+ <div class="panel">
+  <div class="row between"><h2>Активные эффекты</h2><button class="primary" id="addEffect">＋ Эффект</button></div>
+  <div class="tiny">Эффекты добавляются и завершаются вручную. Счётчик можно менять после каждого хода.</div>
+  <div id="effectsList" style="margin-top:12px"></div>
+ </div>
+</section>
+<div class="footer">Tavern · ранний прототип. Правила и база предметов пока демонстрационные.</div>
+</main>
+<div id="modalRoot"></div>
+<script>
+const defaultState={
+ character:{name:"Безымянный искатель",class:"Приключенец",level:1,notes:"",baseAC:10,initiative:0,stats:{СИЛ:10,ЛОВ:10,ТЕЛ:10,ИНТ:10,МДР:10,ХАР:10}},
+ capacity:12,stacking:true,items:[
+ {id:1,name:"Короткий меч",emoji:"⚔️",qty:1,weight:1,description:"Лёгкое клинковое оружие.",ac:0},
+ {id:2,name:"Кожаный доспех",emoji:"🦺",qty:1,weight:5,description:"Лёгкая броня.",ac:1},
+ {id:3,name:"Зелье лечения",emoji:"🧪",qty:2,weight:.25,description:"Алое зелье с целебным эффектом.",ac:0}
+ ],equipment:{Голова:null,Броня:null,Плащ:null,Перчатки:null,Правая:"",Левая:"",Кольцо1:null,Кольцо2:null,Пояс:null,Обувь:null},effects:[]
+};
+let state;
+try{state=JSON.parse(localStorage.getItem("tavern-state"))||structuredClone(defaultState)}catch(e){state=structuredClone(defaultState)}
+const save=()=>{localStorage.setItem("tavern-state",JSON.stringify(state));render()};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const weight=()=>state.items.reduce((s,i)=>s+(+i.weight||0)*(+i.qty||1),0);
+const gearBonus=()=>Object.values(state.equipment).reduce((s,item)=>s+(item?(+item.ac||0):0),0);
+function render(){
+ let c=state.character;
+ document.getElementById("charName").textContent=c.name;
+ document.getElementById("charMeta").textContent=`${c.class} · Уровень ${c.level}`;
+ document.getElementById("initiative").textContent=(c.initiative>=0?"+":"")+c.initiative;
+ document.getElementById("ac").textContent=c.baseAC+gearBonus();
+ document.getElementById("gearAC").textContent=c.baseAC+gearBonus();
+ document.getElementById("notesView").textContent=c.notes||"Пока пусто.";
+ document.getElementById("stats").innerHTML=Object.entries(c.stats).map(([k,v])=>`<div class="stat"><span>${k}</span><b>${v}</b><small>${Math.floor((v-10)/2)>=0?"+":""}${Math.floor((v-10)/2)}</small></div>`).join("");
+ document.getElementById("inventory").innerHTML=Array.from({length:state.capacity},(_,i)=>{let it=state.items[i];return `<div class="slot ${it?"filled":""}" data-id="${it?it.id:""}">${it?`<span class="emoji">${esc(it.emoji)}</span><strong>${esc(it.name)}</strong><small>× ${it.qty}</small>`:`<span class="muted">＋</span><small>Пусто</small>`}</div>`}).join("");
+ document.getElementById("capacityLabel").textContent=state.capacity+" клеток";
+ document.getElementById("weightLabel").textContent=weight().toFixed(2)+" кг";
+ document.getElementById("bagWeight").textContent=weight().toFixed(2)+" кг";
+ document.getElementById("bagCount").textContent=state.items.length+" / "+state.capacity;
+ document.getElementById("effectCount").textContent=state.effects.length;
+ document.getElementById("equipment").innerHTML=Object.entries(state.equipment).map(([slot,it])=>{return `<div class="equip" data-slot="${esc(slot)}"><span class="name">${esc(slot)}</span><span class="item">${it?esc(it.emoji+" "+it.name):"<span class='muted'>Пусто · нажать</span>"}</span></div>`}).join("");
+ document.getElementById("effectsList").innerHTML=state.effects.length?state.effects.map(e=>`<div class="effect"><div class="row between"><b>${esc(e.name)}</b><button class="small danger" data-end="${e.id}">Завершить</button></div><p>${esc(e.description||"Без описания")}</p><div class="row between"><span class="tiny">Осталось: ${e.remaining} ${esc(e.unit)}</span><div class="row"><button class="small" data-dec="${e.id}">−</button><button class="small" data-inc="${e.id}">＋</button></div></div></div>`).join(""):'<p class="muted">Пока нет активных эффектов.</p>';
+}
+function modal(title,body){document.getElementById("modalRoot").innerHTML=`<div class="modalback" id="back"><div class="modal"><div class="row between"><h2>${title}</h2><button class="small" id="closeModal">✕</button></div>${body}</div></div>`;document.getElementById("closeModal").onclick=closeModal;document.getElementById("back").onclick=e=>{if(e.target.id==="back")closeModal()}}
+function closeModal(){document.getElementById("modalRoot").innerHTML=""}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".screen").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab))});
+document.getElementById("editChar").onclick=()=>{let c=state.character;modal("Персонаж",`<div class="field"><label>Имя</label><input id="fName" value="${esc(c.name)}"></div><div class="grid2"><div class="field"><label>Класс</label><input id="fClass" value="${esc(c.class)}"></div><div class="field"><label>Уровень</label><input id="fLevel" type="number" min="1" value="${c.level}"></div></div><div class="grid2"><div class="field"><label>Базовый КД</label><input id="fAC" type="number" value="${c.baseAC}"></div><div class="field"><label>Инициатива</label><input id="fInit" type="number" value="${c.initiative}"></div></div><div class="field"><label>Заметки</label><textarea id="fNotes">${esc(c.notes)}</textarea></div><h3>Характеристики</h3><div class="grid2">${Object.entries(c.stats).map(([k,v])=>`<div class="field"><label>${k}</label><input type="number" id="s${k}" value="${v}"></div>`).join("")}</div><div class="actions"><button class="primary" id="saveChar">Сохранить</button></div>`);document.getElementById("saveChar").onclick=()=>{c.name=document.getElementById("fName").value||"Безымянный";c.class=document.getElementById("fClass").value;c.level=+document.getElementById("fLevel").value||1;c.baseAC=+document.getElementById("fAC").value||10;c.initiative=+document.getElementById("fInit").value||0;c.notes=document.getElementById("fNotes").value;Object.keys(c.stats).forEach(k=>c.stats[k]=+document.getElementById("s"+k).value||10);closeModal();save()}};
+document.getElementById("addItem").onclick=()=>{if(state.items.length>=state.capacity){alert("Сумка полна. Увеличь вместимость в настройках.");return}modal("Новый предмет",`<div class="field"><label>Название</label><input id="iName" placeholder="Например, факел"></div><div class="grid2"><div class="field"><label>Эмодзи</label><input id="iEmoji" value="🎒"></div><div class="field"><label>Количество</label><input id="iQty" type="number" min="1" value="1"></div><div class="field"><label>Вес, кг</label><input id="iWeight" type="number" min="0" step=".1" value="0"></div><div class="field"><label>Бонус к КД</label><input id="iAC" type="number" value="0"></div></div><div class="field"><label>Описание</label><textarea id="iDesc"></textarea></div><div class="actions"><button class="primary" id="saveItem">Добавить в сумку</button></div>`);document.getElementById("saveItem").onclick=()=>{let name=document.getElementById("iName").value.trim();if(!name)return alert("Введи название предмета.");state.items.push({id:Date.now(),name,emoji:document.getElementById("iEmoji").value||"🎒",qty:Math.max(1,+document.getElementById("iQty").value||1),weight:+document.getElementById("iWeight").value||0,ac:+document.getElementById("iAC").value||0,description:document.getElementById("iDesc").value});closeModal();save()}};
+document.getElementById("inventory").onclick=e=>{let cell=e.target.closest(".slot");if(!cell)return;let id=+cell.dataset.id;if(!id){document.getElementById("addItem").click();return}let it=state.items.find(x=>x.id===id);modal(esc(it.name),`<div class="row"><span style="font-size:40px">${esc(it.emoji)}</span><div><b>${esc(it.name)}</b><div class="tiny">Количество: ${it.qty} · Вес: ${it.weight} кг</div></div></div><p class="muted">${esc(it.description||"Нет описания.")}</p><div class="actions"><button id="minusQty">− 1</button><button id="plusQty">＋ 1</button><button id="equipItem" class="primary">Надеть</button><button id="removeItem" class="danger">Удалить</button></div>`);document.getElementById("minusQty").onclick=()=>{it.qty=Math.max(1,it.qty-1);closeModal();save()};document.getElementById("plusQty").onclick=()=>{it.qty++;closeModal();save()};document.getElementById("removeItem").onclick=()=>{state.items=state.items.filter(x=>x.id!==id);closeModal();save()};document.getElementById("equipItem").onclick=()=>{closeModal();modal("Выбрать слот",Object.keys(state.equipment).map(k=>`<button class="slotpick" data-pick="${esc(k)}" style="margin:4px">${esc(k)}</button>`).join(""));document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{let slot=b.dataset.pick;let old=state.equipment[slot];if(old)state.items.push(old);state.equipment[slot]=it;state.items=state.items.filter(x=>x.id!==id);closeModal();save()})}};
+document.getElementById("equipment").onclick=e=>{let el=e.target.closest(".equip");if(!el)return;let slot=el.dataset.slot,it=state.equipment[slot];let choices=state.items.map(x=>`<button class="slotpick" data-equip="${x.id}" style="display:block;width:100%;margin:6px 0;text-align:left">${esc(x.emoji+" "+x.name)}</button>`).join("");modal(slot,`<div class="tiny">Слот: ${esc(slot)}</div>${it?`<p>Сейчас надето: <b>${esc(it.name)}</b></p><button class="danger" id="unequip">Снять предмет</button>`:""}<h3 style="margin-top:14px">Надеть из сумки</h3>${choices||'<p class="muted">Сумка пуста.</p>'}`);if(document.getElementById("unequip"))document.getElementById("unequip").onclick=()=>{state.items.push(it);state.equipment[slot]=null;closeModal();save()};document.querySelectorAll("[data-equip]").forEach(b=>b.onclick=()=>{let next=state.items.find(x=>x.id===+b.dataset.equip);if(it)state.items.push(it);state.equipment[slot]=next;state.items=state.items.filter(x=>x.id!==next.id);closeModal();save()})};
+document.getElementById("bagSettings").onclick=()=>modal("Настройки сумки",`<div class="field"><label>Количество клеток</label><input id="capacity" type="number" min="${state.items.length}" max="100" value="${state.capacity}"></div><label class="row"><input id="stacking" type="checkbox" style="width:auto" ${state.stacking?"checked":""}> Разрешить стопки одинаковых предметов</label><div class="actions"><button class="primary" id="saveBag">Сохранить</button></div>`),document.getElementById("saveBag").onclick=()=>{let n=Math.max(state.items.length,+document.getElementById("capacity").value||12);state.capacity=n;state.stacking=document.getElementById("stacking").checked;closeModal();save()};
+document.getElementById("addEffect").onclick=()=>modal("Новый эффект",`<div class="field"><label>Название</label><input id="eName" placeholder="Например, Благословение"></div><div class="field"><label>Описание и свойства</label><textarea id="eDesc"></textarea></div><div class="grid2"><div class="field"><label>Длительность</label><input id="eDuration" type="number" min="1" value="10"></div><div class="field"><label>Единица</label><select id="eUnit"><option>ходов</option><option>минут</option><option>часов</option><option>дней</option><option>условий</option></select></div></div><div class="actions"><button class="primary" id="saveEffect">Добавить эффект</button></div>`),document.getElementById("saveEffect").onclick=()=>{let name=document.getElementById("eName").value.trim();if(!name)return alert("Введи название.");state.effects.push({id:Date.now(),name,description:document.getElementById("eDesc").value,remaining:Math.max(1,+document.getElementById("eDuration").value||1),unit:document.getElementById("eUnit").value});closeModal();save()};
+document.getElementById("effectsList").onclick=e=>{let id=+(e.target.dataset.dec||e.target.dataset.inc||e.target.dataset.end);if(!id)return;let ef=state.effects.find(x=>x.id===id);if(e.target.dataset.end){state.effects=state.effects.filter(x=>x.id!==id)}else if(e.target.dataset.dec){ef.remaining--;if(ef.remaining<=0)state.effects=state.effects.filter(x=>x.id!==id)}else ef.remaining++;save()};
+render();
+</script>
+</body></html>
