@@ -118,7 +118,7 @@ function render(){
  document.getElementById("charName").textContent=c.name;
  document.getElementById("charMeta").textContent=`${c.class} · Уровень ${c.level}`;
  const initiative=(Number(c.initiative)||0)+effectBonus("initiative");
- const armorClass=(Number(c.baseAC)||10)+gearBonus()+effectBonus("ac");
+ const baseAC=Number(c.baseAC);const armorClass=(Number.isFinite(baseAC)?baseAC:10)+gearBonus()+effectBonus("ac");
  document.getElementById("initiative").textContent=(initiative>=0?"+":"")+initiative;
  document.getElementById("ac").textContent=armorClass;
  document.getElementById("gearAC").textContent=armorClass;
