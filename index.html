@@ -112,7 +112,7 @@ const normalizeState=raw=>{
  const normalizeItem=(item,index)=>{
   if(!item||typeof item!=="object"||Array.isArray(item))return null;
   const number=(value,fallback)=>{const n=Number(value);return Number.isFinite(n)?n:fallback};
-  return {...item,id:item.id??(Date.now()+index),name:String(item.name||"Без названия"),emoji:String(item.emoji||"🎒"),qty:Math.max(1,number(item.qty,1)),weight:Math.max(0,number(item.weight,0)),ac:number(item.ac,0),description:String(item.description||"")};
+  const id=Number(item.id);return {...item,id:Number.isFinite(id)?id:Date.now()+index,name:String(item.name||"Без названия"),emoji:String(item.emoji||"🎒"),qty:Math.max(1,number(item.qty,1)),weight:Math.max(0,number(item.weight,0)),ac:number(item.ac,0),description:String(item.description||"")};
  };
  const rawItems=Array.isArray(source.items)?source.items:base.items;
  const items=rawItems.map(normalizeItem).filter(Boolean);
