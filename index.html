@@ -102,6 +102,28 @@ const defaultState={
 };
 let state;
 try{state=JSON.parse(localStorage.getItem("tavern-state"))||structuredClone(defaultState)}catch(e){state=structuredClone(defaultState)}
+const normalizeState=raw=>{
+ const source=raw&&typeof raw==="object"&&!Array.isArray(raw)?raw:{};
+ const base=structuredClone(defaultState);
+ const character=source.character&&typeof source.character==="object"&&!Array.isArray(source.character)?source.character:{};
+ const sourceStats=character.stats&&typeof character.stats==="object"&&!Array.isArray(character.stats)?character.stats:{};
+ const stats={...base.character.stats,...sourceStats};
+ Object.keys(stats).forEach(key=>{const value=Number(stats[key]);stats[key]=Number.isFinite(value)?value:10});
+ const normalizeItem=(item,index)=>{
+  if(!item||typeof item!=="object"||Array.isArray(item))return null;
+  const number=(value,fallback)=>{const n=Number(value);return Number.isFinite(n)?n:fallback};
+  return {...item,id:item.id??(Date.now()+index),name:String(item.name||"Без названия"),emoji:String(item.emoji||"🎒"),qty:Math.max(1,number(item.qty,1)),weight:Math.max(0,number(item.weight,0)),ac:number(item.ac,0),description:String(item.description||"")};
+ };
+ const rawItems=Array.isArray(source.items)?source.items:base.items;
+ const items=rawItems.map(normalizeItem).filter(Boolean);
+ const rawEquipment=source.equipment&&typeof source.equipment==="object"&&!Array.isArray(source.equipment)?source.equipment:{};
+ const equipment={...base.equipment,...rawEquipment};
+ Object.keys(equipment).forEach(slot=>{const item=equipment[slot];equipment[slot]=item&&typeof item==="object"&&!Array.isArray(item)?normalizeItem(item,items.length+Object.keys(equipment).indexOf(slot)):null});
+ const number=(value,fallback)=>{const n=Number(value);return Number.isFinite(n)?n:fallback};
+ const capacity=Math.max(items.length,Math.min(100,Math.max(1,Math.floor(number(source.capacity,base.capacity)))));
+ return {...base,...source,character:{...base.character,...character,name:String(character.name||base.character.name),class:String(character.class||base.character.class),level:Math.max(1,number(character.level,1)),notes:String(character.notes||""),baseAC:number(character.baseAC,10),initiative:number(character.initiative,0),stats},capacity,stacking:source.stacking!==false,items,equipment,effects:Array.isArray(source.effects)?source.effects:[]};
+};
+state=normalizeState(state);
 const save=()=>{localStorage.setItem("tavern-state",JSON.stringify(state));render()};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const weight=()=>state.items.reduce((s,i)=>s+(+i.weight||0)*(+i.qty||1),0);
