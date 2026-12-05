@@ -23,6 +23,15 @@ jobs:
         run: node scripts/validate-tavern.mjs
       - name: Validate knowledge catalog
         run: node scripts/validate-knowledge.mjs
+      - name: Import complete licensed SRD reference corpora
+        run: node scripts/import-srd-reference.mjs
+      - name: Upload generated SRD reference catalogs
+        uses: actions/upload-artifact@v4
+        with:
+          name: tavern-srd-reference-catalogs
+          path: data/knowledge/reference/*.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Validate spell name lists and catalog coverage
         run: node scripts/validate-spell-coverage.mjs
       - name: Download official SRD PDFs and extract text
