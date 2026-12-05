@@ -9,13 +9,17 @@
       "id": "dnd5e-2014",
       "label": "D&D 5e (2014)",
       "sourceId": "wotc-srd-5.1",
-      "dataFile": "2014/core.json"
+      "dataFile": "2014/core.json",
+      "referenceFile": "reference/2014.json",
+      "referenceRecordCount": 2598
     },
     {
       "id": "dnd5e-2024",
       "label": "D&D 5e (2024)",
       "sourceId": "wotc-srd-5.2.1",
-      "dataFile": "2024/core.json"
+      "dataFile": "2024/core.json",
+      "referenceFile": "reference/2024.json",
+      "referenceRecordCount": 1875
     }
   ],
   "sources": [
