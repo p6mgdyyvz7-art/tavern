@@ -157,7 +157,7 @@ function parseMonster(record, year) {
     }
   }
 
-  for (const [heading, key] of [["Traits", "traits"], ["Actions", "actions"], ["Reactions", "reactions"], ["Legendary Actions", "legendaryActions"]]) {
+  for (const [heading, key] of [["Traits", "traits"], ["Actions", "actions"], ["Bonus Actions", "bonusActions"], ["Reactions", "reactions"], ["Legendary Actions", "legendaryActions"]]) {
     const entries = parseActions(markdown, heading);
     if (entries.length) content[key] = entries;
   }
