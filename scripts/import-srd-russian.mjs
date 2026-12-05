@@ -13,6 +13,14 @@ const outputDir = path.join(root, "data/knowledge/localized");
 const englishDir = path.join(root, "data/knowledge/reference");
 const slug = value => value.normalize("NFKD").toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "entry";
 const key = value => value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "");
+const armorEnglishNames = new Map([
+  ["Стёганый доспех", "Padded Armor"], ["Кожаный доспех", "Leather Armor"],
+  ["Проклёпанный кожаный доспех", "Studded Leather Armor"], ["Шкурный доспех", "Hide Armor"],
+  ["Кольчужная рубаха", "Chain Shirt"], ["Чешуйчатый доспех", "Scale Mail"],
+  ["Кираса", "Breastplate"], ["Полулаты", "Half Plate"],
+  ["Колечный доспех", "Ring Mail"], ["Кольчуга", "Chain Mail"],
+  ["Наборный доспех", "Splint Armor"], ["Латы", "Plate Armor"], ["Щит", "Shield"],
+]);
 const categoryFor = (file, year) => {
   const p = file.toLowerCase();
   if (p.includes("class")) return "classes";
@@ -149,7 +157,23 @@ for (const edition of editions) {
     const markdown = fs.readFileSync(file.absolute, "utf8").trim();
     if (!markdown) continue;
     const category = categoryFor(file.path, edition.year);
-    splitDocument(markdown, file.path).forEach((chunk, index) => {
+    const chunks = splitDocument(markdown, file.path);
+    if (category === "equipment" && /\|\s*Доспех\s*\|/i.test(markdown)) {
+      const lines = markdown.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i++) {
+        if (!/^\s*\|\s*Доспех\s*\|/i.test(lines[i])) continue;
+        for (let j = i + 2; j < lines.length && /^\s*\|/.test(lines[j]); j++) {
+          const cells = lines[j].split("|").slice(1, -1).map(value => value.trim());
+          if (cells.length < 6 || !armorEnglishNames.has(cells[0])) continue;
+          const english = armorEnglishNames.get(cells[0]);
+          chunks.push({
+            title: cells[0], aliases: [english],
+            markdown: "### " + cells[0] + " (" + english + ")\n\n" + lines[i] + "\n" + lines[i + 1] + "\n" + lines[j],
+          });
+        }
+      }
+    }
+    chunks.forEach((chunk, index) => {
       const englishName = chunk.aliases[0];
       const isTypedSource =
         (category === "spells" && /Spells\.md$/i.test(file.path)) ||
