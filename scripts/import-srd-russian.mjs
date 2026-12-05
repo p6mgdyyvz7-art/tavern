@@ -119,3 +119,16 @@ for (const edition of editions) {
   }, null, 2) + "\n");
   console.log("Russian SRD " + edition.year + ": " + files.length + " Markdown files -> " + records.length + " searchable localized records.");
 }
+
+const manifestPath = path.join(root, "data/knowledge/manifest.json");
+const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+for (const edition of editions) {
+  const declaration = manifest.rulesets.find(item => item.id === edition.rulesetId);
+  const catalog = JSON.parse(fs.readFileSync(path.join(outputDir, edition.year + ".json"), "utf8"));
+  declaration.localizedReferenceFile = "localized/" + edition.year + ".json";
+  declaration.localizedReferenceRecordCount = catalog.recordCount;
+  declaration.localizedLocale = "ru";
+}
+manifest.catalogVersion = "0.6.0";
+fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+console.log("Registered Russian localized catalogs in manifest.json.");
