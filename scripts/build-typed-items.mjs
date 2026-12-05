@@ -305,8 +305,10 @@ for (const edition of editions) {
     const armorRecord = source.records.find(record => record.name === "Armor" && record.content?.sourcePath === "equipment.md");
     if (armorRecord) typed.push(...parseArmorRows(armorRecord, base));
   } else {
-    const armorRecord = source.records.find(record => record.name === "Medium Armor" && record.content?.sourcePath === "04_Equipment/Armor.md");
-    if (armorRecord) typed.push(...parseMarkdownArmorRows(armorRecord, base));
+    const armorRecord = source.records.find(record => record.content?.sourcePath === "04_Equipment/Armor.md" && (record.content?.markdown || "").includes("| Armor"));
+    const parsedArmor = armorRecord ? parseMarkdownArmorRows(armorRecord, base) : [];
+    console.log("Typed 2014 armor source:", armorRecord?.name || "not found", "parsed rows:", parsedArmor.length);
+    typed.push(...parsedArmor);
   }
 
   const unique = new Map();
