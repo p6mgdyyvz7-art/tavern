@@ -269,10 +269,10 @@ const abilityNamesRu={"Сила":"СИЛ","Силы":"СИЛ","Ловкость"
 const choiceMarkdown=x=>String(x?.content?.markdown||"");
 function classRuleData(choice){
  const md=choiceMarkdown(choice),row=label=>md.match(new RegExp("^\\|\\s*"+label+"\\s*\\|\\s*([^|]+)\\|","im"))?.[1]?.trim()||"";
- const die=Number((row("Кость Хитов").match(/(?:к|d)(6|8|10|12)/i)||[])[1])||0,saves=row("Владение спасбросками").split(/,| и /).map(x=>x.trim()).filter(Boolean),raw=row("Владение навыками"),count=Number((raw.match(/Выберите\s+(\d+)/i)||[])[1])||0;
+ const die=Number((row("Кость Хитов").match(/(?:к|d)(6|8|10|12)/i)||[])[1])||0,saves=row("Владение спасбросками").split(/,| и /).map(x=>x.trim()).filter(Boolean),raw=row("Владение навыками"),countToken=(raw.match(/Выберите\s+(\d+|один|одну|два|две|три|четыре|пять)/i)||[])[1]||"",count=Number(countToken)||({один:1,одну:1,два:2,две:2,три:3,четыре:4,пять:5}[countToken.toLowerCase()]||0);
  return {die,saves,count,skills:raw.replace(/^Выберите\s+\d+\s*:?\s*/i,"").split(/,\s*|\s+или\s+/).map(x=>x.trim()).filter(Boolean)};
 }
-function speciesAbilityBonuses(choice){const out={},re=/(?:значение\s+)?(Силы|Ловкости|Телосложения|Интеллекта|Мудрости|Харизмы)\s+(?:увеличивается|увеличьте)\s+на\s+(\d+)/gi;for(const md of [choiceMarkdown(choice?.parentChoice),choiceMarkdown(choice)]){let m;while((m=re.exec(md))){const k=abilityNamesRu[m[1]];out[k]=(out[k]||0)+Number(m[2]);}}return out;}
+function speciesAbilityBonuses(choice,picks={}){const out={},re=/(?:значение\s+)?(Силы|Ловкости|Телосложения|Интеллекта|Мудрости|Харизмы)\s+(?:увеличивается|увеличьте)\s+на\s+(\d+)/gi;for(const md of [choiceMarkdown(choice?.parentChoice),choiceMarkdown(choice)]){let m;while((m=re.exec(md))){const k=abilityNamesRu[m[1]];out[k]=(out[k]||0)+Number(m[2]);}}for(const value of [picks.one,picks.two]){const key=abilityNamesRu[value]||value;if(Object.values(abilityNamesRu).includes(key))out[key]=(out[key]||0)+1;}return out;}
 function backgroundRuleData(choice){const md=choiceMarkdown(choice),a=(md.match(/\*\*Характеристики:\*\*\s*([^\n]+)/i)||[])[1]||"",s=(md.match(/\*\*Владение навыками:\*\*\s*([^\n]+)/i)||[])[1]||"";return {abilities:a.split(/,|\s+и\s+/).map(x=>x.trim()).filter(x=>abilityNamesRu[x]),skills:s.split(/,|\s+и\s+/).map(x=>x.trim()).filter(Boolean)};}
 
 function classFeaturesAtLevel(choice,level){
@@ -287,7 +287,7 @@ function speciesHitPointBonus(choice,level){
  return /максимум хитов увеличивается на 1[\s\S]{0,180}(?:каждый раз|каждый уровень|при получении уровня)/i.test(md)?level:0;
 }
 function derivedCharacter(ch){
- const b=ch.build||{},klass=classRuleData(b.classChoice),racial=speciesAbilityBonuses(b.speciesChoice),bg={},p=b.backgroundAbilityPicks||{},allowed=backgroundRuleData(b.backgroundChoice).abilities;
+ const b=ch.build||{},klass=classRuleData(b.classChoice),racial=speciesAbilityBonuses(b.speciesChoice,b.speciesAbilityPicks),bg={},p=b.backgroundAbilityPicks||{},allowed=backgroundRuleData(b.backgroundChoice).abilities;
  if(p.two&&allowed.includes(p.two))bg[abilityNamesRu[p.two]]=2;if(p.one&&allowed.includes(p.one)&&p.one!==p.two)bg[abilityNamesRu[p.one]]=1;
  const stats={};Object.values(abilityNamesRu).forEach(k=>stats[k]=(Number(ch.stats?.[k])||10)+(racial[k]||0)+(bg[k]||0)+(typeof effectBonus==="function"?effectBonus("stat:"+k):0));
  const mod=k=>Math.floor((stats[k]-10)/2),level=Math.max(1,Math.min(20,Number(ch.level)||1)),prof=Math.ceil(level/4)+1,die=klass.die,con=mod("ТЕЛ"),hp=die?Math.max(1,die+con+(level-1)*(Math.floor(die/2)+1+con)+speciesHitPointBonus(b.speciesChoice,level)):null;
