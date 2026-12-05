@@ -7,10 +7,14 @@ const editions = [
   { year: "2024", rulesetId: "dnd5e-2024" },
 ];
 let total = 0;
+const manifest = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data/knowledge/manifest.json"), "utf8"));
 for (const edition of editions) {
   const file = path.join(root, edition.year + "-monsters.json");
   if (!fs.existsSync(file)) throw new Error("Missing typed monster catalog: " + file);
   const catalog = JSON.parse(fs.readFileSync(file, "utf8"));
+  const ruleset = manifest.rulesets?.find(item => item.id === edition.rulesetId);
+  const declaration = ruleset?.typedCatalogs?.find(item => item.entityType === "monster" && item.file === "typed/" + edition.year + "-monsters.json");
+  if (!declaration || declaration.recordCount !== catalog.typedCount) throw new Error("Typed monster catalog is not correctly registered in manifest for " + edition.year);
   if (catalog.rulesetId !== edition.rulesetId || catalog.entityType !== "monster") {
     throw new Error("Incorrect typed catalog identity for " + edition.year);
   }
