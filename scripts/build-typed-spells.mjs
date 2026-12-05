@@ -132,7 +132,7 @@ function parseSpell(record, edition) {
   const header = parseHeader(markdown);
   const casting = metadata(markdown, "Casting Time");
   const range = metadata(markdown, "Range");
-  const components = metadata(markdown, "Components");
+  const components = metadata(markdown, "Components") || metadata(markdown, "Component");
   const durationText = metadata(markdown, "Duration");
   if (!header || !casting || !range || !components || !durationText) return null;
 
