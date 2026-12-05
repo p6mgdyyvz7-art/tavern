@@ -301,8 +301,8 @@ function renderBuilderReference(target,query=""){
   if(target==="browse")return true;
   if(target==="class")return api.categoryOf(r)==="classes"&&!/^(Классы|Classes|Мультиклассирование)$/i.test(name);
   if(target==="feat")return api.categoryOf(r)==="feats"&&!/^(Черты|Feats)$/i.test(name);
-  if(target==="species")return (id.includes("04-races-md.entry.")&&!/^(Расы|Races)$/i.test(name))||(id.includes("04-characterorigins-md.entry.")&&Number((id.match(/entry\\.(\\d+)$/)||[])[1])>=5);
-  if(target==="background")return id.includes("03-characterization-backgrounds.")||(id.includes("04-characterorigins-md.entry.")&&[1,2,3,4].includes(Number((id.match(/entry\\.(\\d+)$/)||[])[1])));
+  if(target==="species")return (id.includes("04-races-md.entry.")&&!/^(Расы|Races)$/i.test(name))||(id.includes("04-characterorigins-md.entry.")&&Number((id.match(/entry\.(\d+)$/)||[])[1])>=5);
+  if(target==="background")return id.includes("03-characterization-backgrounds.")||(id.includes("04-characterorigins-md.entry.")&&[1,2,3,4].includes(Number((id.match(/entry\.(\d+)$/)||[])[1])));
   return true;
  };
  const labels={browse:"Свободный просмотр всей базы",species:"Выбор расы / происхождения",class:"Выбор класса",background:"Выбор предыстории",feat:"Выбор черты (Feat)"};
@@ -323,20 +323,20 @@ function showBuilderReferenceRecord(record,target){
   const b=builderDraft.build;
   if(target==="feat"){
    const markdown=record.content?.markdown||record.summary||"";
-   const requirement=(markdown.match(/(?:Требовани[ея]|Prerequisite)\\s*:\\s*([^*\\n]+)/i)||[])[1]?.trim();
+   const requirement=(markdown.match(/(?:Требовани[ея]|Prerequisite)\s*:\s*([^*\n]+)/i)||[])[1]?.trim();
    if(requirement){
     const checks=[],stats=builderDraft.stats||{},level=Number(builderDraft.level)||1;
-    const levelMatch=requirement.match(/уров(?:ень|ня)\\s*(\\d+)\\s*\\+/i);
+    const levelMatch=requirement.match(/уров(?:ень|ня)\s*(\d+)\s*\+/i);
     if(levelMatch)checks.push({label:"Уровень "+levelMatch[1]+"+",ok:level>=Number(levelMatch[1])});
     const abilityNames={"Сила":"СИЛ","Ловкость":"ЛОВ","Телосложение":"ТЕЛ","Интеллект":"ИНТ","Мудрость":"МДР","Харизма":"ХАР"};
-    const abilityPattern=/((?:Сила|Ловкость|Телосложение|Интеллект|Мудрость|Харизма)(?:\\s+или\\s+(?:Сила|Ловкость|Телосложение|Интеллект|Мудрость|Харизма))*)\\s*(\\d+)\\s*\\+/ig;
+    const abilityPattern=/((?:Сила|Ловкость|Телосложение|Интеллект|Мудрость|Харизма)(?:\s+или\s+(?:Сила|Ловкость|Телосложение|Интеллект|Мудрость|Харизма))*)\s*(\d+)\s*\+/ig;
     let abilityMatch;
-    while((abilityMatch=abilityPattern.exec(requirement))){const choices=abilityMatch[1].split(/\\s+или\\s+/i).map(x=>x.trim()),threshold=Number(abilityMatch[2]),shorts=choices.map(x=>abilityNames[x]).filter(Boolean);checks.push({label:choices.join(" или ")+" "+threshold+"+",ok:shorts.some(short=>Number(stats[short]||10)>=threshold)});}
+    while((abilityMatch=abilityPattern.exec(requirement))){const choices=abilityMatch[1].split(/\s+или\s+/i).map(x=>x.trim()),threshold=Number(abilityMatch[2]),shorts=choices.map(x=>abilityNames[x]).filter(Boolean);checks.push({label:choices.join(" или ")+" "+threshold+"+",ok:shorts.some(short=>Number(stats[short]||10)>=threshold)});}
     const failed=checks.filter(x=>!x.ok),known=checks.length;
-    const unknown=requirement.replace(/уров(?:ень|ня)\\s*\\d+\\s*\\+/ig,"").replace(/(?:(?:Сила|Ловкость|Телосложение|Интеллект|Мудрость|Харизма)(?:\\s+или\\s+(?:Сила|Ловкость|Телосложение|Интеллект|Мудрость|Харизма))*)\\s*\\d+\\s*\\+/ig,"").replace(/[,+()]/g,"").trim();
+    const unknown=requirement.replace(/уров(?:ень|ня)\s*\d+\s*\+/ig,"").replace(/(?:(?:Сила|Ловкость|Телосложение|Интеллект|Мудрость|Харизма)(?:\s+или\s+(?:Сила|Ловкость|Телосложение|Интеллект|Мудрость|Харизма))*)\s*\d+\s*\+/ig,"").replace(/[,+()]/g,"").trim();
     if(failed.length||unknown||!known){
-     const details=checks.map(x=>(x.ok?"✓ ":"✕ ")+x.label).join("\\n");
-     const warning="Требование черты: "+requirement+"\\n"+(details||"Не удалось автоматически проверить требование.")+(failed.length?"\\nПерсонаж пока не соответствует проверенным условиям.":"")+(unknown?"\\nОстальные условия требуют ручной проверки.":"") +"\\n\\nДобавить черту в обход проверки?";
+     const details=checks.map(x=>(x.ok?"✓ ":"✕ ")+x.label).join("\n");
+     const warning="Требование черты: "+requirement+"\n"+(details||"Не удалось автоматически проверить требование.")+(failed.length?"\nПерсонаж пока не соответствует проверенным условиям.":"")+(unknown?"\nОстальные условия требуют ручной проверки.":"") +"\n\nДобавить черту в обход проверки?";
      if(!confirm(warning))return;
     }
    }
