@@ -288,6 +288,7 @@ function captureBuilderStep(){
  if(builderStep===5)d.notes=val("bdNotesFinal")??d.notes;
 }
 function openBuilderReference(target="browse"){
+ captureBuilderStep();
  const api=window.tavernKnowledge;if(!api){alert("Справочник ещё загружается. Открой вкладку «Справочник» и вернись к мастеру.");return}
  api.load().then(()=>renderBuilderReference(target));
 }
