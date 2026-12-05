@@ -1,0 +1,48 @@
+{
+  "catalogId": "tavern-core-knowledge",
+  "catalogVersion": "0.1.0",
+  "schemaVersion": "1.0.0",
+  "status": "seed",
+  "defaultLocale": "ru",
+  "rulesets": [
+    {
+      "id": "dnd5e-2014",
+      "label": "D&D 5e (2014)",
+      "sourceId": "wotc-srd-5.1",
+      "dataFile": "2014/core.json"
+    },
+    {
+      "id": "dnd5e-2024",
+      "label": "D&D 5e (2024)",
+      "sourceId": "wotc-srd-5.2.1",
+      "dataFile": "2024/core.json"
+    }
+  ],
+  "sources": [
+    {
+      "id": "wotc-srd-5.1",
+      "title": "System Reference Document 5.1",
+      "publisher": "Wizards of the Coast LLC",
+      "url": "https://dnd.wizards.com/resources/systems-reference-document",
+      "licenseId": "cc-by-4.0"
+    },
+    {
+      "id": "wotc-srd-5.2.1",
+      "title": "System Reference Document 5.2.1",
+      "publisher": "Wizards of the Coast LLC",
+      "url": "https://www.dndbeyond.com/srd",
+      "licenseId": "cc-by-4.0"
+    }
+  ],
+  "licenses": [
+    {
+      "id": "cc-by-4.0",
+      "name": "Creative Commons Attribution 4.0 International",
+      "url": "https://creativecommons.org/licenses/by/4.0/legalcode"
+    }
+  ],
+  "assetPolicy": {
+    "dndSuImages": "prohibited",
+    "default": "No image is required for a knowledge entry. Add an asset only when its source and license are explicitly recorded and compatible with redistribution."
+  }
+}
