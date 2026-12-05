@@ -25,6 +25,18 @@ jobs:
         run: node scripts/validate-knowledge.mjs
       - name: Validate spell name lists and catalog coverage
         run: node scripts/validate-spell-coverage.mjs
+      - name: Download official SRD PDFs and extract text
+        run: |
+          if ! command -v pdftotext >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y poppler-utils
+          fi
+          curl --fail --location --silent --show-error https://media.dndbeyond.com/compendium-images/srd/5.1/SRD_CC_v5.1.pdf -o /tmp/srd-5.1.pdf
+          curl --fail --location --silent --show-error https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf -o /tmp/srd-5.2.1.pdf
+          pdftotext -layout -nopgbrk /tmp/srd-5.1.pdf /tmp/srd-5.1.txt
+          pdftotext -layout -nopgbrk /tmp/srd-5.2.1.pdf /tmp/srd-5.2.1.txt
+      - name: Verify all spell names against official SRD PDFs
+        run: node scripts/validate-spell-source-headings.mjs
       - name: Install Playwright
         run: |
           npm install --no-save playwright
