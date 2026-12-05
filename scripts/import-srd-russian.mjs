@@ -93,7 +93,9 @@ fs.mkdirSync(outputDir, { recursive: true });
 for (const edition of editions) {
   const ruRoot = path.join(checkout, "src/dnd", edition.directory, "ru");
   if (!fs.existsSync(ruRoot)) throw new Error("Missing Russian SRD directory: " + ruRoot);
-  const englishNames = loadEnglishNames(edition.year), records = [], files = collectFiles(ruRoot);
+  const englishNames = loadEnglishNames(edition.year), records = [], usedIds = new Set();
+  const priority = file => /MagicItems\.md$/i.test(file) ? 0 : /Spells\.md$/i.test(file) ? 1 : /(MonstersA-Z|Animals)\.md$/i.test(file) ? 2 : /Equipment\.md$/i.test(file) ? 3 : 4;
+  const files = collectFiles(ruRoot).sort((a, b) => priority(a.path) - priority(b.path) || a.path.localeCompare(b.path));
   for (const file of files) {
     const markdown = fs.readFileSync(file.absolute, "utf8").trim();
     if (!markdown) continue;
@@ -106,7 +108,9 @@ for (const edition of editions) {
         (category === "magic-items" && /MagicItems\.md$/i.test(file.path)) ||
         (category === "equipment" && /Equipment\.md$/i.test(file.path));
       const mappedId = englishName && isTypedSource ? englishNames.get(key(englishName)) : null;
-      const id = mappedId || edition.rulesetId + ".localized." + slug(file.path) + "." + slug(chunk.title) + "." + index;
+      const fallbackId = edition.rulesetId + ".localized." + slug(file.path) + "." + slug(chunk.title) + "." + index;
+      const id = mappedId && !usedIds.has(mappedId) ? mappedId : fallbackId;
+      usedIds.add(id);
       records.push({
         id, type: "rule", rulesetId: edition.rulesetId, name: chunk.title, aliases: chunk.aliases,
         summary: summaryFrom(chunk.markdown, chunk.title), tags: ["reference", category, edition.year, "ru"], relations: [],
