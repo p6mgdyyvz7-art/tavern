@@ -357,11 +357,15 @@
         "itemType": {
           "type": "string"
         }
-      }
+      },
+      "required": [
+        "category"
+      ]
     },
     "weaponContent": {
       "type": "object",
       "required": [
+        "category",
         "weaponCategory",
         "damage",
         "properties"
@@ -432,6 +436,7 @@
     "armorContent": {
       "type": "object",
       "required": [
+        "category",
         "armorCategory",
         "baseAC",
         "dexterityModifier",
@@ -642,7 +647,21 @@
           }
         },
         "challengeRating": {
-          "type": "string"
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rating"
+          ],
+          "properties": {
+            "rating": {
+              "type": "string",
+              "minLength": 1
+            },
+            "experiencePoints": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         },
         "traits": {
           "type": "array",
