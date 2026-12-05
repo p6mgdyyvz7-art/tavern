@@ -25,7 +25,7 @@ for (const source of sources) {
   const normalizedDocument = normalize(raw);
   const findHeading = (documentText, rawName) => {
     const name = escapeRegex(normalize(rawName));
-    const pattern = new RegExp(`(?:^|\\\\s)${name}(?=\\\\s)`, "g");
+    const pattern = new RegExp(`(?:^|\\s)${name}(?=\\s)`, "g");
     for (const match of documentText.matchAll(pattern)) {
       const afterTitle = documentText.slice(match.index + match[0].length, match.index + match[0].length + 220);
       if (afterTitle.includes("casting time")) return match.index + match[0].length - name.length;
