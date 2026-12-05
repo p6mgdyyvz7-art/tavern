@@ -115,7 +115,7 @@ function itemRecord(base, name, content, suffix) {
 function parseMagicItem(record, year) {
   const markdown = record.content?.markdown || "";
   const lines = markdown.split(/\r?\n/);
-  const metaIndex = lines.findIndex(line => /^[_*].*[_*]$/.test(line.trim()) && rarities.some(rarity => line.toLowerCase().includes(rarity)));
+  const metaIndex = lines.findIndex(line => /^[_*].*[_*]$/.test(line.trim()) && (rarities.some(rarity => line.toLowerCase().includes(rarity)) || /rarity by figurine/i.test(line)));
   if (metaIndex < 0) return null;
   const meta = lines[metaIndex].trim().replace(/^[_*]+|[_*]+$/g, "").trim();
   const categoryMatch = /^([A-Za-z][A-Za-z ]*?)(?:\s*\(|,)/.exec(meta);
@@ -212,7 +212,7 @@ for (const edition of editions) {
   };
   const typed = [];
   const rejected = [];
-  const magicCandidates = source.records.filter(record => record.tags?.includes("magic-items"));
+  const magicCandidates = source.records.filter(record => record.tags?.includes("magic-items") && (record.content?.markdown || "").split(/\\r?\\n/).some(line => /^[_*].*[_*]$/.test(line.trim()) && (rarities.some(rarity => line.toLowerCase().includes(rarity)) || /rarity by figurine/i.test(line))));
   for (const record of magicCandidates) {
     const parsed = parseMagicItem(record, edition.year);
     if (parsed) typed.push(parsed);
