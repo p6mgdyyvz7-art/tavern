@@ -11,7 +11,14 @@
       "sourceId": "wotc-srd-5.1",
       "dataFile": "2014/core.json",
       "referenceFile": "reference/2014.json",
-      "referenceRecordCount": 2598
+      "referenceRecordCount": 2598,
+      "typedCatalogs": [
+        {
+          "entityType": "monster",
+          "file": "typed/2014-monsters.json",
+          "recordCount": 317
+        }
+      ]
     },
     {
       "id": "dnd5e-2024",
@@ -19,7 +26,14 @@
       "sourceId": "wotc-srd-5.2.1",
       "dataFile": "2024/core.json",
       "referenceFile": "reference/2024.json",
-      "referenceRecordCount": 1875
+      "referenceRecordCount": 1875,
+      "typedCatalogs": [
+        {
+          "entityType": "monster",
+          "file": "typed/2024-monsters.json",
+          "recordCount": 271
+        }
+      ]
     }
   ],
   "sources": [
