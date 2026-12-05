@@ -47,13 +47,26 @@ try {
   });
 
   await page.goto("http://127.0.0.1:4173");
-  await page.evaluate(async () => {
-    if (!("serviceWorker" in navigator)) throw new Error("Service workers are unavailable in the test browser");
-    await navigator.serviceWorker.ready;
-  });
+  try {
+    await page.waitForFunction(async () => {
+      if (!("serviceWorker" in navigator)) return false;
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      return registrations.some(registration => !!registration.active);
+    }, null, { timeout: 15000 });
+  } catch (error) {
+    const registrations = await page.evaluate(async () => "serviceWorker" in navigator
+      ? (await navigator.serviceWorker.getRegistrations()).map(registration => ({
+          scope: registration.scope,
+          installing: registration.installing?.state || null,
+          waiting: registration.waiting?.state || null,
+          active: registration.active?.state || null
+        }))
+      : []);
+    throw new Error("Service Worker did not activate: " + JSON.stringify(registrations) + "; " + error.message);
+  }
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.waitForFunction(() => !!navigator.serviceWorker?.controller);
+  await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 10000 });
 
   await page.getByRole("button", { name: "Библиотека" }).click();
 
