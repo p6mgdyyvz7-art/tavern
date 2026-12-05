@@ -360,7 +360,7 @@ function showBuilderReferenceRecord(record,target){
    const markdown=record.content?.markdown||record.summary||"";
    const requirement=(markdown.match(/(?:Требовани[ея]|Prerequisite)\s*:\s*([^*\n]+)/i)||[])[1]?.trim();
    if(requirement){
-    const checks=[],stats=builderDraft.stats||{},level=Number(builderDraft.level)||1;
+    const checks=[],stats=derivedCharacter(builderDraft).stats,level=Number(builderDraft.level)||1;
     const levelMatch=requirement.match(/уров(?:ень|ня)\s*(\d+)\s*\+/i);
     if(levelMatch)checks.push({label:"Уровень "+levelMatch[1]+"+",ok:level>=Number(levelMatch[1])});
     const abilityNames={"Сила":"СИЛ","Ловкость":"ЛОВ","Телосложение":"ТЕЛ","Интеллект":"ИНТ","Мудрость":"МДР","Харизма":"ХАР"};
