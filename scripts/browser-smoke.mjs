@@ -293,6 +293,9 @@ try {
   await page.locator("#builderNext").click();
 
   await selectBuilderChoice("bdBrowseClass", "Воин", "Воин");
+  assert.ok(await page.locator("[data-class-skill]").count() >= 2, "2024 fighter should expose selectable class skills");
+  await page.locator("[data-class-skill]").nth(0).check();
+  await page.locator("[data-class-skill]").nth(1).check();
   await checkFullReference(); // Step 3: class
   await page.locator("#builderNext").click();
 
