@@ -294,13 +294,22 @@ function openBuilderReference(target="browse"){
 }
 function renderBuilderReference(target,query=""){
  const api=window.tavernKnowledge;if(!api)return;
+ const eligibleForTarget=r=>{
+  const id=String(r.id||""),name=String(r.name||"");
+  if(target==="browse")return true;
+  if(target==="class")return api.categoryOf(r)==="classes"&&!/^(Классы|Classes)$/i.test(name);
+  if(target==="feat")return api.categoryOf(r)==="feats"&&!/^(Черты|Feats)$/i.test(name);
+  if(target==="species")return (id.includes("04-races-md.entry.")&&!/^(Расы|Races)$/i.test(name))||(id.includes("04-characterorigins-md.entry.")&&Number((id.match(/entry\\.(\\d+)$/)||[])[1])>=5);
+  if(target==="background")return id.includes("03-characterization-backgrounds.")||(id.includes("04-characterorigins-md.entry.")&&[1,2,3,4].includes(Number((id.match(/entry\\.(\\d+)$/)||[])[1])));
+  return true;
+ };
  const labels={browse:"Свободный просмотр всей базы",species:"Выбор расы / происхождения",class:"Выбор класса",background:"Выбор предыстории",feat:"Выбор черты (Feat)"};
  document.getElementById("builderReferenceOverlay")?.remove();
  const overlay=document.createElement("div");overlay.id="builderReferenceOverlay";overlay.className="reference-overlay";
  overlay.innerHTML='<div class="reference-drawer"><div class="row between"><h2>Справочник D&D</h2><button class="small" id="refClose">Вернуться к созданию</button></div><p class="tiny">'+(labels[target]||labels.browse)+'. Можно свободно искать и открывать любые записи. Черновик персонажа останется на месте.</p><div class="field"><label>Поиск по всей базе</label><input id="builderRefSearch" type="search" placeholder="Класс, заклинание, правило, предмет…" value="'+esc(query)+'"></div><div class="field"><label>Редакция</label><select id="builderRefEdition"><option value="all">Обе редакции</option><option value="dnd5e-2014">2014</option><option value="dnd5e-2024">2024</option></select></div><div id="builderRefContent" class="reference-list"></div></div>';
  document.getElementById("modalRoot").appendChild(overlay);
  document.getElementById("builderRefEdition").value=builderDraft.build.rulesetId||"all";
- const renderList=()=>{const q=document.getElementById("builderRefSearch").value.trim().toLocaleLowerCase("ru"),edition=document.getElementById("builderRefEdition").value;const found=api.records().filter(r=>(edition==="all"||r.rulesetId===edition)&&(!q||r._searchText.includes(q))).slice(0,80);document.getElementById("builderRefContent").innerHTML=found.length?found.map((r,i)=>'<div class="reference-result"><div class="row between"><b>'+esc(r.name)+'</b><span class="builder-pill">'+(r.rulesetId==="dnd5e-2014"?"2014":"2024")+'</span></div><div class="tiny">'+esc(api.categoryLabel(api.categoryOf(r)))+' · '+esc(r.summary||"")+'</div><button class="small" data-ref-open="'+i+'">Открыть запись</button></div>').join(""):'<div class="library-empty">Ничего не найдено.</div>';document.querySelectorAll("[data-ref-open]").forEach(btn=>btn.onclick=()=>showBuilderReferenceRecord(found[Number(btn.dataset.refOpen)],target))};
+ const renderList=()=>{const q=document.getElementById("builderRefSearch").value.trim().toLocaleLowerCase("ru"),edition=document.getElementById("builderRefEdition").value;const found=api.records().filter(r=>eligibleForTarget(r)&&(edition==="all"||r.rulesetId===edition)&&(!q||r._searchText.includes(q))).slice(0,80);document.getElementById("builderRefContent").innerHTML=found.length?found.map((r,i)=>'<div class="reference-result"><div class="row between"><b>'+esc(r.name)+'</b><span class="builder-pill">'+(r.rulesetId==="dnd5e-2014"?"2014":"2024")+'</span></div><div class="tiny">'+esc(api.categoryLabel(api.categoryOf(r)))+' · '+esc(r.summary||"")+'</div><button class="small" data-ref-open="'+i+'">Открыть запись</button></div>').join(""):'<div class="library-empty">Ничего не найдено.</div>';document.querySelectorAll("[data-ref-open]").forEach(btn=>btn.onclick=()=>showBuilderReferenceRecord(found[Number(btn.dataset.refOpen)],target))};
  document.getElementById("refClose").onclick=()=>overlay.remove();document.getElementById("builderRefSearch").oninput=renderList;document.getElementById("builderRefEdition").onchange=renderList;renderList();
 }
 function showBuilderReferenceRecord(record,target){
@@ -308,7 +317,37 @@ function showBuilderReferenceRecord(record,target){
  const detail=document.createElement("div");detail.className="reference-overlay";detail.style.zIndex="42";
  detail.innerHTML='<div class="reference-drawer reference-detail"><div class="row between"><button class="small" id="refDetailBack">← К результатам</button><span class="builder-pill">'+(record.rulesetId==="dnd5e-2014"?"2014":"2024")+'</span></div><h3 style="margin-top:12px">'+esc(record.name)+'</h3><div class="tiny">'+esc(api.categoryLabel(api.categoryOf(record)))+'</div><p class="muted">'+esc(record.summary||"")+'</p>'+api.renderRecord(record)+'<div class="actions"><button class="primary" id="refUse">Добавить к персонажу</button><button id="refDetailClose">Закрыть</button></div></div>';
  overlay.appendChild(detail);document.getElementById("refDetailBack").onclick=()=>detail.remove();document.getElementById("refDetailClose").onclick=()=>detail.remove();
- document.getElementById("refUse").onclick=()=>{const snapshot={id:record.id,name:record.name,rulesetId:record.rulesetId,type:record.type,summary:record.summary||"",content:builderClone(record.content||{}),typedContent:builderClone(record.typedContent||null),sourceId:record.sourceId||"",licenseId:record.licenseId||""};const b=builderDraft.build;if(target==="species"){b.speciesChoice=snapshot;builderDraft.species=record.name}else if(target==="class"){b.classChoice=snapshot;builderDraft.class=record.name}else if(target==="background"){b.backgroundChoice=snapshot;builderDraft.background=record.name}else if(target==="feat"){if(!b.feats.some(x=>x.id===record.id&&x.rulesetId===record.rulesetId))b.feats.push(snapshot)}else b.references.push(snapshot);detail.remove();overlay.remove();renderCharacterBuilder()};
+ document.getElementById("refUse").onclick=()=>{
+  const b=builderDraft.build;
+  if(target==="feat"){
+   const markdown=record.content?.markdown||record.summary||"";
+   const requirement=(markdown.match(/(?:Требовани[ея]|Prerequisite)\\s*:\\s*([^*\\n]+)/i)||[])[1]?.trim();
+   if(requirement){
+    const checks=[],stats=builderDraft.stats||{},level=Number(builderDraft.level)||1;
+    const levelMatch=requirement.match(/уров(?:ень|ня)\\s*(\\d+)\\s*\\+/i);
+    if(levelMatch)checks.push({label:"Уровень "+levelMatch[1]+"+",ok:level>=Number(levelMatch[1])});
+    const abilityNames={"Сила":"СИЛ","Ловкость":"ЛОВ","Телосложение":"ТЕЛ","Интеллект":"ИНТ","Мудрость":"МДР","Харизма":"ХАР"};
+    for(const [ability,short] of Object.entries(abilityNames)){
+     const match=requirement.match(new RegExp(ability+"\\s*(\\d+)\\s*\\+","i"));
+     if(match)checks.push({label:ability+" "+match[1]+"+",ok:Number(stats[short]||10)>=Number(match[1])});
+    }
+    const failed=checks.filter(x=>!x.ok),known=checks.length;
+    const unknown=requirement.replace(/уров(?:ень|ня)\\s*\\d+\\s*\\+/ig,"").replace(/(?:Сила|Ловкость|Телосложение|Интеллект|Мудрость|Харизма)\\s*\\d+\\s*\\+/ig,"").replace(/[,+()]/g,"").trim();
+    if(failed.length||unknown||!known){
+     const details=checks.map(x=>(x.ok?"✓ ":"✕ ")+x.label).join("\\n");
+     const warning="Требование черты: "+requirement+"\\n"+(details||"Не удалось автоматически проверить требование.")+(failed.length?"\\nПерсонаж пока не соответствует проверенным условиям.":"")+(unknown?"\\nОстальные условия требуют ручной проверки.":"") +"\\n\\nДобавить черту в обход проверки?";
+     if(!confirm(warning))return;
+    }
+   }
+  }
+  const snapshot={id:record.id,name:record.name,rulesetId:record.rulesetId,type:record.type,summary:record.summary||"",content:builderClone(record.content||{}),typedContent:builderClone(record.typedContent||null),sourceId:record.sourceId||"",licenseId:record.licenseId||""};
+  if(target==="species"){b.speciesChoice=snapshot;builderDraft.species=record.name}
+  else if(target==="class"){b.classChoice=snapshot;builderDraft.class=record.name}
+  else if(target==="background"){b.backgroundChoice=snapshot;builderDraft.background=record.name}
+  else if(target==="feat"){if(!b.feats.some(x=>x.id===record.id&&x.rulesetId===record.rulesetId))b.feats.push(snapshot)}
+  else b.references.push(snapshot);
+  detail.remove();overlay.remove();renderCharacterBuilder()
+ };
 }
 document.getElementById("editChar").onclick=openCharacterBuilder;
 document.getElementById("addItem").onclick=()=>{selectedBagId=null;modal("Новый предмет",`<div class="field"><label>Название</label><input id="iName" placeholder="Например, факел"></div><div class="grid2"><div class="field"><label>Эмодзи</label><input id="iEmoji" value="🎒"></div><div class="field"><label>Количество</label><input id="iQty" type="number" min="1" value="1"></div><div class="field"><label>Вес, кг</label><input id="iWeight" type="number" min="0" step=".1" value="0"></div><div class="field"><label>Бонус к КД</label><input id="iAC" type="number" value="0"></div></div><div class="field"><label>Описание</label><textarea id="iDesc"></textarea></div><div class="field"><label>Ячейка сумки</label><select id="iSlot">${Array.from({length:state.capacity},(_,i)=>{const current=state.items.find(x=>x.slot===i);return `<option value="${i}" ${i===(Number.isInteger(pendingBagSlot)?pendingBagSlot:freeBagSlot())?"selected":""}>${i+1}. ${current?esc(current.name)+" × "+current.qty:"Пустая ячейка"}</option>`}).join("")}</select></div><div class="actions"><button class="primary" id="saveItem">Добавить в сумку</button></div>`);document.getElementById("saveItem").onclick=()=>{let name=document.getElementById("iName").value.trim();if(!name)return alert("Введи название предмета.");const item={id:nextItemId(),name,emoji:document.getElementById("iEmoji").value||"🎒",qty:safeQty(document.getElementById("iQty").value),weight:Math.max(0,safeNumber(document.getElementById("iWeight").value)),ac:safeNumber(document.getElementById("iAC").value),description:document.getElementById("iDesc").value};const slot=Number(document.getElementById("iSlot").value);if(!Number.isInteger(slot)||slot<0||slot>=state.capacity)return alert("Выбери ячейку сумки.");if(!addToBag(item,slot))return alert("Выбранная ячейка занята или свободного места нет.");pendingBagSlot=null;closeModal();save()}};
