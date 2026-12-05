@@ -175,8 +175,9 @@ try {
   assert.match(catalogCount, /[0-9]/, "reference catalog should report loaded records");
   const statusText = await page.locator("#knowledgeStatus").innerText();
   assert.match(statusText, /Загружено/, "reference catalog should load both editions");
-    const typedCountMatch = statusText.replace(/\s/g, "").match(/структурировано(\d+)игровыхзаписей/);
-  assert.ok(typedCountMatch && Number(typedCountMatch[1]) > 1246, "typed item catalogs should load alongside monsters and spells");
+    const typedCountMatch = statusText.match(/структурировано\s*([\d\s\u00a0\u202f]+)игровыхзаписей/);
+  const typedCount = Number(typedCountMatch?.[1].replace(/\D/g, "") || 0);
+  assert.ok(typedCount > 1246, "typed item catalogs should load alongside monsters and spells");
   await page.locator("#knowledgeEdition").selectOption("2014");
   await page.locator("#knowledgeSearch").fill("Acid Arrow");
   const acidArrow2014 = page.locator("#knowledgeResults .library-item").filter({ hasText: "Acid Arrow" }).filter({ hasText: "Структурированная карточка" }).first();
