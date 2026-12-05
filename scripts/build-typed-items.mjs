@@ -9,7 +9,7 @@ const editions = [
   { year: "2014", rulesetId: "dnd5e-2014" },
   { year: "2024", rulesetId: "dnd5e-2024" },
 ];
-const rarities = ["very rare", "uncommon", "common", "rare", "legendary", "artifact"];
+const rarities = ["very rare", "uncommon", "common", "rare", "legendary", "artifact", "varies"];
 
 function clean(value) {
   return String(value || "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " ")
@@ -118,11 +118,13 @@ function parseMagicItem(record, year) {
   const metaIndex = lines.findIndex(line => /^[_*].*[_*]$/.test(line.trim()) && rarities.some(rarity => line.toLowerCase().includes(rarity)));
   if (metaIndex < 0) return null;
   const meta = lines[metaIndex].trim().replace(/^[_*]+|[_*]+$/g, "").trim();
-  const firstPart = meta.split(",")[0].trim();
-  const category = firstPart.replace(/\s*\([^)]*\)/g, "").trim().toLowerCase();
+  const categoryMatch = /^([A-Za-z][A-Za-z ]*?)(?:\s*\(|,)/.exec(meta);
+  const category = categoryMatch?.[1]?.trim().toLowerCase() || "";
   if (!category) return null;
-  const rarityText = meta.slice(meta.indexOf(",") + 1).trim();
-  const rarityMatches = [...new Set(rarityText.match(/very rare|uncommon|common|rare|legendary|artifact/gi) || [])].map(value => value.toLowerCase());
+  const parentheticalComma = meta.indexOf("),");
+  const rarityStart = parentheticalComma >= 0 ? parentheticalComma + 2 : meta.indexOf(",") + 1;
+  const rarityText = meta.slice(rarityStart).trim();
+  const rarityMatches = [...new Set(rarityText.match(/very rare|uncommon|common|rare|legendary|artifact|varies/gi) || [])].map(value => value.toLowerCase());
   const attunement = /requires attunement/i.exec(meta);
   const requirements = /requires attunement(?:\s+by\s+([^)]*))?/i.exec(meta)?.[1]?.trim() || "";
   const description = lines.slice(metaIndex + 1).join("\n").trim();
