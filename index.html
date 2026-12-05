@@ -773,13 +773,22 @@ render();
     if(Number.isInteger(declaration.recordCount)&&data.records?.length!==declaration.recordCount)throw new Error("Количество типизированных записей не совпадает с манифестом: "+declaration.file);
     return data;
    }));
-   const typedById=new Map(typedFiles.flatMap(data=>data.records||[]).map(record=>[record.id,record]));
-   state.records=files.flatMap(data=>data.records||[]).map(record=>{
+   const typedRecords=typedFiles.flatMap(data=>data.records||[]);
+   const typedById=new Map(typedRecords.map(record=>[record.id,record]));
+   const referenceRecords=files.flatMap(data=>data.records||[]);
+   const referenceIds=new Set(referenceRecords.map(record=>record.id));
+   state.records=referenceRecords.map(record=>{
     const typed=typedById.get(record.id);
     const typedContent=typed?.content||null;
     const searchText=[record.name,(record.aliases||[]).join(" "),record.summary||"",record.content?.markdown||"",typedContent?JSON.stringify(typedContent):""].join(" ");
     return {...record,type:typed?.type||record.type,typedContent,isTyped:!!typed,_searchText:searchText.toLocaleLowerCase("ru")};
    });
+   const additionalTyped=typedRecords.filter(record=>!referenceIds.has(record.id)).map(record=>{
+    const typedContent=record.content||null;
+    const searchText=[record.name,(record.aliases||[]).join(" "),record.summary||"",typedContent?JSON.stringify(typedContent):""].join(" ");
+    return {...record,typedContent,isTyped:true,_searchText:searchText.toLocaleLowerCase("ru")};
+   });
+   state.records.push(...additionalTyped);
    state.records.sort((a,b)=>a.name.localeCompare(b.name,"ru"));
    state.loaded=true;
    const categories=[...new Set(state.records.map(categoryOf))].sort((a,b)=>categoryLabel(a).localeCompare(categoryLabel(b),"ru"));
