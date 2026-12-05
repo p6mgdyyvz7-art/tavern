@@ -67,6 +67,51 @@ function splitDocument(markdown, file) {
   }
   return chunks.filter(chunk => chunk.markdown.length > 30);
 }
+const armorAliases = {
+  "Стёганый доспех": "Padded Armor",
+  "Кожаный доспех": "Leather Armor",
+  "Проклёпанный кожаный доспех": "Studded Leather Armor",
+  "Шкурный доспех": "Hide Armor",
+  "Кольчужная рубаха": "Chain Shirt",
+  "Чешуйчатый доспех": "Scale Mail",
+  "Кираса": "Breastplate",
+  "Полулаты": "Half Plate",
+  "Колечный доспех": "Ring Mail",
+  "Кольчуга": "Chain Mail",
+  "Наборный доспех": "Splint Armor",
+  "Латы": "Plate Armor",
+  "Щит": "Shield",
+};
+function extractArmorRows(markdown, filePath, edition, usedIds) {
+  if (!/Equipment\.md$/i.test(filePath)) return [];
+  const section = markdown.split(/^##\s+Доспехи\s*$/mi)[1]?.split(/^##\s+/m)[0] || "";
+  const records = [];
+  for (const line of section.split(/\r?\n/)) {
+    if (!/^\|/.test(line.trim())) continue;
+    const cells = line.trim().replace(/^\||\|$/g, "").split("|").map(value => value.trim());
+    const russianName = cells[0];
+    const englishName = armorAliases[russianName];
+    if (!englishName) continue;
+    const fallbackId = edition.rulesetId + ".localized." + slug(filePath) + "." + slug(russianName) + ".armor";
+    const mappedId = null;
+    const id = mappedId && !usedIds.has(mappedId) ? mappedId : fallbackId;
+    if (usedIds.has(id)) continue;
+    usedIds.add(id);
+    const table = [
+      "| Доспех | Класс Доспеха (КД) | Сила | Скрытность | Вес | Цена |",
+      "|---|---|---|---|---|---|",
+      line.trim(),
+    ].join("\n");
+    records.push({
+      id, type: "rule", rulesetId: edition.rulesetId, name: russianName, aliases: [englishName],
+      summary: russianName + " · " + (cells[1] || "Данные доспеха"),
+      tags: ["reference", "equipment", edition.year, "ru"], relations: [],
+      sourceId: edition.sourceId, licenseId: "cc-by-4.0", translationSourceId: source.translationId, translationLicenseId: "cc-by-4.0",
+      content: { documentType: "equipment", sourcePath: filePath, sourceRepository: source.repository, sourceCommit: source.commit, markdown: "### " + russianName + " (" + englishName + ")\n\n" + table, language: "ru" },
+    });
+  }
+  return records;
+}
 function collectFiles(directory, prefix = "") {
   const found = [];
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
@@ -122,6 +167,7 @@ for (const edition of editions) {
         content: { documentType: category, sourcePath: file.path, sourceRepository: source.repository, sourceCommit: source.commit, markdown: chunk.markdown, language: "ru" },
       });
     });
+    records.push(...extractArmorRows(markdown, file.path, edition, usedIds));
   }
   const ids = new Set();
   for (const record of records) { if (ids.has(record.id)) throw new Error("Duplicate localized record ID: " + record.id); ids.add(record.id); }
