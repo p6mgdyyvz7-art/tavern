@@ -17,7 +17,7 @@
 ### SRD 5.1
 
 - Официальная страница SRD: https://www.dndbeyond.com/srd
-- Официальный PDF Wizards of the Coast: https://media.wizards.com/2016/downloads/DND/SRD-OGL_V5.1.pdf
+- Официальный PDF Wizards of the Coast: https://media.dndbeyond.com/compendium-images/srd/5.1/SRD_CC_v5.1.pdf
 - В PDF раздел **Spell Descriptions** начинается на печатной странице 114; перед ним расположены классовые списки заклинаний.
 - SRD 5.1 доступен по CC BY 4.0; используем именно эту лицензию и её атрибуцию, а не смешиваем её с условиями OGL.
 
@@ -27,7 +27,7 @@
 - Официальный PDF Wizards of the Coast: https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf
 - В PDF раздел **Spell Descriptions** начинается на печатной странице 107.
 - PDF прямо указывает лицензию CC BY 4.0 и обязательную формулировку атрибуции.
-- Для технической проверки текста PDF использована точная копия документа SRD 5.2.1, опубликованная в Wikimedia Commons; она указывает Wizards of the Coast как автора, дату публикации 1 мая 2025 года и исходный URL официального PDF. Это зеркало, а не самостоятельный источник правил.
+- Текст и структура сверяются по самому PDF SRD 5.2.1, опубликованному на официальном домене D&D Beyond. Сторонние индексы используются только для контрольного подсчёта имён.
 
 ## Изменения между редакциями
 
