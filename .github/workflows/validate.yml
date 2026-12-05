@@ -25,6 +25,8 @@ jobs:
         run: node scripts/validate-knowledge.mjs
       - name: Import complete licensed SRD reference corpora
         run: node scripts/import-srd-reference.mjs
+      - name: Validate complete reference catalogs
+        run: node scripts/validate-reference-catalog.mjs
       - name: Upload generated SRD reference catalogs
         uses: actions/upload-artifact@v4
         with:
