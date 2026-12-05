@@ -12,7 +12,7 @@ for (const [index, source] of scripts.entries()) {
   try {
     new Function(source);
   } catch (error) {
-    throw new Error(\`Inline script #\${index + 1} has invalid JavaScript: \${error.message}\`);
+    throw new Error("Inline script #" + (index + 1) + " has invalid JavaScript: " + error.message);
   }
 }
 
@@ -29,7 +29,7 @@ const required = [
 ];
 
 for (const [label, pattern] of required) {
-  assert.match(html, pattern, \`Missing expected feature: \${label}\`);
+  assert.match(html, pattern, "Missing expected feature: " + label);
 }
 
-console.log(\`Validated \${scripts.length} inline JavaScript block(s) and \${required.length} Tavern feature invariants.\`);
+console.log("Validated " + scripts.length + " inline JavaScript block(s) and " + required.length + " Tavern feature invariants.");
