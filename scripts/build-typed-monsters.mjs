@@ -171,8 +171,8 @@ for (const edition of editions) {
   const source = JSON.parse(fs.readFileSync(sourcePath, "utf8"));
   const candidates = source.records.filter(record => {
     const sourcePath = record.content?.sourcePath || "";
-    if (edition.year === "2014") return /^10_Monsters\\/Monsters_Each\\//i.test(sourcePath) && !/Customizing_NPCs/i.test(sourcePath);
-    return /^(animals|monsters-a-z)\\.md$/i.test(sourcePath);
+    if (edition.year === "2014") return /^10_Monsters\/Monsters_Each\//i.test(sourcePath) && !/Customizing_NPCs/i.test(sourcePath);
+    return /^(animals|monsters-a-z)\.md$/i.test(sourcePath);
   });
   const typed = [];
   const rejected = [];
