@@ -33,8 +33,8 @@ jobs:
           fi
           curl --fail --location --silent --show-error https://media.dndbeyond.com/compendium-images/srd/5.1/SRD_CC_v5.1.pdf -o /tmp/srd-5.1.pdf
           curl --fail --location --silent --show-error https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf -o /tmp/srd-5.2.1.pdf
-          pdftotext -layout -nopgbrk /tmp/srd-5.1.pdf /tmp/srd-5.1.txt
-          pdftotext -layout -nopgbrk /tmp/srd-5.2.1.pdf /tmp/srd-5.2.1.txt
+          pdftotext -raw -nopgbrk /tmp/srd-5.1.pdf /tmp/srd-5.1.txt
+          pdftotext -raw -nopgbrk /tmp/srd-5.2.1.pdf /tmp/srd-5.2.1.txt
       - name: Verify all spell names against official SRD PDFs
         run: node scripts/validate-spell-source-headings.mjs
       - name: Install Playwright
