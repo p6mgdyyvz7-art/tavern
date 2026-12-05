@@ -132,8 +132,7 @@ try {
   assert.ok(personalSword, "copied standard template should appear in personal library");
   assert.equal(personalSword.weapon.damage.dice, "1d6");
   assert.deepEqual(personalSword.weapon.properties.map(property => property.id), ["finesse", "light"]);
-  const personalCard = page.locator(".library-item").filter({ hasText: "Короткий меч" }).filter({ has: page.locator('[data-library-edit]') });
-  await personalCard.getByRole("button", { name: "Подробнее" }).click();
+  await page.locator('[data-library-details="' + personalSword.id + '"]').click();
   await page.getByText("Оружие", { exact: true }).last().waitFor();
 
   console.log("Browser smoke tests passed: weapon and armor creation, inventory snapshots, medium armor Dexterity cap, equip flow, shield bonus stacking, AC calculation, standard-template copying, and library details.");
