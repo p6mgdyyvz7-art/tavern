@@ -36,21 +36,21 @@ function categoryFor(file) {
 }
 
 function sectionsFor(file, markdown, year) {
-  const singleEntity = /(?:Spells_Each|Monsters_Each|Items_Each|Races_Each)\//i.test(file);
+  const singleEntity = /(?:Spells_Each|Monsters_Each|Items_Each|Magic_Items_Each|Races_Each)\//i.test(file);
   const lines = markdown.split("\n");
   const headings = [];
   for (let i = 0; i < lines.length; i++) {
     const match = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(lines[i]);
     if (match) headings.push({ line: i, level: match[1].length, title: match[2].replace(/\s+\{.*$/, "").trim() });
   }
-  if (!headings.length) return [{ title: path.basename(file, ".md"), markdown }];
-  if (singleEntity) return [{ title: headings[0].title, markdown }];
-  const maxLevel = year === "2024" ? 2 : 2;
+  if (!headings.length) return [{ title: path.basename(file, ".md"), markdown, anchor: 0 }];
+  if (singleEntity) return [{ title: headings[0].title, markdown, anchor: headings[0].line }];
+  const maxLevel = 4;
   const selected = headings.filter((h) => h.level <= maxLevel);
   if (!selected.length) return [{ title: headings[0].title, markdown }];
   return selected.map((heading, index) => {
     const next = selected[index + 1];
-    return { title: heading.title, markdown: lines.slice(heading.line, next ? next.line : lines.length).join("\n").trim() };
+    return { title: heading.title, anchor: heading.line, markdown: lines.slice(heading.line, next ? next.line : lines.length).join("\n").trim() };
   }).filter((entry) => entry.markdown.length > 30);
 }
 
