@@ -816,7 +816,11 @@ render();
   if(!state.loaded)return;
   const query=$("knowledgeSearch").value.trim().toLocaleLowerCase("ru");
   const edition=$("knowledgeEdition").value,category=$("knowledgeCategory").value;
-  const filtered=state.records.filter(r=>(edition==="all"||r.rulesetId==="dnd5e-"+edition)&&(category==="all"||categoryOf(r)===category)&&(!query||r._searchText.includes(query)));
+  const filtered=state.records.filter(r=>(edition==="all"||r.rulesetId==="dnd5e-"+edition)&&(category==="all"||categoryOf(r)===category)&&(!query||r._searchText.includes(query))).sort((a,b)=>{
+   if(!query)return 0;
+   const rank=record=>record.name.toLocaleLowerCase("ru")===query?0:(record.aliases||[]).some(alias=>String(alias).toLocaleLowerCase("ru")===query)?1:record.name.toLocaleLowerCase("ru").startsWith(query)?2:3;
+   return rank(a)-rank(b);
+  });
   const visible=filtered.slice(0,state.visible);
   $("knowledgeResults").innerHTML=visible.length?visible.map((r,i)=>'<article class="library-item"><div class="library-item-head"><div class="library-item-icon">'+(r.type==="monster"?"🐉":r.type==="spell"?"✨":r.type==="armor"?"🛡️":r.type==="item"?"🎒":"📜")+'</div><div style="min-width:0;flex:1"><b>'+escapeHtml(r.name)+'</b>'+(r.aliases?.length?'<div class="tiny">Английское название: '+escapeHtml(r.aliases.join(", "))+'</div>':"")+'<div class="library-item-meta">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"2014":"2024")+(r.isTyped?' · Структурированная карточка':'')+'</div><div class="library-item-description">'+escapeHtml(r.summary||"")+'</div><button class="small" data-knowledge-open="'+i+'">Открыть запись</button></div></div></article>').join(""):'<div class="library-empty">Ничего не найдено. Попробуй изменить запрос или фильтры.</div>';
   $("knowledgeMore").classList.toggle("hidden",filtered.length<=state.visible);
