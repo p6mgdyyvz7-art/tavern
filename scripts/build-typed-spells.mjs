@@ -30,10 +30,9 @@ function parseHeader(markdown) {
   if (!school) return null;
   const schoolIndex = text.toLowerCase().indexOf(school);
   const suffix = text.slice(schoolIndex + school.length);
-  const classMatch = /\(([^()]*)\)/.exec(suffix);
-  const classes = classMatch
-    ? classMatch[1].split(",").map(value => value.trim().toLowerCase()).filter(value => /^[a-z][a-z -]*$/.test(value) && value !== "ritual")
-    : [];
+  const classGroups = [...suffix.matchAll(/\(([^()]*)\)/g)].map(match => match[1]);
+  const classes = classGroups.flatMap(group => group.split(",").map(value => value.trim().toLowerCase()))
+    .filter(value => /^[a-z][a-z -]*$/.test(value) && value !== "ritual");
   return { level, school, classes, ritual: /ritual/i.test(text) };
 }
 
@@ -123,7 +122,7 @@ function splitDescription(markdown) {
   );
   const start = descriptionStart >= 0 && descriptionStart > metaEnd ? descriptionStart : metaEnd + 1;
   const body = (higherIndex >= 0 ? lines.slice(start, higherIndex) : lines.slice(start)).join("\n").trim();
-  const higherHeadingRemainder = higherIndex >= 0 ? lines[higherIndex].replace(/^.*?(?:\*\*\*At Higher Levels\*\*\*|_Using a Higher-Level Spell Slot\.)\s*/i, "").trim() : "";
+  const higherHeadingRemainder = higherIndex >= 0 ? lines[higherIndex].replace(/^.*?(?:\*\*\*At Higher Levels\*\*\*\.?|_Using a Higher-Level Spell Slot\.)\s*/i, "").trim() : "";
   const higher = higherIndex >= 0 ? [higherHeadingRemainder, ...descriptionLines].filter(Boolean).join("\n").trim() : "";
   return { description: body, higherLevels: higher };
 }
