@@ -99,12 +99,12 @@ function parseMonster(record, year) {
   if (!identity) return null;
 
   const plain = stripHtml(markdown);
-  const ac = /(?:\*\*)?AC(?:\*\*)?\s+(\d+)/i.exec(markdown) || /Armor Class\s+(\d+)/i.exec(plain);
-  const hp = /(?:\*\*)?HP(?:\*\*)?\s+(\d+)\s*\(([^)]+)\)/i.exec(markdown) || /Hit Points\s+(\d+)\s*\(([^)]+)\)/i.exec(plain);
+  const ac = /(?:\*\*)?AC(?:\*\*)?\s+(\d+)/i.exec(markdown) || /(?:\*\*)?Armor Class(?:\*\*)?\s+(\d+)/i.exec(markdown);
+  const hp = /(?:\*\*)?HP(?:\*\*)?\s+(\d+)\s*\(([^)]+)\)/i.exec(markdown) || /(?:\*\*)?Hit Points(?:\*\*)?\s+(\d+)\s*\(([^)]+)\)/i.exec(markdown);
   const speed = parseSpeed(markdown);
   const abilityScores = parseAbilities(markdown);
   const cr = /(?:\*\*)?CR(?:\*\*)?\s+(\d+(?:\/\d+)?)\s*\(XP\s+([\d,]+)/i.exec(markdown) ||
-    /Challenge\s+(\d+(?:\/\d+)?)/i.exec(plain);
+    /(?:\*\*)?Challenge(?:\*\*)?\s+(\d+(?:\/\d+)?)/i.exec(markdown);
   if (!ac || !hp || !speed || !abilityScores || !cr) return null;
 
   const content = {
