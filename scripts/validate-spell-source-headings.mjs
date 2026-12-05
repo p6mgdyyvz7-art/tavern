@@ -28,7 +28,8 @@ for (const source of sources) {
     : /acid arrow\s+level\s+2\s+evocation/;
   const firstMatch = firstHeading.exec(normalizedDocument);
   if (!firstMatch) {
-    console.error(`SRD ${source.year}: first spell heading Acid Arrow was not found in official PDF text.`);
+    const acidIndex = normalizedDocument.indexOf("acid arrow");
+    console.error(`SRD ${source.year}: first spell heading Acid Arrow was not found. Context: ${acidIndex >= 0 ? normalizedDocument.slice(acidIndex, acidIndex + 180) : "no Acid Arrow text in extracted PDF"}`);
     failed = true;
     continue;
   }
