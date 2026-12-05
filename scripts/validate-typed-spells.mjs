@@ -34,7 +34,7 @@ for (const edition of editions) {
     }
     const componentLine = /\*\*Components?:\*\*\s*([^\n]+)/i.exec(c.sourceMarkdown)?.[1]?.split("(")[0] || "";
     for (const [code, key] of [["V", "verbal"], ["S", "somatic"], ["M", "material"]]) {
-      if (new RegExp("(^|,\\s*)" + code + "($|,)", "i").test(componentLine) !== c.components[key]) throw new Error("Spell component mismatch for " + code + " in " + record.id);
+      if (new RegExp("(^|,\\s*)" + code + "\\s*(,|$)", "i").test(componentLine) !== c.components[key]) throw new Error("Spell component mismatch for " + code + " in " + record.id);
     }
     if (c.castingTime.unit === "reaction" && !c.castingTime.trigger) throw new Error("Reaction spell is missing its trigger: " + record.id);
     if (c.range.type === "distance" && (!Number.isFinite(c.range.distance) || !c.range.unit)) throw new Error("Distance spell range is incomplete: " + record.id);
