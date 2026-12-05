@@ -57,7 +57,7 @@ for (const ruleset of manifest.rulesets ?? []) {
     }
 
     for (const asset of record.assets ?? []) {
-      if (asset.kind === "image" && /dnd\\.su/i.test(asset.sourceId ?? "")) {
+      if (asset.kind === "image" && /dnd\.su/i.test(asset.sourceId ?? "")) {
         fail(`record ${record.id} uses a prohibited dnd.su image`);
       }
       if (!asset.sourceId || !asset.licenseId) {
