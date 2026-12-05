@@ -178,6 +178,7 @@ function parseArmorRows(record, base) {
       ...(Number(/str\s*(\d+)/i.exec(strengthText)?.[1]) ? { strengthRequirement: Number(/str\s*(\d+)/i.exec(strengthText)[1]) } : {}),
       ...(parseWeight(weightText) !== null ? { weight: parseWeight(weightText) } : {}),
       ...(parseCost(costText) ? { cost: parseCost(costText) } : {}),
+      sourceRow: cells,
       parsing: { method: "srd-armor-table-parser-v1", sourceYear: base.year },
     };
     result.push({
