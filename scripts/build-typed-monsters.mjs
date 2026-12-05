@@ -9,7 +9,7 @@ const editions = [
   { year: "2014", rulesetId: "dnd5e-2014" },
   { year: "2024", rulesetId: "dnd5e-2024" },
 ];
-const sizes = new Set(["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"]);
+const sizes = ["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"];
 const abilities = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"];
 const abilityCodes = { STR: "strength", DEX: "dexterity", CON: "constitution", INT: "intelligence", WIS: "wisdom", CHA: "charisma" };
 
@@ -23,8 +23,7 @@ function parseSpeed(markdown) {
   const match = /(?:\*\*)?Speed(?:\*\*)?\s+([^<\n]+)/i.exec(markdown);
   if (!match) return null;
   const speed = {};
-  const text = stripHtml(match[1]).replace(/\s+\*\*.*$/, "");
-  for (const part of text.split(",")) {
+  for (const part of stripHtml(match[1]).split(",")) {
     const item = part.trim();
     const m = /^(?:(Walk|Walking|Burrow|Climb|Fly|Swim)\s+)?(\d+(?:\.\d+)?)\s*ft\.?/i.exec(item);
     if (!m) continue;
@@ -40,33 +39,63 @@ function parseAbilities(markdown) {
   for (const cell of cells) scores[abilityCodes[cell[1].toUpperCase()]] = Number(cell[2]);
   if (abilities.every(key => Number.isInteger(scores[key]))) return scores;
 
+  const lines = markdown.split(/\r?\n/);
+  const headerIndex = lines.findIndex(line => /\bSTR\b/.test(line) && /\bDEX\b/.test(line) && /\bCON\b/.test(line) && /\bCHA\b/.test(line));
+  if (headerIndex >= 0) {
+    const row = lines.slice(headerIndex + 1).find(line => /^\s*\|/.test(line) && /\d+\s*\(/.test(line));
+    if (row) {
+      const values = row.split("|").map(value => value.trim()).filter(Boolean);
+      const codes = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
+      if (values.length >= 6) values.slice(0, 6).forEach((value, index) => {
+        const score = /^(\d{1,2})\s*\(/.exec(value);
+        if (score) scores[abilityCodes[codes[index]]] = Number(score[1]);
+      });
+    }
+  }
+
   const plain = stripHtml(markdown);
   for (const [code, key] of Object.entries(abilityCodes)) {
-    const m = new RegExp("\\b" + code + "\\s+(\\d{1,2})\\s+[+-]?\\d+").exec(plain);
-    if (m) scores[key] = Number(m[1]);
+    const match = new RegExp("\\b" + code + "\\s+(\\d{1,2})\\s+[+-]?\\d+").exec(plain);
+    if (match && !Number.isInteger(scores[key])) scores[key] = Number(match[1]);
   }
   return abilities.every(key => Number.isInteger(scores[key])) ? scores : null;
 }
 
-function parseActions(markdown, heading) {
-  const section = new RegExp("###\\s+" + heading + "\\s*\\n([\\s\\S]*?)(?=\\n###\\s+|$)", "i").exec(markdown)?.[1];
+function parseNamedEntries(section) {
   if (!section) return [];
   const entries = [];
-  const pattern = /\*\*[_*]?([^*_\n]+?)[._]?[_*]?\*\*\s*([\s\S]*?)(?=\n\s*\*\*[_*]?[^*_\n]+?[._]?[_*]?\*\*|$)/g;
-  for (const match of section.matchAll(pattern)) {
-    const name = match[1].replace(/[._]+$/, "").trim();
-    const description = stripHtml(match[2]).trim();
-    if (name && description) entries.push({ name, description });
+  let current = null;
+  const patterns = [
+    /^\s*\*\*\*(.+?)\*\*\*\s*\.?\s*(.*)$/,
+    /^\s*___(.+?)___\s*\.?\s*(.*)$/,
+    /^\s*\*\*_([^*]+?)_\*\*\s*\.?\s*(.*)$/,
+    /^\s*\*\*([^*]+?)\*\*\s*\.?\s*(.*)$/,
+    /^\s*__([^_]+?)__\s*\.?\s*(.*)$/,
+  ];
+  for (const line of section.split(/\r?\n/)) {
+    const match = patterns.map(pattern => pattern.exec(line)).find(Boolean);
+    if (match) {
+      if (current && current.description.trim()) entries.push({ name: current.name, description: stripHtml(current.description) });
+      current = { name: match[1].replace(/[._]+$/, "").trim(), description: match[2] || "" };
+    } else if (current) {
+      current.description += "\n" + line;
+    }
   }
-  return entries;
+  if (current && current.description.trim()) entries.push({ name: current.name, description: stripHtml(current.description) });
+  return entries.filter(entry => entry.name && entry.description);
+}
+
+function parseActions(markdown, heading) {
+  const section = new RegExp("^#{3,6}\\s+" + heading + "\\s*\\n([\\s\\S]*?)(?=^#{3,6}\\s+|$)", "im").exec(markdown)?.[1];
+  return parseNamedEntries(section);
 }
 
 function parseMonster(record, year) {
   const markdown = record.content?.markdown || "";
-  const firstLine = markdown.split(/\r?\n/).map(x => x.trim()).find(Boolean) || "";
-  const statLine = markdown.split(/\r?\n/).map(x => x.trim()).find(x => /^_[^_]+_$/.test(x)) || "";
-  const statText = statLine.replace(/^_+|_+$/g, "").trim();
-  const identity = new RegExp("^(" + [...sizes].join("|") + ")\\s+(.+?),\\s*(.+)$", "i").exec(statText);
+  const firstLine = markdown.split(/\r?\n/).map(line => line.trim()).find(Boolean) || "";
+  const statLine = markdown.split(/\r?\n/).map(line => line.trim()).find(line => /^_(?:[^_]+)_$/.test(line) || /^\*(?:[^*]+)\*$/.test(line)) || "";
+  const statText = statLine.replace(/^[_*]+|[_*]+$/g, "").trim();
+  const identity = new RegExp("^(" + sizes.join("|") + ")\\s+(.+?),\\s*(.+)$", "i").exec(statText);
   if (!identity) return null;
 
   const plain = stripHtml(markdown);
@@ -93,45 +122,47 @@ function parseMonster(record, year) {
     sourceMarkdown: markdown,
     parsing: { method: "srd-markdown-parser-v1", confidence: "structured", sourceYear: year },
   };
-  const savingThrows = {};
-  const saves = /(?:\*\*)?Saving Throws(?:\*\*)?\s+([^<\n]+)/i.exec(markdown);
-  if (saves) for (const part of stripHtml(saves[1]).split(",")) {
-    const m = /^\s*(STR|DEX|CON|INT|WIS|CHA)\s+([+-]?\d+)/i.exec(part);
-    if (m) savingThrows[abilityCodes[m[1].toUpperCase()]] = Number(m[2]);
-  }
-  if (Object.keys(savingThrows).length) content.savingThrows = savingThrows;
 
-  const skills = {};
-  const skillLine = /(?:\*\*)?Skills(?:\*\*)?\s+([^<\n]+)/i.exec(markdown);
-  if (skillLine) for (const part of stripHtml(skillLine[1]).split(",")) {
-    const m = /^\s*([^+]+?)\s+([+-]?\d+)\s*$/.exec(part);
-    if (m) skills[m[1].trim().toLowerCase()] = Number(m[2]);
+  const saves = /(?:\*\*)?Saving Throws(?:\*\*)?\s+([^<\n]+)/i.exec(markdown);
+  if (saves) {
+    const savingThrows = {};
+    for (const part of stripHtml(saves[1]).split(",")) {
+      const match = /^\s*(STR|DEX|CON|INT|WIS|CHA)\s+([+-]?\d+)/i.exec(part);
+      if (match) savingThrows[abilityCodes[match[1].toUpperCase()]] = Number(match[2]);
+    }
+    if (Object.keys(savingThrows).length) content.savingThrows = savingThrows;
   }
-  if (Object.keys(skills).length) content.skills = skills;
+
+  const skillLine = /(?:\*\*)?Skills(?:\*\*)?\s+([^<\n]+)/i.exec(markdown);
+  if (skillLine) {
+    const skills = {};
+    for (const part of stripHtml(skillLine[1]).split(",")) {
+      const match = /^\s*([^+]+?)\s+([+-]?\d+)\s*$/.exec(part);
+      if (match) skills[match[1].trim().toLowerCase()] = Number(match[2]);
+    }
+    if (Object.keys(skills).length) content.skills = skills;
+  }
 
   const senses = /(?:\*\*)?Senses(?:\*\*)?\s+([^<\n]+)/i.exec(markdown);
   if (senses) content.senses = { text: stripHtml(senses[1]) };
   const languages = /(?:\*\*)?Languages(?:\*\*)?\s+([^<\n]+)/i.exec(markdown);
-  if (languages) content.languages = stripHtml(languages[1]).split(",").map(x => x.trim()).filter(Boolean);
+  if (languages) content.languages = stripHtml(languages[1]).split(",").map(value => value.trim()).filter(Boolean);
 
-  const actionsStart = markdown.search(/^#{3,6}\\s+Actions\\s*$/im);
-  const challengeEnd = markdown.search(/(?:\\*\\*)?Challenge\\s+\\d/i);
-  if (year === "2014" && challengeEnd >= 0) {
-    const traitSection = markdown.slice(challengeEnd).split(/^#{3,6}\\s+Actions\\s*$/im)[0];
-    const traits = parseNamedEntries(traitSection);
-    if (traits.length) content.traits = traits;
+  if (year === "2014") {
+    const challengeIndex = markdown.search(/(?:\*\*)?Challenge\s+\d/i);
+    if (challengeIndex >= 0) {
+      const traitSection = markdown.slice(challengeIndex).split(/^#{3,6}\s+Actions\s*$/im)[0];
+      const traits = parseNamedEntries(traitSection);
+      if (traits.length) content.traits = traits;
+    }
   }
+
   for (const [heading, key] of [["Traits", "traits"], ["Actions", "actions"], ["Reactions", "reactions"], ["Legendary Actions", "legendaryActions"]]) {
     const entries = parseActions(markdown, heading);
     if (entries.length) content[key] = entries;
   }
 
-  return {
-    ...record,
-    type: "monster",
-    summary: record.summary || firstLine,
-    content,
-  };
+  return { ...record, type: "monster", summary: record.summary || firstLine, content };
 }
 
 for (const edition of editions) {
@@ -149,7 +180,7 @@ for (const edition of editions) {
   const catalog = {
     rulesetId: edition.rulesetId,
     sourceCommit: source.sourceCommit,
-    parserVersion: "1.0.0",
+    parserVersion: "1.1.0",
     entityType: "monster",
     candidateCount: candidates.length,
     typedCount: typed.length,
