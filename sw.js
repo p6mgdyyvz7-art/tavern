@@ -1,4 +1,4 @@
-const CACHE="tavern-v6";
+const CACHE="tavern-v7";
 const FILES=["./","./index.html","./manifest.webmanifest","./icon.svg"];
 
 self.addEventListener("install",event=>{
