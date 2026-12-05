@@ -27,8 +27,9 @@ for (const source of sources) {
     const name = escapeRegex(normalize(rawName));
     const pattern = new RegExp(`(?:^|\\s)${name}(?=\\s)`, "g");
     for (const match of documentText.matchAll(pattern)) {
-      const afterTitle = documentText.slice(match.index + match[0].length, match.index + match[0].length + 220);
-      if (afterTitle.includes("casting time")) return match.index + match[0].length - name.length;
+      const afterTitle = documentText.slice(match.index + match[0].length, match.index + match[0].length + 180);
+      const castingTimeIndex = afterTitle.indexOf("casting time");
+      if (castingTimeIndex >= 0 && !/[.!?]/.test(afterTitle.slice(0, castingTimeIndex))) return match.index + match[0].length - name.length;
     }
     return -1;
   };
