@@ -399,7 +399,7 @@ render();
     if(item.armor){el("libArmorType").value=item.armor.armorType||"light";el("libArmorAC").value=item.armor.armorType==="shield"?(item.armor.shieldBonus??2):(item.armor.baseAC??"");el("libDexApplies").value=item.armor.dexterity?.applies===false?"no":"yes";el("libDexMax").value=item.armor.dexterity?.maxBonus??"";el("libStrength").value=item.armor.strengthRequirement??"";el("libStealth").value=item.armor.stealthDisadvantage?"yes":"no";}
     const syncSpecialFields=()=>{el("weaponFields").classList.toggle("hidden",el("libKind").value!=="weapon");el("armorFields").classList.toggle("hidden",el("libKind").value!=="armor")};
     el("libKind").onchange=syncSpecialFields;
-    el("libArmorType").onchange=()=>{if(el("libArmorType").value==="medium"&&el("libDexMax").value==="")el("libDexMax").value="2";if(el("libArmorType").value==="heavy")el("libDexApplies").value="no";if(el("libArmorType").value==="shield"){el("libDexApplies").value="no";if(!el("libArmorAC").value)el("libArmorAC").value="2";}};
+    el("libArmorType").onchange=()=>{const type=el("libArmorType").value;if(type==="light"){el("libDexApplies").value="yes";el("libDexMax").value="";}if(type==="medium"){el("libDexApplies").value="yes";if(el("libDexMax").value==="")el("libDexMax").value="2";}if(type==="heavy"||type==="shield"){el("libDexApplies").value="no";el("libDexMax").value="";}if(type==="shield"&&!el("libArmorAC").value)el("libArmorAC").value="2";};
     el("libArmorType").onchange();
     syncSpecialFields();
     el("saveLibraryTemplate").onclick = () => {
