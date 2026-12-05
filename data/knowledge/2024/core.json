@@ -1,6 +1,6 @@
 {
   "rulesetId": "dnd5e-2024",
-  "catalogVersion": "0.1.0",
+  "catalogVersion": "0.2.0",
   "records": [
     {
       "id": "dnd5e-2024.ability.strength",
@@ -522,6 +522,244 @@
       "licenseId": "cc-by-4.0",
       "content": {
         "ability": "wisdom"
+      }
+    },
+    {
+      "id": "dnd5e-2024.spell.acid-arrow",
+      "type": "spell",
+      "rulesetId": "dnd5e-2024",
+      "name": "Кислотная стрела",
+      "aliases": [],
+      "summary": "Поражает цель кислотой и наносит дополнительный урон в конце её следующего хода.",
+      "tags": [
+        "заклинания",
+        "уровень-2",
+        "evocation"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.2.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 2,
+        "school": "evocation",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "distance",
+          "distance": 90,
+          "unit": "feet"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": true,
+          "materialDescription": "Порошок листа ревеня"
+        },
+        "duration": {
+          "type": "instantaneous"
+        },
+        "concentration": false,
+        "ritual": false,
+        "classes": [
+          "wizard"
+        ],
+        "description": "Создаёт кислотный снаряд. При попадании цель получает кислотный урон сразу и повторно в конце следующего хода; при промахе получает половину начального урона.",
+        "higherLevels": "Каждый уровень ячейки выше 2-го увеличивает оба значения урона на 1к4."
+      }
+    },
+    {
+      "id": "dnd5e-2024.spell.acid-splash",
+      "type": "spell",
+      "rulesetId": "dnd5e-2024",
+      "name": "Кислотные брызги",
+      "aliases": [],
+      "summary": "Создаёт кислотный взрыв в небольшой области.",
+      "tags": [
+        "заклинания",
+        "заговор",
+        "evocation"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.2.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 0,
+        "school": "evocation",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "distance",
+          "distance": 60,
+          "unit": "feet",
+          "area": {
+            "shape": "sphere",
+            "size": 5,
+            "unit": "feet"
+          }
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": false
+        },
+        "duration": {
+          "type": "instantaneous"
+        },
+        "concentration": false,
+        "ritual": false,
+        "classes": [
+          "sorcerer",
+          "wizard"
+        ],
+        "description": "В выбранной точке возникает сфера радиусом 5 футов. Каждое существо в ней совершает спасбросок Ловкости, получая кислотный урон при провале.",
+        "higherLevels": "Урон увеличивается на 1к6 на 5-м, 11-м и 17-м уровнях персонажа."
+      }
+    },
+    {
+      "id": "dnd5e-2024.spell.aid",
+      "type": "spell",
+      "rulesetId": "dnd5e-2024",
+      "name": "Помощь",
+      "aliases": [],
+      "summary": "Укрепляет жизненные силы нескольких союзников на длительное время.",
+      "tags": [
+        "заклинания",
+        "уровень-2",
+        "abjuration"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.2.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 2,
+        "school": "abjuration",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "distance",
+          "distance": 30,
+          "unit": "feet"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": true,
+          "materialDescription": "Полоска белой ткани"
+        },
+        "duration": {
+          "type": "timed",
+          "value": 8,
+          "unit": "hours"
+        },
+        "concentration": false,
+        "ritual": false,
+        "classes": [
+          "bard",
+          "cleric",
+          "druid",
+          "paladin",
+          "ranger"
+        ],
+        "description": "Выберите до трёх существ. На время действия заклинания максимум и текущее количество хитов каждой цели увеличиваются на 5.",
+        "higherLevels": "За каждый уровень ячейки выше 2-го хиты каждой цели дополнительно увеличиваются на 5."
+      }
+    },
+    {
+      "id": "dnd5e-2024.spell.alarm",
+      "type": "spell",
+      "rulesetId": "dnd5e-2024",
+      "name": "Сигнализация",
+      "aliases": [],
+      "summary": "Создаёт магическую охрану, предупреждающую о проникновении.",
+      "tags": [
+        "заклинания",
+        "уровень-1",
+        "abjuration"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.2.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 1,
+        "school": "abjuration",
+        "castingTime": {
+          "unit": "minute",
+          "value": 1
+        },
+        "range": {
+          "type": "distance",
+          "distance": 30,
+          "unit": "feet",
+          "area": {
+            "shape": "cube",
+            "size": 20,
+            "unit": "feet"
+          }
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": true,
+          "materialDescription": "Колокольчик и серебряная проволока"
+        },
+        "duration": {
+          "type": "timed",
+          "value": 8,
+          "unit": "hours"
+        },
+        "concentration": false,
+        "ritual": true,
+        "classes": [
+          "ranger",
+          "wizard"
+        ],
+        "description": "Защитите дверь, окно или область размером не более куба со стороной 20 футов. Магия срабатывает, когда существо касается защищённой области или входит в неё. Можно назначить существ, не вызывающих тревогу, и выбрать мысленный или слышимый сигнал."
+      }
+    },
+    {
+      "id": "dnd5e-2024.spell.alter-self",
+      "type": "spell",
+      "rulesetId": "dnd5e-2024",
+      "name": "Изменение облика",
+      "aliases": [],
+      "summary": "Позволяет менять физическую форму, внешний вид или создавать природное оружие.",
+      "tags": [
+        "заклинания",
+        "уровень-2",
+        "transmutation"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.2.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 2,
+        "school": "transmutation",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "self"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": false
+        },
+        "duration": {
+          "type": "timed",
+          "value": 1,
+          "unit": "hour"
+        },
+        "concentration": true,
+        "ritual": false,
+        "classes": [
+          "sorcerer",
+          "wizard"
+        ],
+        "description": "Выберите водную адаптацию, изменение внешности или природное оружие. Пока действует заклинание, магическим действием можно заменить выбранный вариант другим."
       }
     }
   ]
