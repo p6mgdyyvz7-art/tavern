@@ -31,9 +31,10 @@ try {
   const page = await browser.newPage();
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
+  const unexpectedDialogs = [];
   page.on("dialog", async (dialog) => {
     if (dialog.type() === "prompt") await dialog.accept("1");
-    else await dialog.dismiss();
+    else { unexpectedDialogs.push(dialog.message()); await dialog.accept(); }
   });
 
   await page.goto("http://127.0.0.1:4173");
@@ -68,7 +69,10 @@ try {
   await page.locator("#libArmorAC").fill("14");
   assert.equal(await page.locator("#libDexMax").inputValue(), "2");
   await page.locator("#saveLibraryTemplate").click();
-
+  assert.deepEqual(unexpectedDialogs, [], "armor template save should not raise a validation dialog");
+  const savedArmorTemplate = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")).library.templates.find(item => item.name === "Тестовый кольчужный доспех"));
+  assert.ok(savedArmorTemplate, "medium armor template should be persisted before it is added to the bag");
+  await page.locator("#librarySearch").fill("Тестовый кольчужный доспех");
   const armorCard = page.locator(".library-item").filter({ hasText: "Тестовый кольчужный доспех" });
   await armorCard.getByRole("button", { name: "В сумку" }).click();
 
@@ -240,8 +244,73 @@ try {
   await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
   await page.locator("#knowledgeSearch").fill("");
 
+
+  // Character creation must keep the entire reference browser available on every step.
+  await page.getByRole("button", { name: "Персонаж" }).click();
+  await page.locator("#editChar").click();
+  await page.locator("#bdRuleset").selectOption("dnd5e-2024");
+  await page.locator("#bdName").fill("Тестовый странник");
+
+  const checkFullReference = async () => {
+    await page.locator("#openReference").click();
+    await page.locator("#builderRefSearch").fill("Fireball");
+    await page.locator("#builderRefContent [data-ref-open]").first().waitFor();
+    await page.locator("#builderRefContent [data-ref-open]").first().click();
+    await page.locator("#refDetailClose").click();
+    await page.locator("#refClose").click();
+    assert.ok(await page.locator("#builderNext").count(), "reference browser should return to the same builder step");
+  };
+
+  const selectBuilderChoice = async (buttonId, query, exactName) => {
+    await page.locator("#" + buttonId).click();
+    await page.locator("#builderRefSearch").fill(query);
+    const result = page.locator("#builderRefContent .reference-result").filter({
+      has: page.getByText(exactName, { exact: true })
+    }).first();
+    await result.locator("[data-ref-open]").click();
+    await page.locator("#refUse").click();
+  };
+
+  await checkFullReference(); // Step 1: general details
+  await page.locator("#builderNext").click();
+
+  await selectBuilderChoice("bdBrowseSpecies", "Драконорождённый", "Драконорождённый");
+  await checkFullReference(); // Step 2: species
+  await page.locator("#builderNext").click();
+
+  await selectBuilderChoice("bdBrowseClass", "Воин", "Воин");
+  await checkFullReference(); // Step 3: class
+  await page.locator("#builderNext").click();
+
+  await selectBuilderChoice("bdBrowseBackground", "Солдат", "Солдат");
+  await checkFullReference(); // Step 4: background
+  await page.locator("#builderNext").click();
+
+  await selectBuilderChoice("bdBrowseFeat", "Бдительность", "Бдительность");
+  for (const [ability, score] of [["СИЛ", 15], ["ЛОВ", 14], ["ТЕЛ", 13], ["ИНТ", 12], ["МДР", 10], ["ХАР", 8]]) {
+    await page.locator("#bdStat_" + ability).fill(String(score));
+  }
+  await checkFullReference(); // Step 5: ability scores and feats
+  await page.locator("#builderNext").click();
+
+  await checkFullReference(); // Step 6: final review
+  await page.locator("#builderNext").click();
+
+  const createdCharacter = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")).character);
+  assert.equal(createdCharacter.name, "Тестовый странник");
+  assert.equal(createdCharacter.build.rulesetId, "dnd5e-2024");
+  assert.equal(createdCharacter.build.speciesChoice.name, "Драконорождённый");
+  assert.equal(createdCharacter.build.classChoice.name, "Воин");
+  assert.equal(createdCharacter.build.backgroundChoice.name, "Солдат");
+  assert.ok(createdCharacter.build.feats.some(feat => feat.name === "Бдительность"));
+  assert.equal(createdCharacter.stats.СИЛ, 15);
+  assert.equal(createdCharacter.stats.ХАР, 8);
+  assert.equal(await page.locator("#charName").innerText(), "Тестовый странник");
+
+
+  assert.deepEqual(unexpectedDialogs, [], "browser should not emit unexpected validation dialogs");
   assert.deepEqual(pageErrors, [], "browser should not emit uncaught JavaScript errors");
-  console.log("Browser smoke tests passed: weapon and armor creation, versatile damage, structured search, inventory snapshot isolation, medium armor Dexterity cap, equip flow, shield bonus stacking, AC calculation, standard-template copying, details modal, and library persistence.");
+  console.log("Browser smoke tests passed: structured weapon and armor creation, inventory snapshots, AC/equipment calculations, standard-template copying, both SRD editions and typed catalogs, plus full character creation with reference access on all six steps.");
 } finally {
   if (browser) await browser.close();
   await new Promise((resolve) => server.close(resolve));
