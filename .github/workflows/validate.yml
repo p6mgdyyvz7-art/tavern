@@ -23,6 +23,8 @@ jobs:
         run: node scripts/validate-tavern.mjs
       - name: Validate knowledge catalog
         run: node scripts/validate-knowledge.mjs
+      - name: Validate spell name lists and catalog coverage
+        run: node scripts/validate-spell-coverage.mjs
       - name: Install Playwright
         run: |
           npm install --no-save playwright
