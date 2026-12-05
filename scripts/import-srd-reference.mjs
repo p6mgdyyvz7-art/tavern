@@ -59,6 +59,13 @@ function sectionsFor(file, markdown, year) {
   }
   if (!headings.length) return [{ title: path.basename(file, ".md"), markdown, anchor: 0 }];
   if (singleEntity) return [{ title: headings[0].title, markdown, anchor: headings[0].line }];
+  if (year === "2024" && file.toLowerCase() === "animals.md") {
+    const selected = headings.filter((h) => h.level === 2);
+    return selected.map((heading, index) => {
+      const next = selected[index + 1];
+      return { title: heading.title, anchor: heading.line, markdown: lines.slice(heading.line, next ? next.line : lines.length).join("\n").trim() };
+    }).filter((entry) => entry.markdown.length > 30);
+  }
   if (year === "2024" && file.toLowerCase() === "monsters-a-z.md") {
     const creatureTypeLine = /^(?:_)?[^\\n]*(?:Aberration|Beast|Celestial|Construct|Dragon|Elemental|Fey|Fiend|Giant|Humanoid|Monstrosity|Ooze|Plant|Undead|Swarm)[^\\n]*(?:_)?$/i;
     const selected = headings.filter((h) => h.level === 2 &&
