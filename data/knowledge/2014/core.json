@@ -1,0 +1,528 @@
+{
+  "rulesetId": "dnd5e-2014",
+  "catalogVersion": "0.1.0",
+  "records": [
+    {
+      "id": "dnd5e-2014.ability.strength",
+      "type": "ability",
+      "rulesetId": "dnd5e-2014",
+      "name": "Сила",
+      "aliases": [],
+      "summary": "Отвечает за физическую мощь, силовые усилия и способность преодолевать сопротивление.",
+      "tags": [
+        "характеристики",
+        "персонаж"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "key": "strength"
+      }
+    },
+    {
+      "id": "dnd5e-2014.ability.dexterity",
+      "type": "ability",
+      "rulesetId": "dnd5e-2014",
+      "name": "Ловкость",
+      "aliases": [],
+      "summary": "Отражает координацию, скорость реакции, точность движений и контроль тела.",
+      "tags": [
+        "характеристики",
+        "персонаж"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "key": "dexterity"
+      }
+    },
+    {
+      "id": "dnd5e-2014.ability.constitution",
+      "type": "ability",
+      "rulesetId": "dnd5e-2014",
+      "name": "Телосложение",
+      "aliases": [],
+      "summary": "Определяет выносливость и способность переносить физические нагрузки.",
+      "tags": [
+        "характеристики",
+        "персонаж"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "key": "constitution"
+      }
+    },
+    {
+      "id": "dnd5e-2014.ability.intelligence",
+      "type": "ability",
+      "rulesetId": "dnd5e-2014",
+      "name": "Интеллект",
+      "aliases": [],
+      "summary": "Описывает память, рассуждение, знания и способность анализировать информацию.",
+      "tags": [
+        "характеристики",
+        "персонаж"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "key": "intelligence"
+      }
+    },
+    {
+      "id": "dnd5e-2014.ability.wisdom",
+      "type": "ability",
+      "rulesetId": "dnd5e-2014",
+      "name": "Мудрость",
+      "aliases": [],
+      "summary": "Связана с внимательностью, интуицией и пониманием окружающего мира.",
+      "tags": [
+        "характеристики",
+        "персонаж"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "key": "wisdom"
+      }
+    },
+    {
+      "id": "dnd5e-2014.ability.charisma",
+      "type": "ability",
+      "rulesetId": "dnd5e-2014",
+      "name": "Харизма",
+      "aliases": [],
+      "summary": "Отражает силу личности, уверенность и способность влиять на других.",
+      "tags": [
+        "характеристики",
+        "персонаж"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "key": "charisma"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.acrobatics",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Акробатика",
+      "aliases": [],
+      "summary": "Координация, равновесие и манёвренность.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.dexterity"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "dexterity"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.animal-handling",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Уход за животными",
+      "aliases": [],
+      "summary": "Успокоение животных, понимание их поведения и управление ими.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.wisdom"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "wisdom"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.arcana",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Магия",
+      "aliases": [],
+      "summary": "Знания о магических традициях, эффектах и связанных с ними явлениях.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.intelligence"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "intelligence"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.athletics",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Атлетика",
+      "aliases": [],
+      "summary": "Лазание, прыжки, плавание и другие силовые действия.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.strength"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "strength"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.deception",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Обман",
+      "aliases": [],
+      "summary": "Попытки скрыть правду, ввести собеседника в заблуждение или выдать вымысел за факт.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.charisma"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "charisma"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.history",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "История",
+      "aliases": [],
+      "summary": "Знания о прошлом, событиях, народах и известных личностях.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.intelligence"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "intelligence"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.insight",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Проницательность",
+      "aliases": [],
+      "summary": "Распознавание намерений, настроения и скрытых мотивов.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.wisdom"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "wisdom"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.intimidation",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Запугивание",
+      "aliases": [],
+      "summary": "Давление на других угрозами, жёстким поведением или демонстрацией силы.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.charisma"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "charisma"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.investigation",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Расследование",
+      "aliases": [],
+      "summary": "Поиск улик, анализ деталей и выводы на основе найденных сведений.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.intelligence"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "intelligence"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.medicine",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Медицина",
+      "aliases": [],
+      "summary": "Оценка состояния здоровья и оказание первой помощи.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.wisdom"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "wisdom"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.nature",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Природа",
+      "aliases": [],
+      "summary": "Знания о местности, растениях, животных, погоде и природных циклах.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.intelligence"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "intelligence"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.perception",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Внимательность",
+      "aliases": [],
+      "summary": "Обнаружение звуков, движений, деталей и других заметных признаков.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.wisdom"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "wisdom"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.performance",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Выступление",
+      "aliases": [],
+      "summary": "Пение, актёрская игра, танец, рассказывание историй и другие формы выступления.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.charisma"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "charisma"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.persuasion",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Убеждение",
+      "aliases": [],
+      "summary": "Попытки повлиять на собеседника честными доводами, тактом или обаянием.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.charisma"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "charisma"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.religion",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Религия",
+      "aliases": [],
+      "summary": "Знания о божествах, культах, обрядах и религиозных учениях.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.intelligence"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "intelligence"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.sleight-of-hand",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Ловкость рук",
+      "aliases": [],
+      "summary": "Точные движения пальцев, фокусы и незаметные манипуляции с предметами.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.dexterity"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "dexterity"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.stealth",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Скрытность",
+      "aliases": [],
+      "summary": "Передвижение и действия без привлечения внимания.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.dexterity"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "dexterity"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.survival",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Выживание",
+      "aliases": [],
+      "summary": "Ориентирование, выслеживание и действия, помогающие выжить в дикой местности.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.wisdom"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "wisdom"
+      }
+    }
+  ]
+}
