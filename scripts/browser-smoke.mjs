@@ -20,7 +20,8 @@ let browser;
 try {
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
-  page.on("pageerror", error => console.log("PAGEERROR:", error.message));
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
   page.on("dialog", async (dialog) => {
     if (dialog.type() === "prompt") await dialog.accept("1");
     else await dialog.dismiss();
@@ -155,7 +156,8 @@ try {
   const detailsText = await page.locator("#modalRoot .modal").innerText();
   assert.match(detailsText, /Оружие/, "details modal should show structured weapon information");
 
-  console.log("Browser smoke tests passed: weapon and armor creation, inventory snapshots, medium armor Dexterity cap, equip flow, shield bonus stacking, AC calculation, standard-template copying, and library details.");
+  assert.deepEqual(pageErrors, [], "browser should not emit uncaught JavaScript errors");
+  console.log("Browser smoke tests passed: weapon and armor creation, versatile damage, structured search, inventory snapshot isolation, medium armor Dexterity cap, equip flow, shield bonus stacking, AC calculation, standard-template copying, details modal, and library persistence.");
 } finally {
   if (browser) await browser.close();
   await new Promise((resolve) => server.close(resolve));
