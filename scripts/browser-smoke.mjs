@@ -10,7 +10,7 @@ const server = createServer((request, response) => {
     response.end(html);
     return;
   }
-  const knowledgeMatch = /^\/data\/knowledge\/(manifest\.json|reference\/(2014|2024)\.json|typed\/(2014|2024)-(monsters|spells|items)\.json)$/.exec(request.url || "");
+  const knowledgeMatch = /^\/data\/knowledge\/(manifest\.json|reference\/(2014|2024)\.json|localized\/(2014|2024)\.json|typed\/(2014|2024)-(monsters|spells|items)\.json)$/.exec(request.url || "");
   if (knowledgeMatch) {
     const file = new URL("../data/knowledge/" + knowledgeMatch[1], import.meta.url);
     readFile(file).then(data => {
