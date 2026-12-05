@@ -170,7 +170,7 @@ try {
   // The full SRD reference catalog must be served by the application, searchable, and edition-filtered.
   await page.getByRole("button", { name: "Справочник" }).click();
   await page.locator("#knowledgeCount").waitFor();
-  await page.waitForFunction(() => document.querySelector("#knowledgeCount")?.textContent?.includes("записей"));
+  await page.waitForFunction(() => document.querySelector("#knowledgeStatus")?.textContent?.includes("Загружено"));
   const catalogCount = await page.locator("#knowledgeCount").innerText();
   assert.match(catalogCount, /[0-9]/, "reference catalog should report loaded records");
   const statusText = await page.locator("#knowledgeStatus").innerText();
