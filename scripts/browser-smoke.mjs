@@ -175,6 +175,7 @@ try {
   assert.match(catalogCount, /[0-9]/, "reference catalog should report loaded records");
   const statusText = await page.locator("#knowledgeStatus").innerText();
   assert.match(statusText, /Загружено/, "reference catalog should load both editions");
+  assert.match(statusText, /структурировано 588 карточек существ/, "typed monster catalogs should load alongside reference records");
   await page.locator("#knowledgeEdition").selectOption("2014");
   await page.locator("#knowledgeSearch").fill("Aboleth");
   await page.locator("#knowledgeResults").getByRole("button", { name: "Открыть запись" }).first().click();
