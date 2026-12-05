@@ -104,7 +104,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 <section id="knowledge" class="screen hidden">
  <div class="panel">
   <div class="row between wrap"><h2>Справочник D&D</h2><span class="tiny" id="knowledgeCount">Каталог загружается при открытии</span></div>
-  <p class="tiny">Поиск по разрешённым материалам SRD. Редакции 2014 и 2024 годов разделены. Источники и лицензии указаны в атрибуции ниже.</p>
+  <p class="tiny">Русскоязычный справочник по SRD 2014 и 2024 годов. Поиск по правилам, классам, заклинаниям, существам, предметам и другим разделам. Источники и лицензии указаны ниже.</p>
   <div class="field"><label for="knowledgeSearch">Поиск по всей базе</label><input id="knowledgeSearch" type="search" placeholder="Название, термин или текст правила"></div>
   <div class="grid2">
    <div class="field"><label for="knowledgeEdition">Редакция правил</label><select id="knowledgeEdition"><option value="all">Обе редакции</option><option value="2014">D&D 5e · 2014</option><option value="2024">D&D 5e · 2024</option></select></div>
@@ -114,7 +114,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
   <div id="knowledgeResults"></div>
   <div class="actions"><button id="knowledgeMore" class="small hidden">Показать ещё</button></div>
  </div>
- <div class="panel"><h3>Источники и лицензия</h3><p class="tiny">Материалы основаны на System Reference Document 5.1 и 5.2.1 Wizards of the Coast, лицензия Creative Commons Attribution 4.0 International (CC BY 4.0). Tavern не является официальным продуктом Wizards of the Coast. Иллюстрации и материалы dnd.su не используются.</p><div class="tiny"><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Текст лицензии CC BY 4.0</a> · <a href="https://www.dndbeyond.com/srd" target="_blank" rel="noopener">Официальные SRD</a></div></div>
+ <div class="panel"><h3>Источники и лицензия</h3><p class="tiny">Материалы основаны на System Reference Document 5.1 и 5.2.1 Wizards of the Coast (CC BY 4.0) и русских переводах OmnisGM (© Petr Radilov, CC BY 4.0). Перевод OmnisGM используется с указанием авторства. Tavern не является официальным продуктом Wizards of the Coast или OmnisGM. Изображения и авторские тексты dnd.su не используются.</p><div class="tiny"><a href="https://rules.omnisgm.com/ru/" target="_blank" rel="noopener">Русский источник OmnisGM</a> · <a href="https://github.com/OmnisGM-App/OmnisGM-Rules" target="_blank" rel="noopener">Исходные файлы перевода</a></div><div class="tiny"><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Текст лицензии CC BY 4.0</a> · <a href="https://www.dndbeyond.com/srd" target="_blank" rel="noopener">Официальные SRD</a></div></div>
 </section>
 <section id="effects" class="screen hidden">
  <div class="panel">
@@ -627,6 +627,19 @@ render();
  const $=id=>document.getElementById(id);
  const state={loaded:false,loading:false,records:[],visible:40,selected:null};
  const labels={spells:"Заклинания",bestiary:"Бестиарий",classes:"Классы и особенности",origins:"Происхождения и виды",backgrounds:"Предыстории",feats:"Черты",equipment:"Снаряжение", "magic-items":"Магические предметы",mechanics:"Правила и механики",glossary:"Глоссарий",reference:"Другие материалы"};
+ const schoolNames={abjuration:"Ограждение",conjuration:"Вызов",divination:"Прорицание",enchantment:"Очарование",evocation:"Воплощение",illusion:"Иллюзия",necromancy:"Некромантия",transmutation:"Преобразование"};
+ const classNames={barbarian:"Варвар",bard:"Бард",cleric:"Жрец",druid:"Друид",fighter:"Воин",monk:"Монах",paladin:"Паладин",ranger:"Следопыт",rogue:"Плут",sorcerer:"Чародей",warlock:"Колдун",wizard:"Волшебник"};
+ const itemTypeNames={"armor":"Доспех","weapon":"Оружие","potion":"Зелье","ring":"Кольцо","rod":"Жезл","scroll":"Свиток","staff":"Посох","wand":"Волшебная палочка","wondrous item":"Чудесный предмет","adventuring gear":"Снаряжение","tool":"Инструмент","mount":"Транспорт","ammunition":"Боеприпасы"};
+ const rarityNames={common:"Обычный",uncommon:"Необычный",rare:"Редкий","very rare":"Очень редкий",legendary:"Легендарный",artifact:"Артефакт"};
+ const sizeNames={tiny:"Крошечный",small:"Маленький",medium:"Средний",large:"Большой",huge:"Огромный",gargantuan:"Громадный"};
+ const creatureTypeNames={aberration:"Аберрация",beast:"Зверь",celestial:"Небожитель",construct:"Конструкт",dragon:"Дракон",elemental:"Элементаль",fey:"Фея",fiend:"Исчадие",giant:"Великан",humanoid:"Гуманоид",monstrosity:"Чудовище",ooze:"Слизь",plant:"Растение",undead:"Нежить"};
+ const alignmentNames={"lawful good":"законно-добрый","neutral good":"нейтрально-добрый","chaotic good":"хаотично-добрый","lawful neutral":"законно-нейтральный","neutral":"нейтральный","chaotic neutral":"хаотично-нейтральный","lawful evil":"законно-злой","neutral evil":"нейтрально-злой","chaotic evil":"хаотично-злой","unaligned":"без мировоззрения","any alignment":"любое мировоззрение"};
+ const rarityLabel=value=>String(value||"—").split(",").map(part=>rarityNames[part.trim().toLowerCase()]||part.trim()).join(", ");
+ const moneyNames={cp:"м.м.",sp:"с.м.",ep:"эл.м.",gp:"з.м.",pp:"п.м."};
+ const moneyLabel=cost=>cost?cost.quantity+" "+(moneyNames[String(cost.denomination||"").toLowerCase()]||cost.denomination||""):"—";
+ const weightLabel=value=>value===undefined?"—":value+" "+(Number(value)===1?"фунт":"фунтов");
+ const timeUnitNames={round:"раунд",rounds:"раундов",second:"секунда",seconds:"секунд",minute:"минута",minutes:"минут",hour:"час",hours:"часов",day:"день",days:"дней",week:"неделя",weeks:"недель"};
+
  const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
  const inlineMarkdown=value=>escapeHtml(value).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*([^*]+)\*/g,"<em>$1</em>").replace(/_([^_]+)_/g,"<em>$1</em>").replace(/\x60([^\x60]+)\x60/g,"<code>$1</code>");
@@ -661,30 +674,30 @@ render();
   flushParagraph();closeList();return out.join("");
  }
 
- const categoryOf=r=>r.tags?.find(t=>Object.hasOwn(labels,t))||r.content?.documentType||"reference";
+ const categoryOf=r=>r.tags?.find(t=>t!=="reference"&&t!=="ru"&&t!=="2014"&&t!=="2024"&&Object.hasOwn(labels,t))||r.content?.documentType||"reference";
  const categoryLabel=k=>labels[k]||k;
  function itemHtml(c, sourceMarkdown){
-  const cost=c.cost?c.cost.quantity+" "+String(c.cost.denomination||"").toUpperCase():"—";
-  const weight=c.weight!==undefined?c.weight+" lb.":"—";
+  const cost=moneyLabel(c.cost);
+  const weight=weightLabel(c.weight);
   const facts=[
-   ["Категория",c.category||c.itemType||"—"],
-   ["Редкость",c.rarity||"—"],
+   ["Категория",itemTypeNames[String(c.category||c.itemType||"").toLowerCase()]||c.category||c.itemType||"—"],
+   ["Редкость",rarityLabel(c.rarity)],
    ["Вес",weight],
    ["Стоимость",cost]
   ];
-  const attunement=c.requiresAttunement?"Требуется"+(c.attunementRequirements?" · "+c.attunementRequirements:""):"Не требуется";
-  return '<div class="item-card"><div class="tiny">'+escapeHtml(c.itemType||c.category||"Предмет")+'</div><div class="item-facts">'+facts.map(([label,value])=>'<div><span>'+label+'</span><b>'+escapeHtml(value)+'</b></div>').join("")+'</div>'+
+  const attunement=c.requiresAttunement?"Требуется"+(!sourceMarkdown&&c.attunementRequirements?" · "+c.attunementRequirements:""):"Не требуется";
+  return '<div class="item-card"><div class="tiny">'+escapeHtml(itemTypeNames[String(c.itemType||c.category||"").toLowerCase()]||c.itemType||c.category||"Предмет")+'</div><div class="item-facts">'+facts.map(([label,value])=>'<div><span>'+label+'</span><b>'+escapeHtml(value)+'</b></div>').join("")+'</div>'+
    (c.requiresAttunement!==undefined?'<div class="tiny">Настройка: '+escapeHtml(attunement)+'</div>':"")+
-   (c.description?'<div class="item-description">'+markdownHtml(c.description)+'</div>':"")+
+   (!sourceMarkdown&&c.description?'<div class="item-description">'+markdownHtml(c.description)+'</div>':"")+
    (c.sourceRow?'<details class="item-source"><summary>Исходная строка таблицы</summary><div class="tiny">'+escapeHtml(c.sourceRow.join(" · "))+'</div></details>':"")+
-   (sourceMarkdown?'<details class="item-source"><summary>Открыть исходный текст SRD</summary><div class="knowledge-markdown">'+markdownHtml(sourceMarkdown)+'</div></details>':"")+
+   (sourceMarkdown?'<div class="knowledge-markdown">'+markdownHtml(sourceMarkdown)+'</div>':"")+
    '</div>';
  }
- function armorHtml(c){
+ function armorHtml(c, sourceMarkdown){
   const categoryNames={light:"Лёгкий доспех",medium:"Средний доспех",heavy:"Тяжёлый доспех",shield:"Щит"};
   const dexterity=c.dexterityModifier==="full"?"Полный модификатор Ловкости":c.dexterityModifier==="capped"?"Модификатор Ловкости, максимум "+(c.dexterityCap??2):"Не добавляется";
-  const cost=c.cost?c.cost.quantity+" "+String(c.cost.denomination||"").toUpperCase():"—";
-  const weight=c.weight!==undefined?c.weight+" lb.":"—";
+  const cost=moneyLabel(c.cost);
+  const weight=weightLabel(c.weight);
   const facts=[
    ["Базовый КД",c.isShield?"+"+c.baseAC:c.baseAC],
    ["Тип",categoryNames[c.armorCategory]||c.armorCategory],
@@ -696,13 +709,15 @@ render();
   return '<div class="armor-card"><div class="armor-facts">'+facts.map(([label,value])=>'<div><span>'+label+'</span><b>'+escapeHtml(value)+'</b></div>').join("")+'</div>'+
    (c.strengthRequirement?'<div class="tiny">Требование Силы: '+escapeHtml(c.strengthRequirement)+'</div>':"")+
    (c.sourceRow?'<details class="armor-source"><summary>Исходная строка таблицы</summary><div class="tiny">'+escapeHtml(c.sourceRow.join(" · "))+'</div></details>':"")+
+   (sourceMarkdown?'<div class="knowledge-markdown">'+markdownHtml(sourceMarkdown)+'</div>':"")+
    '</div>';
  }
  function spellHtml(c, sourceMarkdown){
   const rangeNames={self:"На себя",touch:"Касание",sight:"Видимость",unlimited:"Без ограничений",special:"Особая дистанция"};
   const areaNames={cone:"конус",cube:"куб",cylinder:"цилиндр",emanation:"эманация",line:"линия",sphere:"сфера",other:"область"};
   const range=c.range||{};
-  let rangeText=range.type==="distance"?(range.distance+" "+(range.unit==="feet"?"футов":range.unit==="miles"?"миль":range.unit)):rangeNames[range.type]||range.type||"—";
+  const rangeUnitNames={feet:"футов",miles:"миль",meters:"метров"};
+  let rangeText=range.type==="distance"?(range.distance+" "+(rangeUnitNames[range.unit]||range.unit)):rangeNames[range.type]||range.type||"—";
   if(range.area)rangeText+=" · "+range.area.size+" "+(range.area.unit==="feet"?"футов":range.area.unit)+" "+(areaNames[range.area.shape]||range.area.shape);
   if(range.notes)rangeText+=" · "+range.notes;
   const casting=c.castingTime||{};
@@ -710,19 +725,19 @@ render();
   const castingText=(casting.value?casting.value+" ":"")+(castingNames[casting.unit]||casting.unit||"—")+(casting.trigger?" · "+casting.trigger:"")+(casting.condition?" · "+casting.condition:"");
   const duration=c.duration||{};
   const durationNames={"instantaneous":"Мгновенно","until-dispelled":"Пока не рассеяно","until-dispelled-or-triggered":"Пока не рассеяно или не сработает","permanent":"Постоянно","special":"Особая"};
-  const durationText=duration.type==="timed"?(duration.value+" "+duration.unit):durationNames[duration.type]||duration.type||"—";
+  const durationText=duration.type==="timed"?(duration.value+" "+(timeUnitNames[duration.unit]||duration.unit)):durationNames[duration.type]||duration.type||"—";
   const components=c.components||{};
   const componentNames=[components.verbal?"В":"",components.somatic?"С":"",components.material?"М":""].filter(Boolean).join(", ")||"Нет";
-  const componentText=componentNames+(components.materialDescription?" · "+components.materialDescription:"")+(components.materialCost?" · стоимость от "+components.materialCost.quantity+" "+components.materialCost.denomination:"")+(components.materialConsumed?" · расходуется":"");
+  const componentText=componentNames+(!sourceMarkdown&&components.materialDescription?" · "+components.materialDescription:"")+(!sourceMarkdown&&components.materialCost?" · стоимость от "+components.materialCost.quantity+" "+components.materialCost.denomination:"")+(!sourceMarkdown&&components.materialConsumed?" · расходуется":"");
   const tags=[c.concentration?"Концентрация":null,c.ritual?"Ритуал":null].filter(Boolean);
-  return '<div class="spell-card"><div class="tiny">Уровень '+(c.level===0?"0 · заговор":escapeHtml(c.level))+' · '+escapeHtml(c.school)+'</div>'+
+  return '<div class="spell-card"><div class="tiny">Уровень '+(c.level===0?"0 · заговор":escapeHtml(c.level))+' · '+escapeHtml(schoolNames[String(c.school||"").toLowerCase()]||c.school)+'</div>'+
    '<div class="spell-overview"><div><span>Время накладывания</span><b>'+escapeHtml(castingText)+'</b></div><div><span>Дистанция</span><b>'+escapeHtml(rangeText)+'</b></div><div><span>Длительность</span><b>'+escapeHtml(durationText)+'</b></div></div>'+
    '<div class="tiny">Компоненты: '+escapeHtml(componentText)+'</div>'+
-   (c.classes?.length?'<div class="tiny">Классы: '+escapeHtml(c.classes.join(", "))+'</div>':"")+
+   (c.classes?.length?'<div class="tiny">Классы: '+escapeHtml(c.classes.map(name=>classNames[String(name).toLowerCase()]||name).join(", "))+'</div>':"")+
    (tags.length?'<div class="spell-tags">'+tags.map(tag=>'<span class="spell-tag">'+tag+'</span>').join("")+'</div>':"")+
-   (c.description?'<div class="spell-description">'+markdownHtml(c.description)+'</div>':"")+
-   (c.higherLevels?'<section class="spell-higher"><h4>На более высоких уровнях</h4><div class="spell-description">'+markdownHtml(c.higherLevels)+'</div></section>':"")+
-   (sourceMarkdown?'<details class="spell-source"><summary>Открыть исходный текст SRD</summary><div class="knowledge-markdown">'+markdownHtml(sourceMarkdown)+'</div></details>':"")+
+   (!sourceMarkdown&&c.description?'<div class="spell-description">'+markdownHtml(c.description)+'</div>':"")+
+   (!sourceMarkdown&&c.higherLevels?'<section class="spell-higher"><h4>На более высоких уровнях</h4><div class="spell-description">'+markdownHtml(c.higherLevels)+'</div></section>':"")+
+   (sourceMarkdown?'<div class="knowledge-markdown">'+markdownHtml(sourceMarkdown)+'</div>':"")+
    '</div>';
  }
  function monsterHtml(c, sourceMarkdown){
@@ -735,16 +750,15 @@ render();
   const listObject=(obj)=>Object.entries(obj||{}).map(([key,value])=>escapeHtml(key)+": "+(Number(value)>0?"+":"")+escapeHtml(value)).join(", ");
   const section=(title,entries)=>entries?.length?'<section class="monster-section"><h4>'+title+'</h4>'+entries.map(entry=>'<div class="monster-entry"><b>'+escapeHtml(entry.name)+'.</b> '+escapeHtml(entry.description)+'</div>').join("")+'</section>':"";
   const hp=c.hitPoints||{}, ac=(c.armorClass||[]).map(x=>x.value).filter(x=>x!==undefined).join(" / ");
-  return '<div class="monster-card"><div class="tiny">'+escapeHtml(c.size)+' · '+escapeHtml(c.creatureType)+' · '+escapeHtml(c.alignment)+'</div>'+
+  return '<div class="monster-card"><div class="tiny">'+escapeHtml(sizeNames[String(c.size||"").toLowerCase()]||c.size)+' · '+escapeHtml(creatureTypeNames[String(c.creatureType||"").split("(")[0].trim().toLowerCase()]||c.creatureType)+' · '+escapeHtml(alignmentNames[String(c.alignment||"").toLowerCase()]||c.alignment)+'</div>'+
    '<div class="monster-overview"><div><span>Класс брони</span><b>'+escapeHtml(ac||"—")+'</b></div><div><span>Хиты</span><b>'+escapeHtml(hp.average??"—")+'</b><span>'+escapeHtml(hp.formula||"")+'</span></div><div><span>Опасность</span><b>'+escapeHtml(c.challengeRating?.rating||"—")+'</b></div></div>'+
    '<div class="tiny">Скорость: '+escapeHtml(speeds||"не указана")+'</div>'+
    '<div class="monster-stat-grid">'+abilitiesHtml+'</div>'+
-   (c.savingThrows?'<div class="tiny">Спасброски: '+listObject(c.savingThrows)+'</div>':"")+
-   (c.skills?'<div class="tiny">Навыки: '+listObject(c.skills)+'</div>':"")+
-   (c.senses?.text?'<div class="tiny">Чувства: '+escapeHtml(c.senses.text)+'</div>':"")+
-   (c.languages?.length?'<div class="tiny">Языки: '+escapeHtml(c.languages.join(", "))+'</div>':"")+
-   section("Особенности",c.traits)+section("Действия",c.actions)+section("Бонусные действия",c.bonusActions)+section("Реакции",c.reactions)+section("Легендарные действия",c.legendaryActions)+
-   (sourceMarkdown?'<details class="monster-source"><summary>Открыть исходный текст SRD</summary><div class="knowledge-markdown">'+markdownHtml(sourceMarkdown)+'</div></details>':"")+
+   (!sourceMarkdown&&c.savingThrows?'<div class="tiny">Спасброски: '+listObject(c.savingThrows)+'</div>':"")+
+   (!sourceMarkdown&&c.skills?'<div class="tiny">Навыки: '+listObject(c.skills)+'</div>':"")+
+   (!sourceMarkdown&&c.senses?.text?'<div class="tiny">Чувства: '+escapeHtml(c.senses.text)+'</div>':"")+
+   (!sourceMarkdown&&c.languages?.length?'<div class="tiny">Языки: '+escapeHtml(c.languages.join(", "))+'</div>':"")+
+   (sourceMarkdown?'<div class="knowledge-markdown">'+markdownHtml(sourceMarkdown)+'</div>':section("Особенности",c.traits)+section("Действия",c.actions)+section("Бонусные действия",c.bonusActions)+section("Реакции",c.reactions)+section("Легендарные действия",c.legendaryActions))+
    '</div>';
  }
  async function load(){
@@ -757,11 +771,14 @@ render();
    const sources=(manifest.rulesets||[]).filter(r=>r.referenceFile);
    if(!sources.length)throw new Error("В манифесте не зарегистрированы справочные каталоги");
    const files=await Promise.all(sources.map(async ruleset=>{
-    const response=await fetch("./data/knowledge/"+ruleset.referenceFile);
+    const selectedFile=ruleset.localizedReferenceFile||ruleset.referenceFile;
+    const response=await fetch("./data/knowledge/"+selectedFile);
     if(!response.ok)throw new Error("Не удалось загрузить каталог "+ruleset.id+" (HTTP "+response.status+")");
     const data=await response.json();
     if(data.rulesetId!==ruleset.id)throw new Error("Редакция каталога не совпадает с манифестом: "+ruleset.id);
-    if(Number.isInteger(ruleset.referenceRecordCount)&&data.records?.length!==ruleset.referenceRecordCount)throw new Error("Количество записей не совпадает с манифестом: "+ruleset.id);
+    const expectedCount=ruleset.localizedReferenceFile?ruleset.localizedReferenceRecordCount:ruleset.referenceRecordCount;
+    if(Number.isInteger(expectedCount)&&data.records?.length!==expectedCount)throw new Error("Количество записей не совпадает с манифестом: "+ruleset.id);
+    if(ruleset.localizedReferenceFile&&data.locale!=="ru")throw new Error("Локализованный каталог не на русском языке: "+ruleset.id);
     return data;
    }));
    const typedDeclarations=sources.flatMap(ruleset=>(ruleset.typedCatalogs||[]).map(item=>({...item,rulesetId:ruleset.id})));
@@ -775,26 +792,22 @@ render();
    }));
    const typedRecords=typedFiles.flatMap(data=>data.records||[]);
    const typedById=new Map(typedRecords.map(record=>[record.id,record]));
+   const typedByName=new Map(typedRecords.map(record=>[record.rulesetId+"|"+String(record.name||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,""),record]));
    const referenceRecords=files.flatMap(data=>data.records||[]);
    const referenceIds=new Set(referenceRecords.map(record=>record.id));
    state.records=referenceRecords.map(record=>{
-    const typed=typedById.get(record.id);
+    const typed=typedById.get(record.id)||(record.aliases||[]).map(alias=>typedByName.get(record.rulesetId+"|"+String(alias).normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,""))).find(Boolean);
     const typedContent=typed?.content||null;
     const searchText=[record.name,(record.aliases||[]).join(" "),record.summary||"",record.content?.markdown||"",typedContent?JSON.stringify(typedContent):""].join(" ");
     return {...record,type:typed?.type||record.type,typedContent,isTyped:!!typed,_searchText:searchText.toLocaleLowerCase("ru")};
    });
-   const additionalTyped=typedRecords.filter(record=>!referenceIds.has(record.id)).map(record=>{
-    const typedContent=record.content||null;
-    const searchText=[record.name,(record.aliases||[]).join(" "),record.summary||"",typedContent?JSON.stringify(typedContent):""].join(" ");
-    return {...record,typedContent,isTyped:true,_searchText:searchText.toLocaleLowerCase("ru")};
-   });
-   state.records.push(...additionalTyped);
+   // Показываем только записи из выбранного локализованного корпуса. Англоязычные typed-записи без русской пары не добавляем в выдачу.
    state.records.sort((a,b)=>a.name.localeCompare(b.name,"ru"));
    state.loaded=true;
    const categories=[...new Set(state.records.map(categoryOf))].sort((a,b)=>categoryLabel(a).localeCompare(categoryLabel(b),"ru"));
    $("knowledgeCategory").innerHTML='<option value="all">Все разделы</option>'+categories.map(c=>'<option value="'+escapeHtml(c)+'">'+escapeHtml(categoryLabel(c))+'</option>').join("");
    $("knowledgeCount").textContent=state.records.length.toLocaleString("ru-RU")+" записей";
-   $("knowledgeStatus").textContent="Загружено "+state.records.length.toLocaleString("ru-RU")+" справочных записей; структурировано "+typedById.size.toLocaleString("ru-RU")+" игровых записей. Выбери раздел или ищи по всей базе.";
+   $("knowledgeStatus").textContent="Загружено "+state.records.length.toLocaleString("ru-RU")+" русскоязычных справочных записей; структурировано "+String(typedById.size)+" игровых записей в каталогах. Выбери раздел или ищи по всей базе.";
    render();
   }catch(error){$("knowledgeStatus").textContent="Ошибка загрузки каталога: "+error.message+". Обнови страницу после публикации данных."; }
   finally{state.loading=false;}
@@ -803,9 +816,13 @@ render();
   if(!state.loaded)return;
   const query=$("knowledgeSearch").value.trim().toLocaleLowerCase("ru");
   const edition=$("knowledgeEdition").value,category=$("knowledgeCategory").value;
-  const filtered=state.records.filter(r=>(edition==="all"||r.rulesetId==="dnd5e-"+edition)&&(category==="all"||categoryOf(r)===category)&&(!query||r._searchText.includes(query)));
+  const filtered=state.records.filter(r=>(edition==="all"||r.rulesetId==="dnd5e-"+edition)&&(category==="all"||categoryOf(r)===category)&&(!query||r._searchText.includes(query))).sort((a,b)=>{
+   if(!query)return 0;
+   const rank=record=>record.name.toLocaleLowerCase("ru")===query?0:(record.aliases||[]).some(alias=>String(alias).toLocaleLowerCase("ru")===query)?1:record.name.toLocaleLowerCase("ru").startsWith(query)?2:3;
+   return rank(a)-rank(b);
+  });
   const visible=filtered.slice(0,state.visible);
-  $("knowledgeResults").innerHTML=visible.length?visible.map((r,i)=>'<article class="library-item"><div class="library-item-head"><div class="library-item-icon">'+(r.type==="monster"?"🐉":r.type==="spell"?"✨":r.type==="armor"?"🛡️":r.type==="item"?"🎒":"📜")+'</div><div style="min-width:0;flex:1"><b>'+escapeHtml(r.name)+'</b><div class="library-item-meta">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"2014":"2024")+(r.isTyped?' · Структурированная карточка':'')+'</div><div class="library-item-description">'+escapeHtml(r.summary||"")+'</div><button class="small" data-knowledge-open="'+i+'">Открыть запись</button></div></div></article>').join(""):'<div class="library-empty">Ничего не найдено. Попробуй изменить запрос или фильтры.</div>';
+  $("knowledgeResults").innerHTML=visible.length?visible.map((r,i)=>'<article class="library-item"><div class="library-item-head"><div class="library-item-icon">'+(r.type==="monster"?"🐉":r.type==="spell"?"✨":r.type==="armor"?"🛡️":r.type==="item"?"🎒":"📜")+'</div><div style="min-width:0;flex:1"><b>'+escapeHtml(r.name)+'</b>'+(r.aliases?.length?'<div class="tiny">Английское название: '+escapeHtml(r.aliases.join(", "))+'</div>':"")+'<div class="library-item-meta">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"2014":"2024")+(r.isTyped?' · Структурированная карточка':'')+'</div><div class="library-item-description">'+escapeHtml(r.summary||"")+'</div><button class="small" data-knowledge-open="'+i+'">Открыть запись</button></div></div></article>').join(""):'<div class="library-empty">Ничего не найдено. Попробуй изменить запрос или фильтры.</div>';
   $("knowledgeMore").classList.toggle("hidden",filtered.length<=state.visible);
   $("knowledgeMore").textContent="Показать ещё ("+(filtered.length-state.visible).toLocaleString("ru-RU")+")";
   $("knowledgeResults").dataset.filtered=JSON.stringify(filtered.slice(0,state.visible).map(r=>r.id));
@@ -813,8 +830,8 @@ render();
   $("knowledgeResults").querySelectorAll("[data-knowledge-open]").forEach(btn=>btn.addEventListener("click",()=>{
    const r=visible[Number(btn.dataset.knowledgeOpen)];if(!r)return;
    const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";
-   const entryBody=r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>';
-   $("knowledgeResults").innerHTML='<div class="panel"><button class="small" id="knowledgeBack">← К результатам</button><h3 style="margin-top:12px">'+escapeHtml(r.name)+'</h3><div class="tiny">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"D&D 5e 2014":"D&D 5e 2024")+(r.isTyped?' · Структурированная карточка':'')+'</div><p class="muted">'+escapeHtml(r.summary||"")+'</p>'+entryBody+'<div class="tiny">Источник: '+escapeHtml(r.sourceId)+' · '+escapeHtml(r.licenseId)+' · '+escapeHtml(r.content?.sourcePath||"")+'</div></div>';
+   const entryBody=r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent,r.content?.markdown||null):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>';
+   $("knowledgeResults").innerHTML='<div class="panel"><button class="small" id="knowledgeBack">← К результатам</button><h3 style="margin-top:12px">'+escapeHtml(r.name)+'</h3>'+(r.aliases?.length?'<div class="tiny">Английское название: '+escapeHtml(r.aliases.join(", "))+'</div>':"")+'<div class="tiny">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"D&D 5e 2014":"D&D 5e 2024")+(r.isTyped?' · Структурированная карточка':'')+'</div><p class="muted">'+escapeHtml(r.summary||"")+'</p>'+entryBody+'<div class="tiny">Источник: '+escapeHtml(r.sourceId)+' · '+escapeHtml(r.licenseId)+' · '+escapeHtml(r.content?.sourcePath||"")+'</div></div>';
    $("knowledgeBack").onclick=render;
   }));
  }

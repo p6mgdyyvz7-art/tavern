@@ -10,7 +10,7 @@ const server = createServer((request, response) => {
     response.end(html);
     return;
   }
-  const knowledgeMatch = /^\/data\/knowledge\/(manifest\.json|reference\/(2014|2024)\.json|typed\/(2014|2024)-(monsters|spells|items)\.json)$/.exec(request.url || "");
+  const knowledgeMatch = /^\/data\/knowledge\/(manifest\.json|reference\/(2014|2024)\.json|localized\/(2014|2024)\.json|typed\/(2014|2024)-(monsters|spells|items)\.json)$/.exec(request.url || "");
   if (knowledgeMatch) {
     const file = new URL("../data/knowledge/" + knowledgeMatch[1], import.meta.url);
     readFile(file).then(data => {
@@ -175,16 +175,17 @@ try {
   assert.match(catalogCount, /[0-9]/, "reference catalog should report loaded records");
   const statusText = await page.locator("#knowledgeStatus").innerText();
   assert.match(statusText, /Загружено/, "reference catalog should load both editions");
-    const typedCountMatch = statusText.replace(/\s/g, "").match(/структурировано(\d+)игровыхзаписей/);
-  assert.ok(typedCountMatch && Number(typedCountMatch[1]) > 1246, "typed item catalogs should load alongside monsters and spells");
+    const typedCountMatch = statusText.match(/структурировано\s*([\d\s\u00a0\u202f]+)игровых\s*записей\s*в каталогах/);
+  const typedCount = Number(typedCountMatch?.[1].replace(/\D/g, "") || 0);
+  assert.ok(typedCount > 1246, "typed item catalogs should load alongside monsters and spells");
   await page.locator("#knowledgeEdition").selectOption("2014");
-  await page.locator("#knowledgeSearch").fill("Acid Arrow");
-  const acidArrow2014 = page.locator("#knowledgeResults .library-item").filter({ hasText: "Acid Arrow" }).filter({ hasText: "Структурированная карточка" }).first();
+  await page.locator("#knowledgeSearch").fill("Кислотная стрела");
+  const acidArrow2014 = page.locator("#knowledgeResults .library-item").filter({ hasText: "Кислотная стрела" }).filter({ hasText: "Структурированная карточка" }).first();
   await acidArrow2014.getByRole("button", { name: "Открыть запись" }).click();
   assert.equal(await page.locator(".spell-card").count(), 1, "2014 spell should render a structured spell card");
   const acidArrow2014Details = await page.locator("#knowledgeResults").innerText();
   assert.match(acidArrow2014Details, /90 футов/, "2014 spell card should show parsed range");
-  assert.match(acidArrow2014Details, /4d4/i, "2014 spell card should show its parsed description");
+  assert.match(acidArrow2014Details, /4(?:d|к)4/i, "2014 spell card should show its Russian translated damage dice");
   await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
   await page.locator("#knowledgeSearch").fill("Adamantine Armor");
   const adamantineCard = page.locator("#knowledgeResults .library-item").filter({ hasText: "Adamantine Armor" }).filter({ hasText: "Структурированная карточка" }).first();
@@ -214,7 +215,7 @@ try {
   const backpackCard = page.locator("#knowledgeResults .library-item").filter({ hasText: "Backpack" }).filter({ hasText: "Структурированная карточка" }).first();
   await backpackCard.getByRole("button", { name: "Открыть запись" }).click();
   assert.equal(await page.locator(".item-card").count(), 1, "2024 adventuring gear should render a structured item card");
-  assert.match(await page.locator("#knowledgeResults").innerText(), /5 lb\./, "2024 gear card should show its weight");
+  assert.match(await page.locator("#knowledgeResults").innerText(), /5 фунтов/, "2024 gear card should show its localized weight");
   await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
   await page.locator("#knowledgeSearch").fill("Padded Armor");
   const paddedArmorCard = page.locator("#knowledgeResults .library-item").filter({ hasText: "Padded Armor" }).filter({ hasText: "Структурированная карточка" }).first();
