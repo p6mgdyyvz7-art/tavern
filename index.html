@@ -68,6 +68,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
    <div class="stat"><span>Класс брони</span><b id="ac">10</b></div>
    <div class="stat"><span>Инициатива</span><b id="initiative">+0</b></div>
   </div>
+  <div class="builder-summary" id="derivedStats" style="margin-top:12px"></div>
  </div>
  <div class="panel"><h2>Характеристики</h2><div class="stats" id="stats"></div></div>
  <div class="panel"><h2>Активные эффекты и состояния</h2><div id="characterEffects" class="muted">Нет действующих эффектов.</div></div>
@@ -196,6 +197,9 @@ function render(){
  document.getElementById("charMeta").textContent=`${c.class} · Уровень ${c.level}`;
   const build=c.build||{},species=build.speciesChoice?.name||c.species||"",background=build.backgroundChoice?.name||c.background||"",feats=Array.isArray(build.feats)?build.feats.map(x=>x.name).filter(Boolean):[];
   document.getElementById("characterBuildMeta").textContent=[species,background,feats.length?"Черты: "+feats.join(", "):""].filter(Boolean).join(" · ");
+ const derived=derivedCharacter(c),target=document.getElementById("derivedStats");
+ if(target)target.innerHTML='<div class="row between"><b>Расчётные параметры</b><span class="builder-pill">SRD '+(build.rulesetId==="dnd5e-2024"?"2024":"2014")+'</span></div><div class="grid2"><div><span class="tiny">Максимум хитов</span><div><b>'+derived.hp+'</b></div></div><div><span class="tiny">Бонус мастерства</span><div><b>+'+derived.prof+'</b></div></div><div><span class="tiny">Кость хитов</span><div><b>d'+derived.die+'</b></div></div><div><span class="tiny">Пассивная внимательность</span><div><b>'+(10+derived.mod("МДР")+(derived.skills.some(x=>x.name==="Внимательность")?derived.prof:0))+'</b></div></div></div><div class="tiny" style="margin-top:8px"><b>Спасброски:</b> '+(derived.saves.length?derived.saves.map(x=>esc(x.name)+" "+(x.value>=0?"+":"")+x.value).join(" · "):"Выбери класс")+'</div><div class="tiny"><b>Навыки:</b> '+(derived.skills.length?derived.skills.map(x=>esc(x.name)+" "+(x.value>=0?"+":"")+x.value).join(" · "):"Выбери навыки класса и предысторию")+'</div><div class="tiny"><b>Характеристики с бонусами:</b> '+Object.entries(derived.stats).map(([k,v])=>k+" "+v+" ("+(derived.mod(k)>=0?"+":"")+derived.mod(k)+")").join(" · ")+'</div>';
+
  const initiative=(Number(c.initiative)||0)+effectBonus("initiative");
  const armorClass=armorClassValue();
  document.getElementById("initiative").textContent=(initiative>=0?"+":"")+initiative;
@@ -260,13 +264,34 @@ function openCharacterBuilder(){
  builderDraft.build.references=Array.isArray(builderDraft.build.references)?builderDraft.build.references:[];
  builderStep=0;renderCharacterBuilder();
 }
+
+const abilityNamesRu={"Сила":"СИЛ","Ловкость":"ЛОВ","Телосложения":"ТЕЛ","Интеллекта":"ИНТ","Мудрости":"МДР","Харизмы":"ХАР"};
+const choiceMarkdown=x=>String(x?.content?.markdown||"");
+function classRuleData(choice){
+ const md=choiceMarkdown(choice),row=label=>md.match(new RegExp("^\\|\\s*"+label+"\\s*\\|\\s*([^|]+)\\|","im"))?.[1]?.trim()||"";
+ const die=Number((row("Кость Хитов").match(/(?:к|d)(6|8|10|12)/i)||[])[1])||8,saves=row("Владение спасбросками").split(/,| и /).map(x=>x.trim()).filter(Boolean),raw=row("Владение навыками"),count=Number((raw.match(/Выберите\s+(\d+)/i)||[])[1])||0;
+ return {die,saves,count,skills:raw.replace(/^Выберите\s+\d+\s*:?\s*/i,"").split(/,\s*|\s+или\s+/).map(x=>x.trim()).filter(Boolean)};
+}
+function speciesAbilityBonuses(choice){const md=choiceMarkdown(choice),out={},re=/(?:значение\s+)?(Силы|Ловкости|Телосложения|Интеллекта|Мудрости|Харизмы)\s+(?:увеличивается|увеличьте)\s+на\s+(\d+)/gi;let m;while((m=re.exec(md))){const k=abilityNamesRu[m[1]];out[k]=(out[k]||0)+Number(m[2]);}return out;}
+function backgroundRuleData(choice){const md=choiceMarkdown(choice),a=(md.match(/\*\*Характеристики:\*\*\s*([^\n]+)/i)||[])[1]||"",s=(md.match(/\*\*Владение навыками:\*\*\s*([^\n]+)/i)||[])[1]||"";return {abilities:a.split(/,|\s+и\s+/).map(x=>x.trim()).filter(x=>abilityNamesRu[x]),skills:s.split(/,|\s+и\s+/).map(x=>x.trim()).filter(Boolean)};}
+function derivedCharacter(ch){
+ const b=ch.build||{},klass=classRuleData(b.classChoice),racial=speciesAbilityBonuses(b.speciesChoice),bg={},p=b.backgroundAbilityPicks||{},allowed=backgroundRuleData(b.backgroundChoice).abilities;
+ if(p.two&&allowed.includes(p.two))bg[abilityNamesRu[p.two]]=2;if(p.one&&allowed.includes(p.one)&&p.one!==p.two)bg[abilityNamesRu[p.one]]=1;
+ const stats={};Object.values(abilityNamesRu).forEach(k=>stats[k]=(Number(ch.stats?.[k])||10)+(racial[k]||0)+(bg[k]||0));
+ const mod=k=>Math.floor((stats[k]-10)/2),level=Math.max(1,Math.min(20,Number(ch.level)||1)),prof=Math.ceil(level/4)+1,die=klass.die||8,con=mod("ТЕЛ"),hp=Math.max(1,die+con+(level-1)*(Math.floor(die/2)+1+con));
+ const saveKey={"Сила":"СИЛ","Ловкость":"ЛОВ","Телосложение":"ТЕЛ","Интеллект":"ИНТ","Мудрость":"МДР","Харизма":"ХАР"},saves=klass.saves.map(x=>({name:x,value:mod(saveKey[x]||"СИЛ")+prof}));
+ const skillsMap={"Акробатика":"ЛОВ","Ловкость рук":"ЛОВ","Скрытность":"ЛОВ","Атлетика":"СИЛ","Анализ":"ИНТ","История":"ИНТ","Магия":"ИНТ","Медицина":"МДР","Природа":"ИНТ","Религия":"ИНТ","Выживание":"МДР","Внимательность":"МДР","Проницательность":"МДР","Уход за животными":"МДР","Обман":"ХАР","Запугивание":"ХАР","Выступление":"ХАР","Убеждение":"ХАР"},skills=[...new Set([...(b.classSkillChoices||[]),...backgroundRuleData(b.backgroundChoice).skills])].map(name=>({name,value:mod(skillsMap[name]||"СИЛ")+prof}));
+ return {stats,mod,prof,die,hp,saves,skills};
+}
+function classSkillChoicesHtml(){const x=classRuleData(builderDraft.build.classChoice),chosen=builderDraft.build.classSkillChoices||[];if(!x.skills.length||!x.count)return '<div class="tiny">Навыки класса не распознаны автоматически.</div>';return '<div class="builder-summary"><b>Навыки класса</b><div class="tiny">Выбери '+x.count+'. Выбрано: <span id="classSkillCount">'+chosen.length+'</span></div><div class="builder-grid">'+x.skills.map(s=>'<label class="tiny"><input type="checkbox" data-class-skill="'+esc(s)+'" '+(chosen.includes(s)?"checked":"")+'>'+esc(s)+'</label>').join("")+'</div></div>';}
+function backgroundAbilityChoicesHtml(){const b=builderDraft.build,a=backgroundRuleData(b.backgroundChoice).abilities,p=b.backgroundAbilityPicks||{};if(b.rulesetId!=="dnd5e-2024"||!a.length)return '<div class="tiny">Бонусы характеристик этой предыстории не представлены структурированно.</div>';return '<div class="builder-summary"><b>Бонусы предыстории</b><div class="tiny">Выбери +2 и +1 к разным доступным характеристикам.</div><div class="field"><label>+2</label><select id="bdBackgroundTwo">'+a.map(x=>'<option '+(p.two===x?"selected":"")+'>'+esc(x)+'</option>').join("")+'</select></div><div class="field"><label>+1</label><select id="bdBackgroundOne">'+a.map(x=>'<option '+(p.one===x?"selected":"")+'>'+esc(x)+'</option>').join("")+'</select></div></div>';}
 function renderCharacterBuilder(){
  const d=builderDraft,b=d.build;let body="";
  const field=(label,id,value,type)=>'<div class="field"><label>'+label+'</label><input id="'+id+'" type="'+(type||"text")+'" value="'+esc(value??"")+'"></div>';
  if(builderStep===0)body=field("Имя персонажа","bdName",d.name)+ '<div class="builder-grid"><div class="field"><label>Редакция правил</label><select id="bdRuleset"><option value="dnd5e-2014" '+(b.rulesetId==="dnd5e-2014"?"selected":"")+'>D&D 5e · 2014</option><option value="dnd5e-2024" '+(b.rulesetId==="dnd5e-2024"?"selected":"")+'>D&D 5e · 2024</option></select></div>'+field("Уровень","bdLevel",d.level||1,"number")+'</div><div class="field"><label>Заметки</label><textarea id="bdNotes">'+esc(d.notes||"")+'</textarea></div>';
  if(builderStep===1)body='<div class="builder-summary"><b>Раса / происхождение</b><div>'+esc(b.speciesChoice?.name||"Пока не выбрано")+'</div><div class="tiny">Выбранная запись сохраняется снимком. Оригинал библиотеки не меняется.</div></div>'+field("Название расы / происхождения","bdSpecies",b.speciesChoice?.name||d.species||"")+'<button class="small" id="bdBrowseSpecies">Найти в справочнике</button>';
- if(builderStep===2)body='<div class="builder-summary"><b>Класс</b><div>'+esc(b.classChoice?.name||d.class||"Не выбран")+'</div></div>'+field("Название класса","bdClass",b.classChoice?.name||d.class||"")+'<button class="small" id="bdBrowseClass">Найти класс в справочнике</button>';
- if(builderStep===3)body='<div class="builder-summary"><b>Предыстория</b><div>'+esc(b.backgroundChoice?.name||"Пока не выбрана")+'</div></div>'+field("Название предыстории","bdBackground",b.backgroundChoice?.name||d.background||"")+'<button class="small" id="bdBrowseBackground">Найти в справочнике</button>';
+ if(builderStep===2)body='<div class="builder-summary"><b>Класс</b><div>'+esc(b.classChoice?.name||d.class||"Не выбран")+'</div></div>'+field("Название класса","bdClass",b.classChoice?.name||d.class||"")+'<button class="small" id="bdBrowseClass">Найти класс в справочнике</button>'+classSkillChoicesHtml();
+ if(builderStep===3)body='<div class="builder-summary"><b>Предыстория</b><div>'+esc(b.backgroundChoice?.name||"Пока не выбрана")+'</div></div>'+field("Название предыстории","bdBackground",b.backgroundChoice?.name||d.background||"")+'<button class="small" id="bdBrowseBackground">Найти в справочнике</button>'+backgroundAbilityChoicesHtml();
  if(builderStep===4)body='<h3>Характеристики</h3><div class="builder-grid">'+Object.entries(d.stats||{}).map(([k,v])=>field(esc(k),"bdStat_"+k,v,"number")).join("")+'</div><div class="builder-summary"><b>Черты (Feats)</b><div>'+ (b.feats.length?b.feats.map((f,i)=>'<div class="row between reference-result"><span>'+esc(f.name)+'</span><button class="small danger" data-remove-feat="'+i+'">Убрать</button></div>').join(""):"Пока не выбраны")+'</div><div class="tiny">Черты D&D являются отдельным каталогом, не расовыми или классовыми особенностями.</div></div><button class="small" id="bdBrowseFeat">Найти черту в справочнике</button>'+field("Базовый КД","bdAC",d.baseAC||10,"number")+field("Инициатива","bdInit",d.initiative||0,"number");
  if(builderStep===5)body='<div class="builder-summary"><b>'+esc(d.name||"Безымянный искатель")+'</b><div>'+esc(b.speciesChoice?.name||d.species||"Раса не выбрана")+' · '+esc(b.classChoice?.name||d.class||"Класс не выбран")+' · '+esc(b.backgroundChoice?.name||d.background||"Предыстория не выбрана")+'</div><div class="tiny">Уровень '+(Number(d.level)||1)+' · редакция '+(b.rulesetId==="dnd5e-2024"?"2024":"2014")+'</div></div><h3>Черты</h3>'+(b.feats.length?b.feats.map(f=>'<div class="reference-result"><b>'+esc(f.name)+'</b><div class="tiny">'+esc(f.summary||"")+'</div></div>').join(""):'<p class="muted">Черты пока не выбраны.</p>')+'<p class="tiny">Сохранено снимков записей справочника: '+b.references.length+'.</p><div class="field"><label>Заметки</label><textarea id="bdNotesFinal">'+esc(d.notes||"")+'</textarea></div>';
  const steps=builderStepNames.map((name,i)=>'<button class="builder-step '+(i===builderStep?"active":"")+'" data-builder-step="'+i+'">'+(i+1)+'. '+name+'</button>').join("");
@@ -279,14 +304,15 @@ function renderCharacterBuilder(){
  document.getElementById("openReference").onclick=()=>openBuilderReference();
  const bind=(id,target)=>{const button=document.getElementById(id);if(button)button.onclick=()=>openBuilderReference(target)};
  bind("bdBrowseSpecies","species");bind("bdBrowseClass","class");bind("bdBrowseBackground","background");bind("bdBrowseFeat","feat");
+ document.querySelectorAll("[data-class-skill]").forEach(box=>box.onchange=()=>{const a=[...document.querySelectorAll("[data-class-skill]:checked")].map(x=>x.dataset.classSkill),max=classRuleData(builderDraft.build.classChoice).count;if(a.length>max){box.checked=false;return alert("Можно выбрать не более "+max+" навыков.")}builderDraft.build.classSkillChoices=a;document.getElementById("classSkillCount").textContent=a.length});
   document.querySelectorAll("[data-remove-feat]").forEach(btn=>btn.onclick=()=>{builderDraft.build.feats.splice(Number(btn.dataset.removeFeat),1);renderCharacterBuilder()});
 }
 function captureBuilderStep(){
  const d=builderDraft,b=d.build,val=id=>document.getElementById(id)?.value;
  if(builderStep===0){d.name=val("bdName")||"Безымянный искатель";const nextRuleset=val("bdRuleset")||"dnd5e-2014";if(b.rulesetId!==nextRuleset){b.speciesChoice=null;b.classChoice=null;b.backgroundChoice=null;b.feats=[];b.references=[];d.species="";d.class="";d.background=""}b.rulesetId=nextRuleset;d.level=Math.max(1,Math.min(20,Number(val("bdLevel"))||1));d.notes=val("bdNotes")||""}
  if(builderStep===1){const name=(val("bdSpecies")||"").trim();d.species=name;if(b.speciesChoice&&b.speciesChoice.name!==name)b.speciesChoice=null}
- if(builderStep===2){const name=(val("bdClass")||"").trim();d.class=name;if(b.classChoice&&b.classChoice.name!==name)b.classChoice=null}
- if(builderStep===3){const name=(val("bdBackground")||"").trim();d.background=name;if(b.backgroundChoice&&b.backgroundChoice.name!==name)b.backgroundChoice=null}
+ if(builderStep===2){const name=(val("bdClass")||"").trim();d.class=name;if(b.classChoice&&b.classChoice.name!==name){b.classChoice=null;b.classSkillChoices=[]}b.classSkillChoices=[...document.querySelectorAll("[data-class-skill]:checked")].map(x=>x.dataset.classSkill)}
+ if(builderStep===3){const name=(val("bdBackground")||"").trim();d.background=name;if(b.backgroundChoice&&b.backgroundChoice.name!==name){b.backgroundChoice=null;b.backgroundAbilityPicks={}}if(document.getElementById("bdBackgroundTwo"))b.backgroundAbilityPicks={two:val("bdBackgroundTwo"),one:val("bdBackgroundOne")}}
  if(builderStep===4){Object.keys(d.stats||{}).forEach(k=>{const n=Number(val("bdStat_"+k));if(Number.isFinite(n))d.stats[k]=Math.max(1,Math.min(30,n))});d.baseAC=Number(val("bdAC"))||10;d.initiative=Number(val("bdInit"))||0}
  if(builderStep===5)d.notes=val("bdNotesFinal")??d.notes;
 }
