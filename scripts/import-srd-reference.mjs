@@ -29,9 +29,12 @@ function categoryFor(file, year) {
     if (p.startsWith("04_equipment/")) return "equipment";
     if (p.startsWith("05_feats/")) return "feats";
     if (p.startsWith("06_gameplay/") || p.startsWith("08_gamemastering/")) return "mechanics";
-    if (p.startsWith("07_spells/")) return "spells";
-    if (p.startsWith("09_magic_items/")) return "magic-items";
-    if (p.startsWith("10_monsters/")) return "bestiary";
+    if (p.startsWith("07_spells/spells_each/")) return "spells";
+    if (p.startsWith("07_spells/")) return "mechanics";
+    if (p.startsWith("09_magic_items/magic_items_each/")) return "magic-items";
+    if (p.startsWith("09_magic_items/")) return "mechanics";
+    if (p.startsWith("10_monsters/monsters_each/")) return "bestiary";
+    if (p.startsWith("10_monsters/")) return "mechanics";
   }
   if (["animals.md", "monsters.md", "monsters-a-z.md"].includes(p)) return "bestiary";
   if (p === "classes.md") return "classes";
@@ -57,7 +60,7 @@ function sectionsFor(file, markdown, year) {
   if (!headings.length) return [{ title: path.basename(file, ".md"), markdown, anchor: 0 }];
   if (singleEntity) return [{ title: headings[0].title, markdown, anchor: headings[0].line }];
   if (year === "2024" && file.toLowerCase() === "monsters-a-z.md") {
-    const selected = headings.filter((h) => h.level === 3);
+    const selected = headings.filter((h) => h.level === 2);
     return selected.map((heading, index) => {
       const next = selected[index + 1];
       return { title: heading.title, anchor: heading.line, markdown: lines.slice(heading.line, next ? next.line : lines.length).join("\n").trim() };
@@ -65,7 +68,10 @@ function sectionsFor(file, markdown, year) {
   }
   if (year === "2024" && file.toLowerCase() === "spells.md") {
     const marker = headings.find((h) => h.title.toLowerCase() === "spell descriptions");
-    const selected = headings.filter((h) => marker && h.line > marker.line && h.level === 4);
+    const spellNames = new Set(JSON.parse(fs.readFileSync(
+      path.join(process.cwd(), "data/knowledge/audits/spell-names-" + year + ".json"), "utf8"
+    )).names.map((entry) => entry.name));
+    const selected = headings.filter((h) => marker && h.line > marker.line && h.level === 4 && spellNames.has(h.title));
     return selected.map((heading, index) => {
       const next = selected[index + 1];
       return { title: heading.title, anchor: heading.line, markdown: lines.slice(heading.line, next ? next.line : lines.length).join("\n").trim() };
