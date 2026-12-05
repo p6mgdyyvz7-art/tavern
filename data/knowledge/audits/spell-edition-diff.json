@@ -1,0 +1,146 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": "Control lists pinned to 5e-bits/5e-database commit a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f",
+  "note": "Name-set comparison only. It does not claim that similarly named spells have unchanged mechanics.",
+  "counts": {
+    "2014": 319,
+    "2024": 339,
+    "common": 317,
+    "only2014": 2,
+    "only2024": 22
+  },
+  "only2014": [
+    {
+      "slug": "branding-smite",
+      "name": "Branding Smite"
+    },
+    {
+      "slug": "feeblemind",
+      "name": "Feeblemind"
+    }
+  ],
+  "only2024": [
+    {
+      "slug": "aura-of-life",
+      "name": "Aura of Life"
+    },
+    {
+      "slug": "befuddlement",
+      "name": "Befuddlement"
+    },
+    {
+      "slug": "charm-monster",
+      "name": "Charm Monster"
+    },
+    {
+      "slug": "chromatic-orb",
+      "name": "Chromatic Orb"
+    },
+    {
+      "slug": "dissonant-whispers",
+      "name": "Dissonant Whispers"
+    },
+    {
+      "slug": "divine-smite",
+      "name": "Divine Smite"
+    },
+    {
+      "slug": "dragons-breath",
+      "name": "Dragon's Breath"
+    },
+    {
+      "slug": "elementalism",
+      "name": "Elementalism"
+    },
+    {
+      "slug": "ensnaring-strike",
+      "name": "Ensnaring Strike"
+    },
+    {
+      "slug": "hex",
+      "name": "Hex"
+    },
+    {
+      "slug": "ice-knife",
+      "name": "Ice Knife"
+    },
+    {
+      "slug": "mind-spike",
+      "name": "Mind Spike"
+    },
+    {
+      "slug": "phantasmal-force",
+      "name": "Phantasmal Force"
+    },
+    {
+      "slug": "power-word-heal",
+      "name": "Power Word Heal"
+    },
+    {
+      "slug": "ray-of-sickness",
+      "name": "Ray of Sickness"
+    },
+    {
+      "slug": "searing-smite",
+      "name": "Searing Smite"
+    },
+    {
+      "slug": "shining-smite",
+      "name": "Shining Smite"
+    },
+    {
+      "slug": "sorcerous-burst",
+      "name": "Sorcerous Burst"
+    },
+    {
+      "slug": "starry-wisp",
+      "name": "Starry Wisp"
+    },
+    {
+      "slug": "summon-dragon",
+      "name": "Summon Dragon"
+    },
+    {
+      "slug": "tsunami",
+      "name": "Tsunami"
+    },
+    {
+      "slug": "vitriolic-sphere",
+      "name": "Vitriolic Sphere"
+    }
+  ],
+  "displayNameCaseChanges": [
+    {
+      "slug": "commune-with-nature",
+      "name2014": "Commune With Nature",
+      "name2024": "Commune with Nature"
+    },
+    {
+      "slug": "meld-into-stone",
+      "name2014": "Meld Into Stone",
+      "name2024": "Meld into Stone"
+    },
+    {
+      "slug": "pass-without-trace",
+      "name2014": "Pass Without Trace",
+      "name2024": "Pass without Trace"
+    },
+    {
+      "slug": "protection-from-energy",
+      "name2014": "Protection From Energy",
+      "name2024": "Protection from Energy"
+    }
+  ],
+  "likelyReplacementPairs": [
+    {
+      "from2014": "branding-smite",
+      "to2024": "shining-smite",
+      "status": "candidate; mechanically revised spell, not asserted as exact identity"
+    },
+    {
+      "from2014": "feeblemind",
+      "to2024": "befuddlement",
+      "status": "candidate; mechanically revised spell, not asserted as exact identity"
+    }
+  ]
+}
