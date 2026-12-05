@@ -179,8 +179,8 @@ try {
   const typedCount = Number(typedCountMatch?.[1].replace(/\D/g, "") || 0);
   assert.ok(typedCount > 1246, "typed item catalogs should load alongside monsters and spells");
   await page.locator("#knowledgeEdition").selectOption("2014");
-  await page.locator("#knowledgeSearch").fill("Acid Arrow");
-  const acidArrow2014 = page.locator("#knowledgeResults .library-item").filter({ hasText: "Acid Arrow" }).filter({ hasText: "Структурированная карточка" }).first();
+  await page.locator("#knowledgeSearch").fill("Кислотная стрела");
+  const acidArrow2014 = page.locator("#knowledgeResults .library-item").filter({ hasText: "Кислотная стрела" }).filter({ hasText: "Структурированная карточка" }).first();
   await acidArrow2014.getByRole("button", { name: "Открыть запись" }).click();
   assert.equal(await page.locator(".spell-card").count(), 1, "2014 spell should render a structured spell card");
   const acidArrow2014Details = await page.locator("#knowledgeResults").innerText();
