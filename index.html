@@ -284,7 +284,7 @@ function derivedCharacter(ch){
  return {stats,mod,prof,die,hp,saves,skills};
 }
 function classSkillChoicesHtml(){const x=classRuleData(builderDraft.build.classChoice),chosen=builderDraft.build.classSkillChoices||[];if(!x.skills.length||!x.count)return '<div class="tiny">Навыки класса не распознаны автоматически.</div>';return '<div class="builder-summary"><b>Навыки класса</b><div class="tiny">Выбери '+x.count+'. Выбрано: <span id="classSkillCount">'+chosen.length+'</span></div><div class="builder-grid">'+x.skills.map(s=>'<label class="tiny"><input type="checkbox" data-class-skill="'+esc(s)+'" '+(chosen.includes(s)?"checked":"")+'>'+esc(s)+'</label>').join("")+'</div></div>';}
-function backgroundAbilityChoicesHtml(){const b=builderDraft.build,a=backgroundRuleData(b.backgroundChoice).abilities,p=b.backgroundAbilityPicks||{};if(b.rulesetId!=="dnd5e-2024"||!a.length)return '<div class="tiny">Бонусы характеристик этой предыстории не представлены структурированно.</div>';return '<div class="builder-summary"><b>Бонусы предыстории</b><div class="tiny">Выбери +2 и +1 к разным доступным характеристикам.</div><div class="field"><label>+2</label><select id="bdBackgroundTwo">'+a.map(x=>'<option '+(p.two===x?"selected":"")+'>'+esc(x)+'</option>').join("")+'</select></div><div class="field"><label>+1</label><select id="bdBackgroundOne">'+a.map(x=>'<option '+(p.one===x?"selected":"")+'>'+esc(x)+'</option>').join("")+'</select></div></div>';}
+function backgroundAbilityChoicesHtml(){const b=builderDraft.build,a=backgroundRuleData(b.backgroundChoice).abilities,p=b.backgroundAbilityPicks||{};if(b.rulesetId!=="dnd5e-2024"||!a.length)return '<div class="tiny">Бонусы характеристик этой предыстории не представлены структурированно.</div>';return '<div class="builder-summary"><b>Бонусы предыстории</b><div class="tiny">Выбери +2 и +1 к разным доступным характеристикам.</div><div class="field"><label>+2</label><select id="bdBackgroundTwo">'+a.map(x=>'<option value="'+esc(x)+'" '+((p.two||a[0])===x?"selected":"")+'>'+esc(x)+'</option>').join("")+'</select></div><div class="field"><label>+1</label><select id="bdBackgroundOne">'+a.map(x=>'<option value="'+esc(x)+'" '+((p.one||a[1])===x?"selected":"")+'>'+esc(x)+'</option>').join("")+'</select></div></div>';}
 function renderCharacterBuilder(){
  const d=builderDraft,b=d.build;let body="";
  const field=(label,id,value,type)=>'<div class="field"><label>'+label+'</label><input id="'+id+'" type="'+(type||"text")+'" value="'+esc(value??"")+'"></div>';
@@ -309,7 +309,7 @@ function renderCharacterBuilder(){
 }
 function captureBuilderStep(){
  const d=builderDraft,b=d.build,val=id=>document.getElementById(id)?.value;
- if(builderStep===0){d.name=val("bdName")||"Безымянный искатель";const nextRuleset=val("bdRuleset")||"dnd5e-2014";if(b.rulesetId!==nextRuleset){b.speciesChoice=null;b.classChoice=null;b.backgroundChoice=null;b.feats=[];b.references=[];d.species="";d.class="";d.background=""}b.rulesetId=nextRuleset;d.level=Math.max(1,Math.min(20,Number(val("bdLevel"))||1));d.notes=val("bdNotes")||""}
+ if(builderStep===0){d.name=val("bdName")||"Безымянный искатель";const nextRuleset=val("bdRuleset")||"dnd5e-2014";if(b.rulesetId!==nextRuleset){b.speciesChoice=null;b.classChoice=null;b.backgroundChoice=null;b.classSkillChoices=[];b.backgroundAbilityPicks={};b.feats=[];b.references=[];d.species="";d.class="";d.background=""}b.rulesetId=nextRuleset;d.level=Math.max(1,Math.min(20,Number(val("bdLevel"))||1));d.notes=val("bdNotes")||""}
  if(builderStep===1){const name=(val("bdSpecies")||"").trim();d.species=name;if(b.speciesChoice&&b.speciesChoice.name!==name)b.speciesChoice=null}
  if(builderStep===2){const name=(val("bdClass")||"").trim();d.class=name;if(b.classChoice&&b.classChoice.name!==name){b.classChoice=null;b.classSkillChoices=[]}b.classSkillChoices=[...document.querySelectorAll("[data-class-skill]:checked")].map(x=>x.dataset.classSkill)}
  if(builderStep===3){const name=(val("bdBackground")||"").trim();d.background=name;if(b.backgroundChoice&&b.backgroundChoice.name!==name){b.backgroundChoice=null;b.backgroundAbilityPicks={}}if(document.getElementById("bdBackgroundTwo"))b.backgroundAbilityPicks={two:val("bdBackgroundTwo"),one:val("bdBackgroundOne")}}
@@ -370,8 +370,8 @@ function showBuilderReferenceRecord(record,target){
   }
   const snapshot={id:record.id,name:record.name,rulesetId:record.rulesetId,type:record.type,summary:record.summary||"",content:builderClone(record.content||{}),typedContent:builderClone(record.typedContent||null),sourceId:record.sourceId||"",licenseId:record.licenseId||""};
   if(target==="species"){const parentIds={"3":2,"5":4,"7":6,"11":10},entry=(record.id.match(/04-races-md\.entry\.(\d+)$/)||[])[1],parentId=parentIds[entry];if(parentId){const parent=api.records().find(x=>x.id===record.id.replace(/entry\.\d+$/,"entry."+parentId));if(parent)snapshot.parentChoice={id:parent.id,name:parent.name,content:builderClone(parent.content||{})}}b.speciesChoice=snapshot;builderDraft.species=record.name}
-  else if(target==="class"){b.classChoice=snapshot;builderDraft.class=record.name}
-  else if(target==="background"){b.backgroundChoice=snapshot;builderDraft.background=record.name}
+  else if(target==="class"){if(b.classChoice?.id!==record.id)b.classSkillChoices=[];b.classChoice=snapshot;builderDraft.class=record.name}
+  else if(target==="background"){if(b.backgroundChoice?.id!==record.id)b.backgroundAbilityPicks={};b.backgroundChoice=snapshot;builderDraft.background=record.name}
   else if(target==="feat"){if(!b.feats.some(x=>x.id===record.id&&x.rulesetId===record.rulesetId))b.feats.push(snapshot)}
   else b.references.push(snapshot);
   detail.remove();overlay.remove();renderCharacterBuilder()
