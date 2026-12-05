@@ -800,7 +800,7 @@ render();
    const categories=[...new Set(state.records.map(categoryOf))].sort((a,b)=>categoryLabel(a).localeCompare(categoryLabel(b),"ru"));
    $("knowledgeCategory").innerHTML='<option value="all">Все разделы</option>'+categories.map(c=>'<option value="'+escapeHtml(c)+'">'+escapeHtml(categoryLabel(c))+'</option>').join("");
    $("knowledgeCount").textContent=state.records.length.toLocaleString("ru-RU")+" записей";
-   $("knowledgeStatus").textContent="Загружено "+state.records.length.toLocaleString("ru-RU")+" русскоязычных справочных записей; структурировано "+[...typedById.keys()].filter(id=>referenceIds.has(id)).length.toLocaleString("ru-RU")+" игровых записей. Выбери раздел или ищи по всей базе.";
+   $("knowledgeStatus").textContent="Загружено "+state.records.length.toLocaleString("ru-RU")+" русскоязычных справочных записей; структурировано "+typedById.size.toLocaleString("ru-RU")+" игровых записей. Выбери раздел или ищи по всей базе.";
    render();
   }catch(error){$("knowledgeStatus").textContent="Ошибка загрузки каталога: "+error.message+". Обнови страницу после публикации данных."; }
   finally{state.loading=false;}
