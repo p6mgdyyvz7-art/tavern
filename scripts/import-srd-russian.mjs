@@ -86,7 +86,11 @@ function loadEnglishNames(year) {
   return byName;
 }
 fs.rmSync(checkout, { recursive: true, force: true });
-execFileSync("git", ["clone", "--quiet", "--depth", "1", "--branch", "main", "https://github.com/" + source.repository + ".git", checkout], { stdio: "inherit" });
+fs.mkdirSync(checkout, { recursive: true });
+execFileSync("git", ["init", "--quiet", checkout]);
+execFileSync("git", ["-C", checkout, "remote", "add", "origin", "https://github.com/" + source.repository + ".git"]);
+execFileSync("git", ["-C", checkout, "fetch", "--quiet", "--depth", "1", "origin", source.commit]);
+execFileSync("git", ["-C", checkout, "checkout", "--quiet", "--detach", "FETCH_HEAD"]);
 const actualCommit = execFileSync("git", ["-C", checkout, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 if (actualCommit !== source.commit) throw new Error("Pinned OmnisGM source commit mismatch: " + actualCommit);
 fs.mkdirSync(outputDir, { recursive: true });
