@@ -20,18 +20,29 @@ const cleanMarkdown = (value) => value
   .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
   .replace(/\r\n/g, "\n").trim();
 
-function categoryFor(file) {
+function categoryFor(file, year) {
   const p = file.toLowerCase();
-  if (p.includes("spell")) return "spells";
-  if (p.includes("monster") || p.includes("animal")) return "bestiary";
-  if (p.includes("magic_item") || p.includes("magic-item")) return "magic-items";
-  if (p.includes("equipment") || p.includes("weapon") || p.includes("armor")) return "equipment";
-  if (p.includes("class")) return "classes";
-  if (p.includes("race") || p.includes("species") || p.includes("origin")) return "origins";
-  if (p.includes("feat")) return "feats";
-  if (p.includes("background")) return "backgrounds";
-  if (p.includes("glossary")) return "glossary";
-  if (p.includes("gameplay") || p.includes("playing-the-game") || p.includes("adventuring")) return "mechanics";
+  if (year === "2014") {
+    if (p.startsWith("01_races/")) return "origins";
+    if (p.startsWith("02_classes/")) return "classes";
+    if (p.startsWith("03_characterization/")) return p.includes("background") ? "backgrounds" : "mechanics";
+    if (p.startsWith("04_equipment/")) return "equipment";
+    if (p.startsWith("05_feats/")) return "feats";
+    if (p.startsWith("06_gameplay/") || p.startsWith("08_gamemastering/")) return "mechanics";
+    if (p.startsWith("07_spells/")) return "spells";
+    if (p.startsWith("09_magic_items/")) return "magic-items";
+    if (p.startsWith("10_monsters/")) return "bestiary";
+  }
+  if (["animals.md", "monsters.md", "monsters-a-z.md"].includes(p)) return "bestiary";
+  if (p === "classes.md") return "classes";
+  if (p === "character-origins.md") return "origins";
+  if (p === "character-creation.md") return "mechanics";
+  if (p === "equipment.md") return "equipment";
+  if (p === "feats.md") return "feats";
+  if (p === "magic-items.md") return "magic-items";
+  if (p === "rules-glossary.md") return "glossary";
+  if (p === "spells.md") return "spells";
+  if (p === "gameplay-toolbox.md" || p === "playing-the-game.md") return "mechanics";
   return "reference";
 }
 
@@ -45,6 +56,29 @@ function sectionsFor(file, markdown, year) {
   }
   if (!headings.length) return [{ title: path.basename(file, ".md"), markdown, anchor: 0 }];
   if (singleEntity) return [{ title: headings[0].title, markdown, anchor: headings[0].line }];
+  if (year === "2024" && file.toLowerCase() === "monsters-a-z.md") {
+    const selected = headings.filter((h) => h.level === 3);
+    return selected.map((heading, index) => {
+      const next = selected[index + 1];
+      return { title: heading.title, anchor: heading.line, markdown: lines.slice(heading.line, next ? next.line : lines.length).join("\\n").trim() };
+    }).filter((entry) => entry.markdown.length > 30);
+  }
+  if (year === "2024" && file.toLowerCase() === "spells.md") {
+    const marker = headings.find((h) => h.title.toLowerCase() === "spell descriptions");
+    const selected = headings.filter((h) => marker && h.line > marker.line && h.level === 4);
+    return selected.map((heading, index) => {
+      const next = selected[index + 1];
+      return { title: heading.title, anchor: heading.line, markdown: lines.slice(heading.line, next ? next.line : lines.length).join("\\n").trim() };
+    }).filter((entry) => entry.markdown.length > 30);
+  }
+  if (year === "2024" && file.toLowerCase() === "magic-items.md") {
+    const marker = headings.find((h) => h.title.toLowerCase().startsWith("magic items a"));
+    const selected = headings.filter((h) => marker && h.line > marker.line && h.level === 4);
+    return selected.map((heading, index) => {
+      const next = selected[index + 1];
+      return { title: heading.title, anchor: heading.line, markdown: lines.slice(heading.line, next ? next.line : lines.length).join("\\n").trim() };
+    }).filter((entry) => entry.markdown.length > 30);
+  }
   const maxLevel = 4;
   const selected = headings.filter((h) => h.level <= maxLevel);
   if (!selected.length) return [{ title: headings[0].title, markdown }];
@@ -85,7 +119,7 @@ for (const source of sources) {
   const records = [];
   for (const document of documents) {
     for (const section of sectionsFor(document.file.path, document.markdown, source.year)) {
-      const category = categoryFor(document.file.path);
+      const category = categoryFor(document.file.path, source.year);
       const sourcePath = document.file.path;
       const id = source.rulesetId + ".reference." +
         slugify(sourcePath.replace(/\.md$/i, "")) + "." + slugify(section.title) + "." + (section.anchor ?? 0);
