@@ -379,6 +379,7 @@ render();
     const syncSpecialFields=()=>{el("weaponFields").classList.toggle("hidden",el("libKind").value!=="weapon");el("armorFields").classList.toggle("hidden",el("libKind").value!=="armor")};
     el("libKind").onchange=syncSpecialFields;
     el("libArmorType").onchange=()=>{if(el("libArmorType").value==="medium"&&el("libDexMax").value==="")el("libDexMax").value="2";if(el("libArmorType").value==="heavy")el("libDexApplies").value="no";if(el("libArmorType").value==="shield"){el("libDexApplies").value="no";if(!el("libArmorAC").value)el("libArmorAC").value="2";}};
+    el("libArmorType").onchange();
     syncSpecialFields();
     el("saveLibraryTemplate").onclick = () => {
       const name = el("libName").value.trim();
