@@ -41,9 +41,9 @@ for (const source of sources) {
   for (const entry of audit.names) {
     const name = escapeRegex(normalize(entry.name));
     const metadata = source.edition === "legacy"
-      ? String.raw`(?:\\d+(?:st|nd|rd|th)[\\s-]*level\\s+[a-z]+|[a-z]+\\s+cantrip)`
-      : String.raw`(?:level\\s+\\d+\\s+[a-z]+|[a-z]+\\s+cantrip)`;
-    const pattern = new RegExp(`(?:^|\\s)${name}\\s+${metadata}(?=\\s|$)`, "i");
+      ? String.raw`(?:\d+(?:st|nd|rd|th)[\s-]*level\s+[a-z]+|[a-z]+\s+cantrip)`
+      : String.raw`(?:level\s+\d+\s+[a-z]+|[a-z]+\s+cantrip)`;
+    const pattern = new RegExp(`(?:^|\s)${name}\s+${metadata}(?=\s|$)`, "i");
     if (!pattern.test(section)) missing.push(entry.name);
   }
 
