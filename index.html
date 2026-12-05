@@ -294,11 +294,11 @@ render();
     if (!list) return;
     const search = (el("librarySearch")?.value || "").trim().toLocaleLowerCase("ru");
     const scope = el("libraryScope")?.value || "all";
-    const category = el("libraryCategory")?.value || "all";
     const categorySelect = el("libraryCategory");
     const previousCategory = categorySelect.value;
     categorySelect.innerHTML = '<option value="all">Все категории</option>' + categoryOptions("");
     if ([...categorySelect.options].some(o => o.value === previousCategory)) categorySelect.value = previousCategory;
+    const category = categorySelect.value || "all";
     const filtered = allEntries().filter(item => {
       if (scope !== "all" && item.source !== scope) return false;
       if (category !== "all" && item.categoryId !== category) return false;
