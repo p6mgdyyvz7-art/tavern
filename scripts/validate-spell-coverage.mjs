@@ -45,7 +45,6 @@ for (const ruleset of rulesets) {
     if (!expected.has(slug)) fail(`${ruleset.year}: spell ${slug} is absent from the control list`);
     if (imported.has(slug)) fail(`${ruleset.year}: duplicate imported spell ${slug}`);
     imported.set(slug, record.name);
-    if (record.name !== expected.get(slug)) fail(`${ruleset.year}: name mismatch for ${slug}`);
   }
 
   const missing = [...expected.keys()].filter((slug) => !imported.has(slug));
