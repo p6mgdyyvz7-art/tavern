@@ -635,6 +635,11 @@ render();
  const creatureTypeNames={aberration:"Аберрация",beast:"Зверь",celestial:"Небожитель",construct:"Конструкт",dragon:"Дракон",elemental:"Элементаль",fey:"Фея",fiend:"Исчадие",giant:"Великан",humanoid:"Гуманоид",monstrosity:"Чудовище",ooze:"Слизь",plant:"Растение",undead:"Нежить"};
  const alignmentNames={"lawful good":"законно-добрый","neutral good":"нейтрально-добрый","chaotic good":"хаотично-добрый","lawful neutral":"законно-нейтральный","neutral":"нейтральный","chaotic neutral":"хаотично-нейтральный","lawful evil":"законно-злой","neutral evil":"нейтрально-злой","chaotic evil":"хаотично-злой","unaligned":"без мировоззрения","any alignment":"любое мировоззрение"};
  const rarityLabel=value=>String(value||"—").split(",").map(part=>rarityNames[part.trim().toLowerCase()]||part.trim()).join(", ");
+ const moneyNames={cp:"м.м.",sp:"с.м.",ep:"эл.м.",gp:"з.м.",pp:"п.м."};
+ const moneyLabel=cost=>cost?cost.quantity+" "+(moneyNames[String(cost.denomination||"").toLowerCase()]||cost.denomination||""):"—";
+ const weightLabel=value=>value===undefined?"—":value+" "+(Number(value)===1?"фунт":"фунтов");
+ const timeUnitNames={round:"раунд",rounds:"раундов",second:"секунда",seconds:"секунд",minute:"минута",minutes:"минут",hour:"час",hours:"часов",day:"день",days:"дней",week:"неделя",weeks:"недель"};
+
  const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
  const inlineMarkdown=value=>escapeHtml(value).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*([^*]+)\*/g,"<em>$1</em>").replace(/_([^_]+)_/g,"<em>$1</em>").replace(/\x60([^\x60]+)\x60/g,"<code>$1</code>");
@@ -672,15 +677,15 @@ render();
  const categoryOf=r=>r.tags?.find(t=>t!=="reference"&&t!=="ru"&&t!=="2014"&&t!=="2024"&&Object.hasOwn(labels,t))||r.content?.documentType||"reference";
  const categoryLabel=k=>labels[k]||k;
  function itemHtml(c, sourceMarkdown){
-  const cost=c.cost?c.cost.quantity+" "+String(c.cost.denomination||"").toUpperCase():"—";
-  const weight=c.weight!==undefined?c.weight+" lb.":"—";
+  const cost=moneyLabel(c.cost);
+  const weight=weightLabel(c.weight);
   const facts=[
    ["Категория",itemTypeNames[String(c.category||c.itemType||"").toLowerCase()]||c.category||c.itemType||"—"],
    ["Редкость",rarityLabel(c.rarity)],
    ["Вес",weight],
    ["Стоимость",cost]
   ];
-  const attunement=c.requiresAttunement?"Требуется"+(c.attunementRequirements?" · "+c.attunementRequirements:""):"Не требуется";
+  const attunement=c.requiresAttunement?"Требуется"+(!sourceMarkdown&&c.attunementRequirements?" · "+c.attunementRequirements:""):"Не требуется";
   return '<div class="item-card"><div class="tiny">'+escapeHtml(itemTypeNames[String(c.itemType||c.category||"").toLowerCase()]||c.itemType||c.category||"Предмет")+'</div><div class="item-facts">'+facts.map(([label,value])=>'<div><span>'+label+'</span><b>'+escapeHtml(value)+'</b></div>').join("")+'</div>'+
    (c.requiresAttunement!==undefined?'<div class="tiny">Настройка: '+escapeHtml(attunement)+'</div>':"")+
    (!sourceMarkdown&&c.description?'<div class="item-description">'+markdownHtml(c.description)+'</div>':"")+
@@ -691,8 +696,8 @@ render();
  function armorHtml(c, sourceMarkdown){
   const categoryNames={light:"Лёгкий доспех",medium:"Средний доспех",heavy:"Тяжёлый доспех",shield:"Щит"};
   const dexterity=c.dexterityModifier==="full"?"Полный модификатор Ловкости":c.dexterityModifier==="capped"?"Модификатор Ловкости, максимум "+(c.dexterityCap??2):"Не добавляется";
-  const cost=c.cost?c.cost.quantity+" "+String(c.cost.denomination||"").toUpperCase():"—";
-  const weight=c.weight!==undefined?c.weight+" lb.":"—";
+  const cost=moneyLabel(c.cost);
+  const weight=weightLabel(c.weight);
   const facts=[
    ["Базовый КД",c.isShield?"+"+c.baseAC:c.baseAC],
    ["Тип",categoryNames[c.armorCategory]||c.armorCategory],
@@ -711,7 +716,8 @@ render();
   const rangeNames={self:"На себя",touch:"Касание",sight:"Видимость",unlimited:"Без ограничений",special:"Особая дистанция"};
   const areaNames={cone:"конус",cube:"куб",cylinder:"цилиндр",emanation:"эманация",line:"линия",sphere:"сфера",other:"область"};
   const range=c.range||{};
-  let rangeText=range.type==="distance"?(range.distance+" "+(range.unit==="feet"?"футов":range.unit==="miles"?"миль":range.unit)):rangeNames[range.type]||range.type||"—";
+  const rangeUnitNames={feet:"футов",miles:"миль",meters:"метров"};
+  let rangeText=range.type==="distance"?(range.distance+" "+(rangeUnitNames[range.unit]||range.unit)):rangeNames[range.type]||range.type||"—";
   if(range.area)rangeText+=" · "+range.area.size+" "+(range.area.unit==="feet"?"футов":range.area.unit)+" "+(areaNames[range.area.shape]||range.area.shape);
   if(range.notes)rangeText+=" · "+range.notes;
   const casting=c.castingTime||{};
@@ -719,10 +725,10 @@ render();
   const castingText=(casting.value?casting.value+" ":"")+(castingNames[casting.unit]||casting.unit||"—")+(casting.trigger?" · "+casting.trigger:"")+(casting.condition?" · "+casting.condition:"");
   const duration=c.duration||{};
   const durationNames={"instantaneous":"Мгновенно","until-dispelled":"Пока не рассеяно","until-dispelled-or-triggered":"Пока не рассеяно или не сработает","permanent":"Постоянно","special":"Особая"};
-  const durationText=duration.type==="timed"?(duration.value+" "+duration.unit):durationNames[duration.type]||duration.type||"—";
+  const durationText=duration.type==="timed"?(duration.value+" "+(timeUnitNames[duration.unit]||duration.unit)):durationNames[duration.type]||duration.type||"—";
   const components=c.components||{};
   const componentNames=[components.verbal?"В":"",components.somatic?"С":"",components.material?"М":""].filter(Boolean).join(", ")||"Нет";
-  const componentText=componentNames+(components.materialDescription?" · "+components.materialDescription:"")+(components.materialCost?" · стоимость от "+components.materialCost.quantity+" "+components.materialCost.denomination:"")+(components.materialConsumed?" · расходуется":"");
+  const componentText=componentNames+(!sourceMarkdown&&components.materialDescription?" · "+components.materialDescription:"")+(!sourceMarkdown&&components.materialCost?" · стоимость от "+components.materialCost.quantity+" "+components.materialCost.denomination:"")+(!sourceMarkdown&&components.materialConsumed?" · расходуется":"");
   const tags=[c.concentration?"Концентрация":null,c.ritual?"Ритуал":null].filter(Boolean);
   return '<div class="spell-card"><div class="tiny">Уровень '+(c.level===0?"0 · заговор":escapeHtml(c.level))+' · '+escapeHtml(schoolNames[String(c.school||"").toLowerCase()]||c.school)+'</div>'+
    '<div class="spell-overview"><div><span>Время накладывания</span><b>'+escapeHtml(castingText)+'</b></div><div><span>Дистанция</span><b>'+escapeHtml(rangeText)+'</b></div><div><span>Длительность</span><b>'+escapeHtml(durationText)+'</b></div></div>'+
@@ -744,7 +750,7 @@ render();
   const listObject=(obj)=>Object.entries(obj||{}).map(([key,value])=>escapeHtml(key)+": "+(Number(value)>0?"+":"")+escapeHtml(value)).join(", ");
   const section=(title,entries)=>entries?.length?'<section class="monster-section"><h4>'+title+'</h4>'+entries.map(entry=>'<div class="monster-entry"><b>'+escapeHtml(entry.name)+'.</b> '+escapeHtml(entry.description)+'</div>').join("")+'</section>':"";
   const hp=c.hitPoints||{}, ac=(c.armorClass||[]).map(x=>x.value).filter(x=>x!==undefined).join(" / ");
-  return '<div class="monster-card"><div class="tiny">'+escapeHtml(sizeNames[String(c.size||"").toLowerCase()]||c.size)+' · '+escapeHtml(creatureTypeNames[String(c.creatureType||"").toLowerCase()]||c.creatureType)+' · '+escapeHtml(alignmentNames[String(c.alignment||"").toLowerCase()]||c.alignment)+'</div>'+
+  return '<div class="monster-card"><div class="tiny">'+escapeHtml(sizeNames[String(c.size||"").toLowerCase()]||c.size)+' · '+escapeHtml(creatureTypeNames[String(c.creatureType||"").split("(")[0].trim().toLowerCase()]||c.creatureType)+' · '+escapeHtml(alignmentNames[String(c.alignment||"").toLowerCase()]||c.alignment)+'</div>'+
    '<div class="monster-overview"><div><span>Класс брони</span><b>'+escapeHtml(ac||"—")+'</b></div><div><span>Хиты</span><b>'+escapeHtml(hp.average??"—")+'</b><span>'+escapeHtml(hp.formula||"")+'</span></div><div><span>Опасность</span><b>'+escapeHtml(c.challengeRating?.rating||"—")+'</b></div></div>'+
    '<div class="tiny">Скорость: '+escapeHtml(speeds||"не указана")+'</div>'+
    '<div class="monster-stat-grid">'+abilitiesHtml+'</div>'+
