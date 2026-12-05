@@ -164,6 +164,7 @@ try {
   await page.locator("#modalRoot .modal h2").waitFor();
   const detailsText = await page.locator("#modalRoot .modal").innerText();
   assert.match(detailsText, /Оружие/, "details modal should show structured weapon information");
+  await page.locator("#closeModal").click();
 
 
   // The full SRD reference catalog must be served by the application, searchable, and edition-filtered.
