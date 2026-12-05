@@ -1,0 +1,960 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tavern.app/schemas/knowledge-entry.schema.json",
+  "title": "Tavern Knowledge Entry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "type",
+    "rulesetId",
+    "name",
+    "summary",
+    "sourceId",
+    "licenseId",
+    "content"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]+$"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "ability",
+        "skill",
+        "spell",
+        "class",
+        "subclass",
+        "species",
+        "background",
+        "feat",
+        "item",
+        "weapon",
+        "armor",
+        "monster",
+        "condition",
+        "rule",
+        "glossary",
+        "tool"
+      ]
+    },
+    "rulesetId": {
+      "type": "string",
+      "enum": [
+        "dnd5e-2014",
+        "dnd5e-2024"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aliases": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "summary": {
+      "type": "string"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "targetId"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "sourceId": {
+      "type": "string"
+    },
+    "licenseId": {
+      "type": "string"
+    },
+    "content": {
+      "type": "object"
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "sourceId",
+          "licenseId"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image",
+              "icon",
+              "audio",
+              "video"
+            ]
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "licenseId": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1
+    },
+    "timedValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "integer",
+            "number"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "spellRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "self",
+            "touch",
+            "sight",
+            "unlimited",
+            "distance",
+            "special"
+          ]
+        },
+        "distance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "type": "string"
+        },
+        "area": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "shape",
+            "size",
+            "unit"
+          ],
+          "properties": {
+            "shape": {
+              "enum": [
+                "cone",
+                "cube",
+                "cylinder",
+                "emanation",
+                "line",
+                "sphere",
+                "other"
+              ]
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "distance"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "distance",
+              "unit"
+            ]
+          }
+        }
+      ]
+    },
+    "spellDuration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "instantaneous",
+            "timed",
+            "until-dispelled",
+            "until-dispelled-or-triggered",
+            "special",
+            "permanent"
+          ]
+        },
+        "value": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "type": "string"
+        },
+        "condition": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "timed"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "value",
+              "unit"
+            ]
+          }
+        }
+      ]
+    },
+    "spellComponents": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verbal",
+        "somatic",
+        "material"
+      ],
+      "properties": {
+        "verbal": {
+          "type": "boolean"
+        },
+        "somatic": {
+          "type": "boolean"
+        },
+        "material": {
+          "type": "boolean"
+        },
+        "materialDescription": {
+          "type": "string"
+        },
+        "materialCost": {
+          "$ref": "#/$defs/itemCost"
+        },
+        "materialConsumed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "structuredProperty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "parameters": {
+          "type": "object"
+        }
+      }
+    },
+    "itemCost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quantity",
+        "denomination"
+      ],
+      "properties": {
+        "quantity": {
+          "type": "number",
+          "minimum": 0
+        },
+        "denomination": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "spellContent": {
+      "type": "object",
+      "required": [
+        "level",
+        "school",
+        "castingTime",
+        "range",
+        "components",
+        "duration",
+        "concentration",
+        "ritual"
+      ],
+      "properties": {
+        "level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+        },
+        "school": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "castingTime": {
+          "$ref": "#/$defs/spellCastingTime"
+        },
+        "range": {
+          "$ref": "#/$defs/spellRange"
+        },
+        "components": {
+          "$ref": "#/$defs/spellComponents"
+        },
+        "duration": {
+          "$ref": "#/$defs/spellDuration"
+        },
+        "concentration": {
+          "type": "boolean"
+        },
+        "ritual": {
+          "type": "boolean"
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          },
+          "uniqueItems": true
+        },
+        "description": {
+          "type": "string"
+        },
+        "higherLevels": {
+          "type": "string"
+        }
+      }
+    },
+    "itemContent": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cost": {
+          "$ref": "#/$defs/itemCost"
+        },
+        "description": {
+          "type": "string"
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/structuredProperty"
+          }
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "rarity": {
+          "type": "string"
+        },
+        "requiresAttunement": {
+          "type": "boolean"
+        },
+        "attunementRequirements": {
+          "type": "string"
+        },
+        "itemType": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "category"
+      ]
+    },
+    "weaponContent": {
+      "type": "object",
+      "required": [
+        "category",
+        "weaponCategory",
+        "damage",
+        "properties"
+      ],
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cost": {
+          "$ref": "#/$defs/itemCost"
+        },
+        "description": {
+          "type": "string"
+        },
+        "weaponCategory": {
+          "enum": [
+            "simple",
+            "martial"
+          ]
+        },
+        "damage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "dice",
+            "type"
+          ],
+          "properties": {
+            "dice": {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            "type": {
+              "$ref": "#/$defs/nonEmptyString"
+            }
+          }
+        },
+        "range": {
+          "type": "object",
+          "properties": {
+            "normal": {
+              "type": "number",
+              "minimum": 0
+            },
+            "long": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "type": "string"
+            }
+          }
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/structuredProperty"
+          }
+        },
+        "mastery": {
+          "$ref": "#/$defs/nonEmptyString"
+        }
+      }
+    },
+    "armorContent": {
+      "type": "object",
+      "required": [
+        "category",
+        "armorCategory",
+        "baseAC",
+        "dexterityModifier",
+        "stealthDisadvantage"
+      ],
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cost": {
+          "$ref": "#/$defs/itemCost"
+        },
+        "description": {
+          "type": "string"
+        },
+        "armorCategory": {
+          "enum": [
+            "light",
+            "medium",
+            "heavy"
+          ]
+        },
+        "baseAC": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dexterityModifier": {
+          "enum": [
+            "full",
+            "capped",
+            "none"
+          ]
+        },
+        "dexterityCap": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "strengthRequirement": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stealthDisadvantage": {
+          "type": "boolean"
+        },
+        "isShield": {
+          "type": "boolean"
+        }
+      }
+    },
+    "monsterAction": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "name",
+        "description"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    },
+    "monsterContent": {
+      "type": "object",
+      "required": [
+        "size",
+        "creatureType",
+        "alignment",
+        "armorClass",
+        "hitPoints",
+        "speed",
+        "abilityScores",
+        "challengeRating"
+      ],
+      "properties": {
+        "size": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "creatureType": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "alignment": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "armorClass": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object"
+          }
+        },
+        "hitPoints": {
+          "type": "object",
+          "required": [
+            "average"
+          ],
+          "properties": {
+            "average": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "formula": {
+              "type": "string"
+            }
+          }
+        },
+        "speed": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "abilityScores": {
+          "type": "object",
+          "required": [
+            "strength",
+            "dexterity",
+            "constitution",
+            "intelligence",
+            "wisdom",
+            "charisma"
+          ],
+          "properties": {
+            "strength": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "dexterity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "constitution": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "intelligence": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "wisdom": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "charisma": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            }
+          }
+        },
+        "savingThrows": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "skills": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "damageVulnerabilities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "damageResistances": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "damageImmunities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "conditionImmunities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "senses": {
+          "type": "object"
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "challengeRating": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rating"
+          ],
+          "properties": {
+            "rating": {
+              "type": "string",
+              "minLength": 1
+            },
+            "experiencePoints": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "traits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/monsterAction"
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/monsterAction"
+          }
+        },
+        "reactions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/monsterAction"
+          }
+        },
+        "legendaryActions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/monsterAction"
+          }
+        }
+      }
+    },
+    "spellCastingTime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit"
+      ],
+      "properties": {
+        "unit": {
+          "enum": [
+            "action",
+            "bonus-action",
+            "reaction",
+            "minute",
+            "hour",
+            "special"
+          ]
+        },
+        "value": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "trigger": {
+          "type": "string",
+          "minLength": 1
+        },
+        "condition": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "unit": {
+                "enum": [
+                  "minute",
+                  "hour"
+                ]
+              }
+            },
+            "required": [
+              "unit"
+            ]
+          },
+          "then": {
+            "required": [
+              "value"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "unit": {
+                "const": "reaction"
+              }
+            },
+            "required": [
+              "unit"
+            ]
+          },
+          "then": {
+            "required": [
+              "trigger"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "unit": {
+                "const": "special"
+              }
+            },
+            "required": [
+              "unit"
+            ]
+          },
+          "then": {
+            "required": [
+              "condition"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "spell"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "content": {
+            "$ref": "#/$defs/spellContent"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "item"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "content": {
+            "$ref": "#/$defs/itemContent"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "weapon"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "content": {
+            "$ref": "#/$defs/weaponContent"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "armor"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "content": {
+            "$ref": "#/$defs/armorContent"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "monster"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "content": {
+            "$ref": "#/$defs/monsterContent"
+          }
+        }
+      }
+    }
+  ]
+}

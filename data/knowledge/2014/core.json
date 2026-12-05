@@ -1,0 +1,1225 @@
+{
+  "rulesetId": "dnd5e-2014",
+  "catalogVersion": "0.4.0",
+  "records": [
+    {
+      "id": "dnd5e-2014.ability.strength",
+      "type": "ability",
+      "rulesetId": "dnd5e-2014",
+      "name": "Сила",
+      "aliases": [],
+      "summary": "Отвечает за физическую мощь, силовые усилия и способность преодолевать сопротивление.",
+      "tags": [
+        "характеристики",
+        "персонаж"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "key": "strength"
+      }
+    },
+    {
+      "id": "dnd5e-2014.ability.dexterity",
+      "type": "ability",
+      "rulesetId": "dnd5e-2014",
+      "name": "Ловкость",
+      "aliases": [],
+      "summary": "Отражает координацию, скорость реакции, точность движений и контроль тела.",
+      "tags": [
+        "характеристики",
+        "персонаж"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "key": "dexterity"
+      }
+    },
+    {
+      "id": "dnd5e-2014.ability.constitution",
+      "type": "ability",
+      "rulesetId": "dnd5e-2014",
+      "name": "Телосложение",
+      "aliases": [],
+      "summary": "Определяет выносливость и способность переносить физические нагрузки.",
+      "tags": [
+        "характеристики",
+        "персонаж"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "key": "constitution"
+      }
+    },
+    {
+      "id": "dnd5e-2014.ability.intelligence",
+      "type": "ability",
+      "rulesetId": "dnd5e-2014",
+      "name": "Интеллект",
+      "aliases": [],
+      "summary": "Описывает память, рассуждение, знания и способность анализировать информацию.",
+      "tags": [
+        "характеристики",
+        "персонаж"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "key": "intelligence"
+      }
+    },
+    {
+      "id": "dnd5e-2014.ability.wisdom",
+      "type": "ability",
+      "rulesetId": "dnd5e-2014",
+      "name": "Мудрость",
+      "aliases": [],
+      "summary": "Связана с внимательностью, интуицией и пониманием окружающего мира.",
+      "tags": [
+        "характеристики",
+        "персонаж"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "key": "wisdom"
+      }
+    },
+    {
+      "id": "dnd5e-2014.ability.charisma",
+      "type": "ability",
+      "rulesetId": "dnd5e-2014",
+      "name": "Харизма",
+      "aliases": [],
+      "summary": "Отражает силу личности, уверенность и способность влиять на других.",
+      "tags": [
+        "характеристики",
+        "персонаж"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "key": "charisma"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.acrobatics",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Акробатика",
+      "aliases": [],
+      "summary": "Координация, равновесие и манёвренность.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.dexterity"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "dexterity"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.animal-handling",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Уход за животными",
+      "aliases": [],
+      "summary": "Успокоение животных, понимание их поведения и управление ими.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.wisdom"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "wisdom"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.arcana",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Магия",
+      "aliases": [],
+      "summary": "Знания о магических традициях, эффектах и связанных с ними явлениях.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.intelligence"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "intelligence"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.athletics",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Атлетика",
+      "aliases": [],
+      "summary": "Лазание, прыжки, плавание и другие силовые действия.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.strength"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "strength"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.deception",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Обман",
+      "aliases": [],
+      "summary": "Попытки скрыть правду, ввести собеседника в заблуждение или выдать вымысел за факт.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.charisma"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "charisma"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.history",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "История",
+      "aliases": [],
+      "summary": "Знания о прошлом, событиях, народах и известных личностях.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.intelligence"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "intelligence"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.insight",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Проницательность",
+      "aliases": [],
+      "summary": "Распознавание намерений, настроения и скрытых мотивов.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.wisdom"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "wisdom"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.intimidation",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Запугивание",
+      "aliases": [],
+      "summary": "Давление на других угрозами, жёстким поведением или демонстрацией силы.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.charisma"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "charisma"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.investigation",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Расследование",
+      "aliases": [],
+      "summary": "Поиск улик, анализ деталей и выводы на основе найденных сведений.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.intelligence"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "intelligence"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.medicine",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Медицина",
+      "aliases": [],
+      "summary": "Оценка состояния здоровья и оказание первой помощи.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.wisdom"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "wisdom"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.nature",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Природа",
+      "aliases": [],
+      "summary": "Знания о местности, растениях, животных, погоде и природных циклах.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.intelligence"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "intelligence"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.perception",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Внимательность",
+      "aliases": [],
+      "summary": "Обнаружение звуков, движений, деталей и других заметных признаков.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.wisdom"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "wisdom"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.performance",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Выступление",
+      "aliases": [],
+      "summary": "Пение, актёрская игра, танец, рассказывание историй и другие формы выступления.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.charisma"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "charisma"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.persuasion",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Убеждение",
+      "aliases": [],
+      "summary": "Попытки повлиять на собеседника честными доводами, тактом или обаянием.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.charisma"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "charisma"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.religion",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Религия",
+      "aliases": [],
+      "summary": "Знания о божествах, культах, обрядах и религиозных учениях.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.intelligence"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "intelligence"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.sleight-of-hand",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Ловкость рук",
+      "aliases": [],
+      "summary": "Точные движения пальцев, фокусы и незаметные манипуляции с предметами.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.dexterity"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "dexterity"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.stealth",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Скрытность",
+      "aliases": [],
+      "summary": "Передвижение и действия без привлечения внимания.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.dexterity"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "dexterity"
+      }
+    },
+    {
+      "id": "dnd5e-2014.skill.survival",
+      "type": "skill",
+      "rulesetId": "dnd5e-2014",
+      "name": "Выживание",
+      "aliases": [],
+      "summary": "Ориентирование, выслеживание и действия, помогающие выжить в дикой местности.",
+      "tags": [
+        "навыки",
+        "персонаж"
+      ],
+      "relations": [
+        {
+          "type": "uses-ability",
+          "targetId": "dnd5e-2014.ability.wisdom"
+        }
+      ],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "ability": "wisdom"
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.acid-arrow",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Кислотная стрела",
+      "aliases": [],
+      "summary": "Поражает цель кислотой и наносит дополнительный урон в конце её следующего хода.",
+      "tags": [
+        "заклинания",
+        "уровень-2",
+        "evocation"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 2,
+        "school": "evocation",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "distance",
+          "distance": 90,
+          "unit": "feet"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": true,
+          "materialDescription": "Порошок листа ревеня и желудок гадюки"
+        },
+        "duration": {
+          "type": "instantaneous"
+        },
+        "concentration": false,
+        "ritual": false,
+        "classes": [
+          "wizard"
+        ],
+        "description": "Создаёт кислотный снаряд. При попадании цель получает кислотный урон сразу и повторно в конце следующего хода; при промахе получает половину начального урона.",
+        "higherLevels": "Каждый уровень ячейки выше 2-го увеличивает оба значения урона на 1к4."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.acid-splash",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Кислотные брызги",
+      "aliases": [],
+      "summary": "Поражает кислотой одну цель или двух существ, стоящих рядом.",
+      "tags": [
+        "заклинания",
+        "заговор",
+        "conjuration"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 0,
+        "school": "conjuration",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "distance",
+          "distance": 60,
+          "unit": "feet"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": false
+        },
+        "duration": {
+          "type": "instantaneous"
+        },
+        "concentration": false,
+        "ritual": false,
+        "classes": [
+          "sorcerer",
+          "wizard"
+        ],
+        "description": "Выберите одно существо в пределах дистанции либо два существа, находящихся не дальше 5 футов друг от друга. Каждая цель совершает спасбросок Ловкости, получая кислотный урон при провале.",
+        "higherLevels": "Урон увеличивается на 1к6 на 5-м, 11-м и 17-м уровнях персонажа."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.aid",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Помощь",
+      "aliases": [],
+      "summary": "Укрепляет жизненные силы нескольких союзников на длительное время.",
+      "tags": [
+        "заклинания",
+        "уровень-2",
+        "abjuration"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 2,
+        "school": "abjuration",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "distance",
+          "distance": 30,
+          "unit": "feet"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": true,
+          "materialDescription": "Крошечная полоска белой ткани"
+        },
+        "duration": {
+          "type": "timed",
+          "value": 8,
+          "unit": "hours"
+        },
+        "concentration": false,
+        "ritual": false,
+        "classes": [
+          "cleric",
+          "paladin"
+        ],
+        "description": "Выберите до трёх существ. На время действия заклинания максимум и текущее количество хитов каждой цели увеличиваются на 5.",
+        "higherLevels": "За каждый уровень ячейки выше 2-го хиты каждой цели дополнительно увеличиваются на 5."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.alarm",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Сигнализация",
+      "aliases": [],
+      "summary": "Создаёт магическую охрану, предупреждающую о проникновении.",
+      "tags": [
+        "заклинания",
+        "уровень-1",
+        "abjuration"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 1,
+        "school": "abjuration",
+        "castingTime": {
+          "unit": "minute",
+          "value": 1
+        },
+        "range": {
+          "type": "distance",
+          "distance": 30,
+          "unit": "feet",
+          "area": {
+            "shape": "cube",
+            "size": 20,
+            "unit": "feet"
+          }
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": true,
+          "materialDescription": "Маленький колокольчик и тонкая серебряная проволока"
+        },
+        "duration": {
+          "type": "timed",
+          "value": 8,
+          "unit": "hours"
+        },
+        "concentration": false,
+        "ritual": true,
+        "classes": [
+          "ranger",
+          "wizard"
+        ],
+        "description": "Защитите дверь, окно или область размером не более куба со стороной 20 футов. Магия срабатывает, когда Маленькое или более крупное существо касается защищённой области или входит в неё. Можно назначить существ, не вызывающих тревогу, и выбрать мысленный или слышимый сигнал."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.alter-self",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Изменение облика",
+      "aliases": [],
+      "summary": "Позволяет менять физическую форму, внешний вид или создавать природное оружие.",
+      "tags": [
+        "заклинания",
+        "уровень-2",
+        "transmutation"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 2,
+        "school": "transmutation",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "self"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": false
+        },
+        "duration": {
+          "type": "timed",
+          "value": 1,
+          "unit": "hour"
+        },
+        "concentration": true,
+        "ritual": false,
+        "classes": [
+          "sorcerer",
+          "wizard"
+        ],
+        "description": "Выберите водную адаптацию, изменение внешности или природное оружие. Пока действует заклинание, можно действием заменить выбранный вариант другим."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.animal-friendship",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Дружба с животными",
+      "aliases": [],
+      "summary": "Очаровывает зверя, позволяя временно расположить его к заклинателю.",
+      "tags": [
+        "заклинания",
+        "уровень-1",
+        "enchantment"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 1,
+        "school": "enchantment",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "distance",
+          "distance": 30,
+          "unit": "feet"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": true,
+          "materialDescription": "Кусочек еды"
+        },
+        "duration": {
+          "type": "timed",
+          "value": 24,
+          "unit": "hours"
+        },
+        "concentration": false,
+        "ritual": false,
+        "classes": [
+          "bard",
+          "druid",
+          "ranger"
+        ],
+        "description": "Выберите видимого зверя в пределах дистанции. Если его Интеллект ниже 4, он совершает спасбросок Мудрости; при провале становится очарованным вами на 24 часа. Если вы или ваши спутники причините ему вред, эффект прекращается.",
+        "higherLevels": "За каждый уровень ячейки выше 1-го можно выбрать ещё одного зверя."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.animal-messenger",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Посыльный-животное",
+      "aliases": [],
+      "summary": "Поручает крошечному зверю доставить короткое сообщение указанному существу.",
+      "tags": [
+        "заклинания",
+        "уровень-2",
+        "enchantment"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 2,
+        "school": "enchantment",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "distance",
+          "distance": 30,
+          "unit": "feet"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": true,
+          "materialDescription": "Кусочек еды"
+        },
+        "duration": {
+          "type": "timed",
+          "value": 24,
+          "unit": "hours"
+        },
+        "concentration": false,
+        "ritual": true,
+        "classes": [
+          "bard",
+          "druid",
+          "ranger"
+        ],
+        "description": "Выберите видимого крошечного зверя и назовите место, которое посещали, получателя по общему описанию и сообщение длиной до 25 слов. Зверь должен быть способен слышать вас. Он отправляется к месту назначения, преодолевая примерно 50 миль за сутки при полёте или 25 миль для остальных животных, а по прибытии передаёт сообщение вашим голосом. Если срок истекает раньше, сообщение теряется, а зверь возвращается.",
+        "higherLevels": "За каждый уровень ячейки выше 2-го длительность увеличивается на 48 часов."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.animal-shapes",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Звериные формы",
+      "aliases": [],
+      "summary": "Превращает выбранных союзников в зверей с показателем опасности не выше 4.",
+      "tags": [
+        "заклинания",
+        "уровень-8",
+        "transmutation"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 8,
+        "school": "transmutation",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "distance",
+          "distance": 30,
+          "unit": "feet"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": false
+        },
+        "duration": {
+          "type": "timed",
+          "value": 24,
+          "unit": "hours"
+        },
+        "concentration": true,
+        "ritual": false,
+        "classes": [
+          "druid"
+        ],
+        "description": "Выберите любое количество согласных существ в пределах дистанции. Каждое превращается в выбранного вами зверя размера Большой или меньше с показателем опасности 4 или ниже. Можно выбрать разные формы для разных целей и менять их последующими действиями. Цель использует игровые характеристики зверя, сохраняя мировоззрение и значения Интеллекта, Мудрости и Харизмы; она не может говорить или накладывать заклинания. Снаряжение сливается с новой формой. Превращение заканчивается по истечении длительности, когда цель падает до 0 хитов или умирает."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.animate-dead",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Оживление мёртвых",
+      "aliases": [],
+      "summary": "Поднимает скелет или зомби из костей либо тела гуманоида.",
+      "tags": [
+        "заклинания",
+        "уровень-3",
+        "necromancy"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 3,
+        "school": "necromancy",
+        "castingTime": {
+          "unit": "minute",
+          "value": 1
+        },
+        "range": {
+          "type": "distance",
+          "distance": 10,
+          "unit": "feet"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": true,
+          "materialDescription": "Капля крови, кусочек плоти и щепотка костной пыли"
+        },
+        "duration": {
+          "type": "instantaneous"
+        },
+        "concentration": false,
+        "ritual": false,
+        "classes": [
+          "cleric",
+          "wizard"
+        ],
+        "description": "Выберите кости или труп гуманоида Маленького или Среднего размера. Из костей поднимается скелет, из тела — зомби. Бонусным действием можно отдавать приказ созданным этим заклинанием нежитью в пределах 60 футов. Без приказа она защищается от враждебных существ. Контроль длится 24 часа; повторное накладывание до его окончания продлевает контроль над существом и позволяет восстановить власть над четырьмя такими созданиями.",
+        "higherLevels": "При использовании ячейки 4-го уровня или выше можно поднять или повторно подчинить ещё двух нежить за каждый уровень ячейки выше 3-го. Для каждого создания нужны отдельные кости или труп."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.animate-objects",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Оживление предметов",
+      "aliases": [],
+      "summary": "Оживляет несколько немагических предметов и подчиняет их воле заклинателя.",
+      "tags": [
+        "заклинания",
+        "уровень-5",
+        "transmutation"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 5,
+        "school": "transmutation",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "distance",
+          "distance": 120,
+          "unit": "feet"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": false
+        },
+        "duration": {
+          "type": "timed",
+          "value": 1,
+          "unit": "minute"
+        },
+        "concentration": true,
+        "ritual": false,
+        "classes": [
+          "bard",
+          "sorcerer",
+          "wizard"
+        ],
+        "description": "Выберите до десяти немагических предметов в пределах дистанции, которые никто не носит и не несёт. Средний предмет считается за два, Большой за четыре, Огромный за восемь; предмет не может быть больше Огромного. Каждый становится существом под вашим контролем. Бонусным действием можно мысленно отдавать приказы оживлённым предметам в пределах 500 футов. Без приказов они защищаются от враждебных существ.",
+        "higherLevels": "При использовании ячейки 6-го уровня или выше можно оживить ещё два предмета за каждый уровень ячейки выше 5-го."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.antilife-shell",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Оболочка против жизни",
+      "aliases": [],
+      "summary": "Создаёт вокруг заклинателя барьер, не пропускающий большинство живых существ.",
+      "tags": [
+        "заклинания",
+        "уровень-5",
+        "abjuration"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 5,
+        "school": "abjuration",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "self",
+          "area": {
+            "shape": "sphere",
+            "size": 10,
+            "unit": "feet"
+          }
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": false
+        },
+        "duration": {
+          "type": "timed",
+          "value": 1,
+          "unit": "hour"
+        },
+        "concentration": true,
+        "ritual": false,
+        "classes": [
+          "druid"
+        ],
+        "description": "Вокруг вас возникает движущийся вместе с вами барьер радиусом 10 футов. Он отталкивает существ, кроме нежити и конструктов, не позволяя им пройти сквозь него или дотянуться через него. Отделённые барьером существа всё ещё могут накладывать заклинания и совершать атаки дальнобойным оружием или оружием с увеличенной досягаемостью. Если ваше движение вынуждает такое существо пройти сквозь барьер, заклинание заканчивается."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.antimagic-field",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Поле антимагии",
+      "aliases": [],
+      "summary": "Подавляет магию в движущейся вместе с заклинателем сфере радиусом 10 футов.",
+      "tags": [
+        "заклинания",
+        "уровень-8",
+        "abjuration"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 8,
+        "school": "abjuration",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "self",
+          "area": {
+            "shape": "sphere",
+            "size": 10,
+            "unit": "feet"
+          }
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": true,
+          "materialDescription": "Щепотка порошкового железа или железных опилок"
+        },
+        "duration": {
+          "type": "timed",
+          "value": 1,
+          "unit": "hour"
+        },
+        "concentration": true,
+        "ritual": false,
+        "classes": [
+          "cleric",
+          "wizard"
+        ],
+        "description": "Вокруг вас возникает невидимая сфера радиусом 10 футов, движущаяся вместе с вами. Внутри неё нельзя накладывать заклинания; призванные или созданные магией существа и предметы временно исчезают, а магические свойства предметов подавляются. Заклинания и магические эффекты не могут проникать в сферу или воздействовать на находящиеся внутри цели; области магии подавляются в пределах пересечения. Телепортация и межпланарное перемещение не работают. Артефакты и магия божеств не подавляются; рассеивание магии не уничтожает сферу."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.antipathy-sympathy",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Симпатия/Антипатия",
+      "aliases": [],
+      "summary": "Накладывает на цель ауру, притягивающую или отталкивающую выбранный вид существ.",
+      "tags": [
+        "заклинания",
+        "уровень-8",
+        "enchantment"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 8,
+        "school": "enchantment",
+        "castingTime": {
+          "unit": "hour",
+          "value": 1
+        },
+        "range": {
+          "type": "distance",
+          "distance": 60,
+          "unit": "feet",
+          "notes": "Целью может быть существо или предмет Огромного размера или меньше либо область не больше куба со стороной 200 футов."
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": true,
+          "materialDescription": "Кусок квасцов, вымоченный в уксусе (антипатия), либо капля мёда (симпатия)"
+        },
+        "duration": {
+          "type": "timed",
+          "value": 10,
+          "unit": "days"
+        },
+        "concentration": false,
+        "ritual": false,
+        "classes": [
+          "druid",
+          "wizard"
+        ],
+        "description": "Выберите существо или предмет Огромного размера или меньше либо область не больше куба со стороной 200 футов. Затем укажите вид разумных существ и выберите эффект. Антипатия заставляет выбранных существ испытывать сильное отвращение: при виде цели или приближении к ней на 60 футов они совершают спасбросок Мудрости, а при провале пугаются и стремятся уйти в ближайшее безопасное место, откуда цель не видна. Если существо удалилось более чем на 60 футов и не видит цель, оно перестаёт быть испуганным, но снова пугается, если увидит цель или приблизится к ней. Симпатия вызывает сильное влечение: при тех же условиях существо совершает спасбросок Мудрости, а при провале тратит перемещение, чтобы войти в область или приблизиться к цели, и не может добровольно отойти от неё. Если цель причиняет затронутому существу вред, оно может совершить спасбросок, чтобы прекратить эффект. Существо, заканчивающее ход дальше 60 футов от цели и не видящее её, также совершает спасбросок; при успехе эффект прекращается. Пока заклинание действует, существо может повторять такой спасбросок раз в 24 часа; после успешного спасброска оно невосприимчиво к эффекту на 1 минуту."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.arcane-eye",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Магический глаз",
+      "aliases": [],
+      "summary": "Создаёт невидимый глаз, передающий заклинателю зрительную информацию.",
+      "tags": [
+        "заклинания",
+        "уровень-4",
+        "divination"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 4,
+        "school": "divination",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "distance",
+          "distance": 30,
+          "unit": "feet"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": true,
+          "materialDescription": "Немного летучей мышиной шерсти"
+        },
+        "duration": {
+          "type": "timed",
+          "value": 1,
+          "unit": "hour"
+        },
+        "concentration": true,
+        "ritual": false,
+        "classes": [
+          "wizard"
+        ],
+        "description": "Вы создаёте в пределах дистанции невидимый магический глаз, который парит в воздухе и передаёт вам зрительную информацию. Он обладает обычным зрением и тёмным зрением на 30 футов, может смотреть во всех направлениях и перемещаться действием на расстояние до 30 футов. Глаз может удаляться от вас без ограничения, но не способен переходить на другой план существования. Твёрдая преграда останавливает его, однако он проходит через отверстие диаметром не менее одного дюйма."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.arcane-hand",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Арканная рука",
+      "aliases": [],
+      "summary": "Создаёт большую магическую руку, способную атаковать, толкать, хватать и защищать.",
+      "tags": [
+        "заклинания",
+        "уровень-5",
+        "evocation"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 5,
+        "school": "evocation",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "distance",
+          "distance": 120,
+          "unit": "feet"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": true,
+          "materialDescription": "Яичная скорлупа и перчатка из змеиной кожи"
+        },
+        "duration": {
+          "type": "timed",
+          "value": 1,
+          "unit": "minute"
+        },
+        "concentration": true,
+        "ritual": false,
+        "classes": [
+          "wizard"
+        ],
+        "description": "Вы создаёте Большую полупрозрачную руку из магической силы в свободном пространстве, которое видите в пределах дистанции. Она имеет КД 20, хиты, равные вашему максимуму хитов, Силу 26 и Ловкость 10; её уничтожение прекращает заклинание. При накладывании и затем бонусным действием вы можете переместить руку на 60 футов и применить один эффект: сжатый кулак наносит 4к8 урона силовым полем при попадании атакой заклинанием; силовая рука толкает существо проверкой Силы руки против Атлетики цели; хватающая рука захватывает существо, используя Силу руки, и может сжимать его, нанося 2к6 + модификатор вашей базовой характеристики заклинаний дробящего урона; преграждающая рука встаёт между вами и выбранным существом, предоставляя вам половинное укрытие от него."
+      }
+    }
+  ]
+}
