@@ -60,7 +60,7 @@ function sectionsFor(file, markdown, year) {
     const selected = headings.filter((h) => h.level === 3);
     return selected.map((heading, index) => {
       const next = selected[index + 1];
-      return { title: heading.title, anchor: heading.line, markdown: lines.slice(heading.line, next ? next.line : lines.length).join("\\n").trim() };
+      return { title: heading.title, anchor: heading.line, markdown: lines.slice(heading.line, next ? next.line : lines.length).join("\n").trim() };
     }).filter((entry) => entry.markdown.length > 30);
   }
   if (year === "2024" && file.toLowerCase() === "spells.md") {
@@ -68,7 +68,7 @@ function sectionsFor(file, markdown, year) {
     const selected = headings.filter((h) => marker && h.line > marker.line && h.level === 4);
     return selected.map((heading, index) => {
       const next = selected[index + 1];
-      return { title: heading.title, anchor: heading.line, markdown: lines.slice(heading.line, next ? next.line : lines.length).join("\\n").trim() };
+      return { title: heading.title, anchor: heading.line, markdown: lines.slice(heading.line, next ? next.line : lines.length).join("\n").trim() };
     }).filter((entry) => entry.markdown.length > 30);
   }
   if (year === "2024" && file.toLowerCase() === "magic-items.md") {
@@ -76,7 +76,7 @@ function sectionsFor(file, markdown, year) {
     const selected = headings.filter((h) => marker && h.line > marker.line && h.level === 4);
     return selected.map((heading, index) => {
       const next = selected[index + 1];
-      return { title: heading.title, anchor: heading.line, markdown: lines.slice(heading.line, next ? next.line : lines.length).join("\\n").trim() };
+      return { title: heading.title, anchor: heading.line, markdown: lines.slice(heading.line, next ? next.line : lines.length).join("\n").trim() };
     }).filter((entry) => entry.markdown.length > 30);
   }
   const maxLevel = 4;
