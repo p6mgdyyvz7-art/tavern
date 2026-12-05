@@ -101,7 +101,12 @@ for (const edition of editions) {
     if (!markdown) continue;
     const category = categoryFor(file.path, edition.year);
     splitDocument(markdown, file.path).forEach((chunk, index) => {
-      const englishName = chunk.aliases[0], mappedId = englishName ? englishNames.get(key(englishName)) : null;
+      const englishName = chunk.aliases[0];
+      const isTypedSource =
+        (category === "spells" && /Spells\.md$/i.test(file.path)) ||
+        (category === "bestiary" && /(MonstersA-Z|Animals)\.md$/i.test(file.path)) ||
+        (category === "magic-items" && /MagicItems\.md$/i.test(file.path));
+      const mappedId = englishName && isTypedSource ? englishNames.get(key(englishName)) : null;
       const id = mappedId || edition.rulesetId + ".localized." + slug(file.path) + "." + slug(chunk.title) + "." + index;
       records.push({
         id, type: "rule", rulesetId: edition.rulesetId, name: chunk.title, aliases: chunk.aliases,
