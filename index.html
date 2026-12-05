@@ -661,7 +661,7 @@ render();
   flushParagraph();closeList();return out.join("");
  }
 
- const categoryOf=r=>r.tags?.find(t=>Object.hasOwn(labels,t))||r.content?.documentType||"reference";
+ const categoryOf=r=>r.tags?.find(t=>t!=="reference"&&t!=="ru"&&t!=="2014"&&t!=="2024"&&Object.hasOwn(labels,t))||r.content?.documentType||"reference";
  const categoryLabel=k=>labels[k]||k;
  function itemHtml(c, sourceMarkdown){
   const cost=c.cost?c.cost.quantity+" "+String(c.cost.denomination||"").toUpperCase():"—";
@@ -675,12 +675,12 @@ render();
   const attunement=c.requiresAttunement?"Требуется"+(c.attunementRequirements?" · "+c.attunementRequirements:""):"Не требуется";
   return '<div class="item-card"><div class="tiny">'+escapeHtml(c.itemType||c.category||"Предмет")+'</div><div class="item-facts">'+facts.map(([label,value])=>'<div><span>'+label+'</span><b>'+escapeHtml(value)+'</b></div>').join("")+'</div>'+
    (c.requiresAttunement!==undefined?'<div class="tiny">Настройка: '+escapeHtml(attunement)+'</div>':"")+
-   (c.description?'<div class="item-description">'+markdownHtml(c.description)+'</div>':"")+
+   (!sourceMarkdown&&c.description?'<div class="item-description">'+markdownHtml(c.description)+'</div>':"")+
    (c.sourceRow?'<details class="item-source"><summary>Исходная строка таблицы</summary><div class="tiny">'+escapeHtml(c.sourceRow.join(" · "))+'</div></details>':"")+
-   (sourceMarkdown?'<details class="item-source"><summary>Открыть исходный текст SRD</summary><div class="knowledge-markdown">'+markdownHtml(sourceMarkdown)+'</div></details>':"")+
+   (sourceMarkdown?'<div class="knowledge-markdown">'+markdownHtml(sourceMarkdown)+'</div>':"")+
    '</div>';
  }
- function armorHtml(c){
+ function armorHtml(c, sourceMarkdown){
   const categoryNames={light:"Лёгкий доспех",medium:"Средний доспех",heavy:"Тяжёлый доспех",shield:"Щит"};
   const dexterity=c.dexterityModifier==="full"?"Полный модификатор Ловкости":c.dexterityModifier==="capped"?"Модификатор Ловкости, максимум "+(c.dexterityCap??2):"Не добавляется";
   const cost=c.cost?c.cost.quantity+" "+String(c.cost.denomination||"").toUpperCase():"—";
@@ -696,6 +696,7 @@ render();
   return '<div class="armor-card"><div class="armor-facts">'+facts.map(([label,value])=>'<div><span>'+label+'</span><b>'+escapeHtml(value)+'</b></div>').join("")+'</div>'+
    (c.strengthRequirement?'<div class="tiny">Требование Силы: '+escapeHtml(c.strengthRequirement)+'</div>':"")+
    (c.sourceRow?'<details class="armor-source"><summary>Исходная строка таблицы</summary><div class="tiny">'+escapeHtml(c.sourceRow.join(" · "))+'</div></details>':"")+
+   (sourceMarkdown?'<div class="knowledge-markdown">'+markdownHtml(sourceMarkdown)+'</div>':"")+
    '</div>';
  }
  function spellHtml(c, sourceMarkdown){
@@ -720,9 +721,9 @@ render();
    '<div class="tiny">Компоненты: '+escapeHtml(componentText)+'</div>'+
    (c.classes?.length?'<div class="tiny">Классы: '+escapeHtml(c.classes.join(", "))+'</div>':"")+
    (tags.length?'<div class="spell-tags">'+tags.map(tag=>'<span class="spell-tag">'+tag+'</span>').join("")+'</div>':"")+
-   (c.description?'<div class="spell-description">'+markdownHtml(c.description)+'</div>':"")+
-   (c.higherLevels?'<section class="spell-higher"><h4>На более высоких уровнях</h4><div class="spell-description">'+markdownHtml(c.higherLevels)+'</div></section>':"")+
-   (sourceMarkdown?'<details class="spell-source"><summary>Открыть исходный текст SRD</summary><div class="knowledge-markdown">'+markdownHtml(sourceMarkdown)+'</div></details>':"")+
+   (!sourceMarkdown&&c.description?'<div class="spell-description">'+markdownHtml(c.description)+'</div>':"")+
+   (!sourceMarkdown&&c.higherLevels?'<section class="spell-higher"><h4>На более высоких уровнях</h4><div class="spell-description">'+markdownHtml(c.higherLevels)+'</div></section>':"")+
+   (sourceMarkdown?'<div class="knowledge-markdown">'+markdownHtml(sourceMarkdown)+'</div>':"")+
    '</div>';
  }
  function monsterHtml(c, sourceMarkdown){
@@ -743,8 +744,7 @@ render();
    (c.skills?'<div class="tiny">Навыки: '+listObject(c.skills)+'</div>':"")+
    (c.senses?.text?'<div class="tiny">Чувства: '+escapeHtml(c.senses.text)+'</div>':"")+
    (c.languages?.length?'<div class="tiny">Языки: '+escapeHtml(c.languages.join(", "))+'</div>':"")+
-   section("Особенности",c.traits)+section("Действия",c.actions)+section("Бонусные действия",c.bonusActions)+section("Реакции",c.reactions)+section("Легендарные действия",c.legendaryActions)+
-   (sourceMarkdown?'<details class="monster-source"><summary>Открыть исходный текст SRD</summary><div class="knowledge-markdown">'+markdownHtml(sourceMarkdown)+'</div></details>':"")+
+   (sourceMarkdown?'<div class="knowledge-markdown">'+markdownHtml(sourceMarkdown)+'</div>':section("Особенности",c.traits)+section("Действия",c.actions)+section("Бонусные действия",c.bonusActions)+section("Реакции",c.reactions)+section("Легендарные действия",c.legendaryActions))+
    '</div>';
  }
  async function load(){
@@ -757,11 +757,14 @@ render();
    const sources=(manifest.rulesets||[]).filter(r=>r.referenceFile);
    if(!sources.length)throw new Error("В манифесте не зарегистрированы справочные каталоги");
    const files=await Promise.all(sources.map(async ruleset=>{
-    const response=await fetch("./data/knowledge/"+ruleset.referenceFile);
+    const selectedFile=ruleset.localizedReferenceFile||ruleset.referenceFile;
+    const response=await fetch("./data/knowledge/"+selectedFile);
     if(!response.ok)throw new Error("Не удалось загрузить каталог "+ruleset.id+" (HTTP "+response.status+")");
     const data=await response.json();
     if(data.rulesetId!==ruleset.id)throw new Error("Редакция каталога не совпадает с манифестом: "+ruleset.id);
-    if(Number.isInteger(ruleset.referenceRecordCount)&&data.records?.length!==ruleset.referenceRecordCount)throw new Error("Количество записей не совпадает с манифестом: "+ruleset.id);
+    const expectedCount=ruleset.localizedReferenceFile?ruleset.localizedReferenceRecordCount:ruleset.referenceRecordCount;
+    if(Number.isInteger(expectedCount)&&data.records?.length!==expectedCount)throw new Error("Количество записей не совпадает с манифестом: "+ruleset.id);
+    if(ruleset.localizedReferenceFile&&data.locale!=="ru")throw new Error("Локализованный каталог не на русском языке: "+ruleset.id);
     return data;
    }));
    const typedDeclarations=sources.flatMap(ruleset=>(ruleset.typedCatalogs||[]).map(item=>({...item,rulesetId:ruleset.id})));
@@ -783,18 +786,13 @@ render();
     const searchText=[record.name,(record.aliases||[]).join(" "),record.summary||"",record.content?.markdown||"",typedContent?JSON.stringify(typedContent):""].join(" ");
     return {...record,type:typed?.type||record.type,typedContent,isTyped:!!typed,_searchText:searchText.toLocaleLowerCase("ru")};
    });
-   const additionalTyped=typedRecords.filter(record=>!referenceIds.has(record.id)).map(record=>{
-    const typedContent=record.content||null;
-    const searchText=[record.name,(record.aliases||[]).join(" "),record.summary||"",typedContent?JSON.stringify(typedContent):""].join(" ");
-    return {...record,typedContent,isTyped:true,_searchText:searchText.toLocaleLowerCase("ru")};
-   });
-   state.records.push(...additionalTyped);
+   // Показываем только записи из выбранного локализованного корпуса. Англоязычные typed-записи без русской пары не добавляем в выдачу.
    state.records.sort((a,b)=>a.name.localeCompare(b.name,"ru"));
    state.loaded=true;
    const categories=[...new Set(state.records.map(categoryOf))].sort((a,b)=>categoryLabel(a).localeCompare(categoryLabel(b),"ru"));
    $("knowledgeCategory").innerHTML='<option value="all">Все разделы</option>'+categories.map(c=>'<option value="'+escapeHtml(c)+'">'+escapeHtml(categoryLabel(c))+'</option>').join("");
    $("knowledgeCount").textContent=state.records.length.toLocaleString("ru-RU")+" записей";
-   $("knowledgeStatus").textContent="Загружено "+state.records.length.toLocaleString("ru-RU")+" справочных записей; структурировано "+typedById.size.toLocaleString("ru-RU")+" игровых записей. Выбери раздел или ищи по всей базе.";
+   $("knowledgeStatus").textContent="Загружено "+state.records.length.toLocaleString("ru-RU")+" русскоязычных справочных записей; структурировано "+[...typedById.keys()].filter(id=>referenceIds.has(id)).length.toLocaleString("ru-RU")+" игровых карточек. Выбери раздел или ищи по всей базе.";
    render();
   }catch(error){$("knowledgeStatus").textContent="Ошибка загрузки каталога: "+error.message+". Обнови страницу после публикации данных."; }
   finally{state.loading=false;}
@@ -813,7 +811,7 @@ render();
   $("knowledgeResults").querySelectorAll("[data-knowledge-open]").forEach(btn=>btn.addEventListener("click",()=>{
    const r=visible[Number(btn.dataset.knowledgeOpen)];if(!r)return;
    const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";
-   const entryBody=r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>';
+   const entryBody=r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent,r.content?.markdown||null):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>';
    $("knowledgeResults").innerHTML='<div class="panel"><button class="small" id="knowledgeBack">← К результатам</button><h3 style="margin-top:12px">'+escapeHtml(r.name)+'</h3><div class="tiny">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"D&D 5e 2014":"D&D 5e 2024")+(r.isTyped?' · Структурированная карточка':'')+'</div><p class="muted">'+escapeHtml(r.summary||"")+'</p>'+entryBody+'<div class="tiny">Источник: '+escapeHtml(r.sourceId)+' · '+escapeHtml(r.licenseId)+' · '+escapeHtml(r.content?.sourcePath||"")+'</div></div>';
    $("knowledgeBack").onclick=render;
   }));
