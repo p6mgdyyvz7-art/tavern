@@ -1,19 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 
 const outputDir = path.join(process.cwd(), "data/knowledge/reference");
 const sources = [
   {
     year: "2014", rulesetId: "dnd5e-2014", sourceId: "wotc-srd-5.1", licenseId: "cc-by-4.0",
-    repository: "oldmanumby/dnd.srd.5.1", commit: "cecde944c90b50e630aad031b76af35933805013",
-    tree: "https://api.github.com/repos/oldmanumby/dnd.srd.5.1/git/trees/cecde944c90b50e630aad031b76af35933805013?recursive=1",
-    raw: "https://raw.githubusercontent.com/oldmanumby/dnd.srd.5.1/cecde944c90b50e630aad031b76af35933805013/",
+    repository: "oldmanumby/dnd.srd.5.1", commit: "cecde944c90b50e630aad031b76af35933805013", branch: "main",
   },
   {
     year: "2024", rulesetId: "dnd5e-2024", sourceId: "wotc-srd-5.2.1", licenseId: "cc-by-4.0",
-    repository: "downfallx/dnd-5e-srd-markdown", commit: "1b4b99dcb786cdd1a2fb26f8acec1551191f1ca4",
-    tree: "https://api.github.com/repos/downfallx/dnd-5e-srd-markdown/git/trees/1b4b99dcb786cdd1a2fb26f8acec1551191f1ca4?recursive=1",
-    raw: "https://raw.githubusercontent.com/downfallx/dnd-5e-srd-markdown/1b4b99dcb786cdd1a2fb26f8acec1551191f1ca4/",
+    repository: "downfallx/dnd-5e-srd-markdown", commit: "1b4b99dcb786cdd1a2fb26f8acec1551191f1ca4", branch: "master",
   },
 ];
 
@@ -57,69 +54,29 @@ function sectionsFor(file, markdown, year) {
   }).filter((entry) => entry.markdown.length > 30);
 }
 
-async function fetchText(url) {
-  const response = await fetch(url, { headers: { "User-Agent": "Tavern-SRD-Importer/1.0" } });
-  if (!response.ok) throw new Error("HTTP " + response.status + " for " + url);
-  return response.text();
-}
-
-async function mapLimit(values, limit, mapper) {
-  const output = new Array(values.length);
-  let cursor = 0;
-  await Promise.all(Array.from({ length: Math.min(limit, values.length) }, async () => {
-    while (true) {
-      const index = cursor++;
-      if (index >= values.length) return;
-      output[index] = await mapper(values[index], index);
+function collectMarkdown(directory, prefix = "") {
+  const found = [];
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const relative = path.posix.join(prefix, entry.name);
+    const absolute = path.join(directory, entry.name);
+    if (entry.isDirectory()) found.push(...collectMarkdown(absolute, relative));
+    else if (entry.isFile() && entry.name.toLowerCase().endsWith(".md") &&
+      !relative.startsWith(".github/") &&
+      !["README.md", "Legal.md", "CHANGELOG.md", "CONTRIBUTING.md"].includes(entry.name)) {
+      found.push({ path: relative, absolute });
     }
-  }));
-  return output;
+  }
+  return found;
 }
 
-fs.mkdirSync(outputDir, { recursive: true });
 for (const source of sources) {
-  const tree = JSON.parse(await fetchText(source.tree));
-  if (tree.truncated) throw new Error("SRD " + source.year + " source tree is truncated");
-  const files = tree.tree.filter((entry) =>
-    entry.type === "blob" && entry.path.toLowerCase().endsWith(".md") &&
-    !entry.path.startsWith(".github/") &&
-    !["README.md", "Legal.md", "CHANGELOG.md", "CONTRIBUTING.md"].includes(entry.path)
-  );
-  const documents = await mapLimit(files, 12, async (file) => ({
-    file, markdown: cleanMarkdown(await fetchText(source.raw + file.path)),
+  const checkout = path.join("/tmp", "tavern-srd-" + source.year);
+  fs.rmSync(checkout, { recursive: true, force: true });
+  execFileSync("git", ["clone", "--quiet", "--depth", "1", "--branch", source.branch,
+    "https://github.com/" + source.repository + ".git", checkout], { stdio: "inherit" });
+  const actualCommit = execFileSync("git", ["-C", checkout, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  if (actualCommit !== source.commit) throw new Error("Pinned source commit mismatch for " + source.year + ": " + actualCommit);
+  const files = collectMarkdown(checkout);
+  const documents = files.map((file) => ({
+    file, markdown: cleanMarkdown(fs.readFileSync(file.absolute, "utf8")),
   }));
-  const records = [];
-  for (const document of documents) {
-    for (const section of sectionsFor(document.file.path, document.markdown, source.year)) {
-      const category = categoryFor(document.file.path);
-      const sourcePath = document.file.path;
-      const id = source.rulesetId + ".reference." +
-        slugify(sourcePath.replace(/\.md$/i, "")) + "." + slugify(section.title);
-      const firstParagraph = section.markdown.split(/\n\s*\n/).find((part) =>
-        part.trim() && !/^(?:#|\||[-*]\s|>)/.test(part.trim())
-      ) || section.title;
-      const summary = firstParagraph.replace(/[\`*_>#\[\]()]/g, "").replace(/\s+/g, " ").trim().slice(0, 280) || section.title;
-      records.push({
-        id, type: "rule", rulesetId: source.rulesetId, name: section.title,
-        aliases: [], summary, tags: ["reference", category, source.year],
-        relations: [], sourceId: source.sourceId, licenseId: source.licenseId,
-        content: {
-          documentType: category, sourcePath, sourceRepository: source.repository,
-          sourceCommit: source.commit, markdown: section.markdown,
-        },
-      });
-    }
-  }
-  const unique = new Set();
-  for (const record of records) {
-    if (unique.has(record.id)) throw new Error("Duplicate generated ID: " + record.id);
-    unique.add(record.id);
-  }
-  const destination = path.join(outputDir, source.year + ".json");
-  fs.writeFileSync(destination, JSON.stringify({
-    rulesetId: source.rulesetId, sourceRepository: source.repository,
-    sourceCommit: source.commit, generatedAt: new Date().toISOString(),
-    documentCount: documents.length, recordCount: records.length, records,
-  }, null, 2) + "\n");
-  console.log("SRD " + source.year + ": " + documents.length + " source documents -> " + records.length + " searchable reference records.");
-}
