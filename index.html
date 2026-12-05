@@ -265,7 +265,7 @@ function openCharacterBuilder(){
  builderStep=0;renderCharacterBuilder();
 }
 
-const abilityNamesRu={"Сила":"СИЛ","Ловкость":"ЛОВ","Телосложения":"ТЕЛ","Интеллекта":"ИНТ","Мудрости":"МДР","Харизмы":"ХАР"};
+const abilityNamesRu={"Сила":"СИЛ","Силы":"СИЛ","Ловкость":"ЛОВ","Телосложение":"ТЕЛ","Телосложения":"ТЕЛ","Интеллект":"ИНТ","Интеллекта":"ИНТ","Мудрость":"МДР","Мудрости":"МДР","Харизма":"ХАР","Харизмы":"ХАР"};
 const choiceMarkdown=x=>String(x?.content?.markdown||"");
 function classRuleData(choice){
  const md=choiceMarkdown(choice),row=label=>md.match(new RegExp("^\\|\\s*"+label+"\\s*\\|\\s*([^|]+)\\|","im"))?.[1]?.trim()||"";
