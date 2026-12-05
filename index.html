@@ -989,4 +989,15 @@ render();
   window.tavernKnowledge={load:ensureLoaded,records:()=>state.records||[],categoryOf,categoryLabel,renderRecord:r=>{const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";return r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent,r.content?.markdown||null):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>'}};
  document.querySelector('[data-tab="knowledge"]').addEventListener("click",load);
 })();
-</script></body></html>
+</script>
+<script>
+(() => {
+  if (!("serviceWorker" in navigator)) return;
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" })
+      .then(registration => registration.update())
+      .catch(error => console.warn("Tavern offline cache is unavailable:", error));
+  });
+})();
+</script>
+</body></html>
