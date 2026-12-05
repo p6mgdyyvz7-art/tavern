@@ -7,7 +7,7 @@ on:
     branches: [main, "feature/**"]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate:
@@ -52,3 +52,17 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Run browser smoke tests
         run: node scripts/browser-smoke.mjs
+
+      - name: Publish generated SRD catalogs to the repository
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/knowledge/reference/2014.json data/knowledge/reference/2024.json
+          if git diff --cached --quiet; then
+            echo "SRD catalogs are already up to date."
+          else
+            git commit -m "Опубликовать полный каталог SRD"
+            git push
+          fi
+
