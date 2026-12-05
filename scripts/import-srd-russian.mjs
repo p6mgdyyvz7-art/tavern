@@ -37,7 +37,7 @@ const summaryFrom = (markdown, fallback) => {
 const entityHeading = line => {
   const match = /^(#{2,5})\s+(.+?)\s*$/.exec(line);
   if (!match) return null;
-  const pair = /^(.+?)\s+\(([^()]+)\)$/.exec(match[2].trim());
+  const pair = /^(.+?)\s+\(([^()]+)\)(?:\s+\([^)]*\))?$/.exec(match[2].trim());
   if (!pair || !/[A-Za-z]/.test(pair[2])) return null;
   return { level: match[1].length, title: pair[1].trim(), english: pair[2].trim() };
 };
@@ -57,11 +57,9 @@ function splitDocument(markdown, file) {
       const gap = lines.slice(cursor, entity.line).join("\n").trim();
       if (gap.length > 180) chunks.push({ title: gapNumber++ === 0 ? titleFrom(markdown, file) : "Дополнительные правила", markdown: gap, aliases: [] });
     }
-    let end = lines.length;
-    for (let j = i + 1; j < entities.length; j++) if (entities[j].level <= entity.level) { end = entities[j].line; break; }
+    const end = entities[i + 1]?.line ?? lines.length;
     chunks.push({ title: entity.title, markdown: lines.slice(entity.line, end).join("\n").trim(), aliases: [entity.english] });
     cursor = end;
-    while (i + 1 < entities.length && entities[i + 1].line < cursor) i++;
   }
   if (cursor < lines.length) {
     const tail = lines.slice(cursor).join("\n").trim();
@@ -105,7 +103,8 @@ for (const edition of editions) {
       const isTypedSource =
         (category === "spells" && /Spells\.md$/i.test(file.path)) ||
         (category === "bestiary" && /(MonstersA-Z|Animals)\.md$/i.test(file.path)) ||
-        (category === "magic-items" && /MagicItems\.md$/i.test(file.path));
+        (category === "magic-items" && /MagicItems\.md$/i.test(file.path)) ||
+        (category === "equipment" && /Equipment\.md$/i.test(file.path));
       const mappedId = englishName && isTypedSource ? englishNames.get(key(englishName)) : null;
       const id = mappedId || edition.rulesetId + ".localized." + slug(file.path) + "." + slug(chunk.title) + "." + index;
       records.push({
