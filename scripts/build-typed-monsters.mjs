@@ -153,3 +153,13 @@ for (const edition of editions) {
   fs.writeFileSync(path.join(output, edition.year + "-monsters.json"), JSON.stringify(catalog, null, 2) + "\n");
   console.log("Typed monsters " + edition.year + ": " + typed.length + "/" + candidates.length + " parsed; " + rejected.length + " retained for manual/parser review.");
 }
+
+const manifestPath = path.join(root, "manifest.json");
+const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+for (const edition of editions) {
+  const ruleset = manifest.rulesets.find(item => item.id === edition.rulesetId);
+  const catalog = JSON.parse(fs.readFileSync(path.join(output, edition.year + "-monsters.json"), "utf8"));
+  if (!ruleset) throw new Error("Ruleset is not registered in manifest: " + edition.rulesetId);
+  ruleset.typedCatalogs = [{ entityType: "monster", file: "typed/" + edition.year + "-monsters.json", recordCount: catalog.typedCount }];
+}
+fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
