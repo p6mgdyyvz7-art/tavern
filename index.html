@@ -30,7 +30,9 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 .equip{min-height:84px;border:1px solid var(--line);border-radius:11px;background:#191c17;padding:9px;display:flex;flex-direction:column;gap:5px;cursor:pointer}
 .equip .name{font-size:12px;color:var(--muted)}.equip .item{font-size:13px;font-weight:600}
 .effect{border:1px solid var(--line);border-radius:11px;padding:11px;margin:8px 0;background:#191c17}
-.effect p{margin:5px 0;color:var(--muted);font-size:13px}
+.library-item{border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0;background:#191c17}
+.library-item-head{display:flex;align-items:flex-start;gap:10px}.library-item-icon{font-size:27px;line-height:1.2}.library-item-meta{font-size:11px;color:var(--muted);margin-top:3px}.library-item-description{font-size:13px;color:var(--muted);margin:7px 0}.library-item-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.library-item-actions button{padding:7px 9px;font-size:12px}.library-empty{padding:18px 10px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
+.effect p{margin:5px 0;color:var(--muted);font-size:13px}.modifier-row{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:7px;align-items:center;margin:7px 0}.effect-modifiers{padding:9px;border:1px solid var(--line);border-radius:10px;background:#191c17}.effect-kind{font-size:11px;color:var(--gold);text-transform:uppercase;letter-spacing:.5px}
 .hidden{display:none!important}.notice{padding:10px;border-radius:9px;background:#343025;color:#d9c99e;font-size:12px;margin:8px 0}
 .footer{text-align:center;color:#777968;font-size:11px;padding:18px}
 .modalback{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:20}
@@ -48,6 +50,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 <button class="tab" data-tab="bag">Инвентарь</button>
 <button class="tab" data-tab="gear">Экипировка</button>
 <button class="tab" data-tab="effects">Эффекты</button>
+<button class="tab" data-tab="library">Библиотека</button>
 </nav>
 <section id="character" class="screen">
  <div class="panel">
@@ -59,18 +62,19 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
   </div>
  </div>
  <div class="panel"><h2>Характеристики</h2><div class="stats" id="stats"></div></div>
+ <div class="panel"><h2>Активные эффекты и состояния</h2><div id="characterEffects" class="muted">Нет действующих эффектов.</div></div>
  <div class="panel"><h2>Заметки</h2><div id="notesView" class="muted">Пока пусто.</div></div>
  <div class="panel"><h2>Сводка</h2><div class="row between"><span class="muted">Предметов в сумке</span><b id="bagCount">0</b></div><div class="row between"><span class="muted">Общий вес</span><b id="bagWeight">0 кг</b></div><div class="row between"><span class="muted">Эффектов активно</span><b id="effectCount">0</b></div></div>
 </section>
 <section id="bag" class="screen hidden">
  <div class="panel">
-  <div class="row between"><h2>Сумка</h2><button class="primary" id="addItem">＋ Предмет</button></div>
+  <div class="row between"><h2>Сумка</h2><button class="primary" id="addItem">＋ Из библиотеки</button></div>
   <div class="row between tiny"><span>Единая сетка предметов</span><span id="capacityLabel">12 клеток</span></div>
-  <div class="inventory" id="inventory" style="margin-top:12px"></div>
+  <div class="inventory" id="inventory" style="margin-top:12px"></div><div class="tiny" style="margin-top:8px">Перетащи предмет на другую ячейку. На телефоне коснись предмета, затем ячейки назначения. Повторное касание выбранного предмета открывает его карточку.</div>
   <div class="row between" style="margin-top:12px"><span class="tiny">Вес сумки</span><b id="weightLabel">0 кг</b></div>
   <div class="tiny">Нажми на предмет, чтобы посмотреть его описание и действия. В этой версии предметы можно перемещать между сумкой и экипировкой через карточку предмета.</div>
  </div>
- <div class="panel"><div class="row between"><h3>Правила сумки</h3><button class="small" id="bagSettings">Настроить</button></div><div class="tiny">Вместимость и правило стопок задаются для тестовой кампании.</div></div>
+ <div class="panel"><div class="row between"><h3>Правила сумки</h3><button class="small" id="bagSettings">Настроить</button></div><div class="tiny">Вместимость сумки можно настроить. Одинаковые предметы всегда объединяются в стопки.</div></div>
 </section>
 <section id="gear" class="screen hidden">
  <div class="panel">
@@ -78,6 +82,19 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
   <div class="equipment" id="equipment"></div>
   <div class="notice">Бонусы экипировки в тестовой версии складываются автоматически. Сейчас поддерживается бонус к КД.</div>
   <div class="row between"><span class="muted">Итоговый класс брони</span><b id="gearAC" style="color:var(--gold);font-size:22px">10</b></div>
+ </div>
+</section>
+<section id="library" class="screen hidden">
+ <div class="panel">
+  <div class="row between wrap"><h2>Библиотека предметов</h2><button class="primary" id="createLibraryItem">＋ Создать предмет</button></div>
+  <p class="tiny">Общая библиотека шаблонов. Добавление предмета создаёт независимый экземпляр в сумке персонажа.</p>
+  <div class="field"><label for="librarySearch">Поиск по названию</label><input id="librarySearch" type="search" placeholder="Например, короткий меч"></div>
+  <div class="grid2">
+   <div class="field"><label for="libraryScope">Источник</label><select id="libraryScope"><option value="all">Все предметы</option><option value="standard">Каталог Tavern</option><option value="personal">Моя библиотека</option></select></div>
+   <div class="field"><label for="libraryCategory">Категория</label><select id="libraryCategory"><option value="all">Все категории</option></select></div>
+  </div>
+  <div id="libraryList" style="margin-top:12px"></div>
+  <div class="actions"><button id="manageLibraryCategories" class="small">Управление категориями</button></div>
  </div>
 </section>
 <section id="effects" class="screen hidden">
@@ -100,39 +117,393 @@ const defaultState={
  ],equipment:{Голова:null,Броня:null,Плащ:null,Перчатки:null,Правая:"",Левая:"",Кольцо1:null,Кольцо2:null,Пояс:null,Обувь:null},effects:[]
 };
 let state;
+let selectedBagId=null;
+let pendingBagSlot=null;
 try{state=JSON.parse(localStorage.getItem("tavern-state"))||structuredClone(defaultState)}catch(e){state=structuredClone(defaultState)}
+const normalizeState=raw=>{
+ const source=raw&&typeof raw==="object"&&!Array.isArray(raw)?raw:{};
+ const base=structuredClone(defaultState);
+ const character=source.character&&typeof source.character==="object"&&!Array.isArray(source.character)?source.character:{};
+ const sourceStats=character.stats&&typeof character.stats==="object"&&!Array.isArray(character.stats)?character.stats:{};
+ const stats={...base.character.stats,...sourceStats};
+ Object.keys(stats).forEach(key=>{const value=Number(stats[key]);stats[key]=Number.isFinite(value)?value:10});
+ const normalizeItem=(item,index)=>{
+  if(!item||typeof item!=="object"||Array.isArray(item))return null;
+  const number=(value,fallback)=>{const n=Number(value);return Number.isFinite(n)?n:fallback};
+  const id=Number(item.id);return {...item,id:Number.isFinite(id)?id:Date.now()+index,name:String(item.name||"Без названия"),emoji:String(item.emoji||"🎒"),qty:Math.min(Number.MAX_SAFE_INTEGER,Math.max(1,Math.floor(number(item.qty,1)))),weight:Math.max(0,number(item.weight,0)),ac:number(item.ac,0),description:String(item.description||"")};
+ };
+ const rawItems=Array.isArray(source.items)?source.items:base.items;
+ const items=rawItems.map(normalizeItem).filter(Boolean);
+ const occupiedSlots=new Set();items.forEach((item,index)=>{let slot=Number(item.slot);if(!Number.isInteger(slot)||slot<0||slot>=100||occupiedSlots.has(slot)){slot=0;while(occupiedSlots.has(slot)&&slot<100)slot++}item.slot=slot;occupiedSlots.add(slot)});
+ const rawEquipment=source.equipment&&typeof source.equipment==="object"&&!Array.isArray(source.equipment)?source.equipment:{};
+ const equipment={...base.equipment,...rawEquipment};
+ Object.keys(equipment).forEach(slot=>{const item=equipment[slot];equipment[slot]=item&&typeof item==="object"&&!Array.isArray(item)?normalizeItem(item,items.length+Object.keys(equipment).indexOf(slot)):null;if(equipment[slot])equipment[slot].qty=1});
+ const usedIds=new Set();let nextId=1;
+ const ensureUniqueId=item=>{let id=Number(item.id);if(!Number.isSafeInteger(id)||id<1||usedIds.has(id)){while(usedIds.has(nextId)&&nextId<Number.MAX_SAFE_INTEGER)nextId++;id=nextId++}item.id=id;usedIds.add(id)};
+ items.forEach(ensureUniqueId);Object.values(equipment).filter(Boolean).forEach(ensureUniqueId);
+ const number=(value,fallback)=>{const n=Number(value);return Number.isFinite(n)?n:fallback};
+ const capacity=Math.max(items.reduce((m,x)=>Math.max(m,x.slot+1),0),Math.min(100,Math.max(1,Math.floor(number(source.capacity,base.capacity)))));
+ return {...base,...source,character:{...base.character,...character,name:String(character.name||base.character.name),class:String(character.class||base.character.class),level:Math.max(1,number(character.level,1)),notes:String(character.notes||""),baseAC:number(character.baseAC,10),initiative:number(character.initiative,0),stats},capacity,stacking:true,items,equipment,effects:Array.isArray(source.effects)?source.effects:[]};
+};
+state=normalizeState(state);
 const save=()=>{localStorage.setItem("tavern-state",JSON.stringify(state));render()};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const weight=()=>state.items.reduce((s,i)=>s+(+i.weight||0)*(+i.qty||1),0);
+const nextItemId=()=>{const used=new Set(state.items.concat(Object.values(state.equipment).filter(Boolean)).map(item=>Number(item.id)));let id=1;while(used.has(id)&&id<Number.MAX_SAFE_INTEGER)id++;return id};
+const safeQty=value=>{const n=Number(value);return Number.isFinite(n)?Math.min(Number.MAX_SAFE_INTEGER,Math.max(1,Math.floor(n))):1};
+const safeNumber=(value,fallback=0)=>{const n=Number(value);return Number.isFinite(n)?n:fallback};
+const sameStack=(a,b)=>{if(a.templateId&&b.templateId)return a.templateId===b.templateId;return a.name===b.name&&a.emoji===b.emoji&&Number(a.weight)===Number(b.weight)&&Number(a.ac)===Number(b.ac)&&a.description===b.description};
+const freeBagSlot=()=>{const used=new Set(state.items.map(x=>x.slot));for(let i=0;i<state.capacity;i++)if(!used.has(i))return i;return -1};
+const addToBag=(item,targetSlot=null)=>{const existing=state.items.find(x=>sameStack(x,item));if(existing){const total=safeQty(existing.qty)+safeQty(item.qty);if(total>Number.MAX_SAFE_INTEGER)return false;existing.qty=total;return true}const slot=Number.isInteger(targetSlot)?targetSlot:freeBagSlot();if(slot<0||slot>=state.capacity||state.items.some(x=>x.slot===slot))return false;state.items.push({...item,slot});return true};
+const moveBagItem=(id,targetSlot,amount=null)=>{const source=state.items.find(x=>x.id===id);if(!source||!Number.isInteger(targetSlot)||targetSlot<0||targetSlot>=state.capacity||source.slot===targetSlot)return false;const target=state.items.find(x=>x.slot===targetSlot);if(!target){source.slot=targetSlot;return true}if(sameStack(source,target)){const moving=amount===null?source.qty:Math.max(1,Math.min(source.qty,Math.floor(Number(amount)||1)));if(target.qty+moving>Number.MAX_SAFE_INTEGER)return false;target.qty+=moving;source.qty-=moving;if(source.qty===0)state.items=state.items.filter(x=>x.id!==source.id);return true}const old=source.slot;source.slot=target.slot;target.slot=old;return true};
+const takeOneFromBag=id=>{const item=state.items.find(x=>x.id===id);if(!item)return null;const equipped={...item,qty:1};if(item.qty>1){item.qty--;equipped.id=nextItemId()}else state.items=state.items.filter(x=>x.id!==id);return equipped};
 const gearBonus=()=>Object.values(state.equipment).reduce((s,item)=>s+(item?(+item.ac||0):0),0);
+const effectBonus=target=>state.effects.reduce((sum,e)=>sum+((e.kind==="mechanical"||e.kind==="mixed")?(e.modifiers||[]).filter(m=>m.target===target).reduce((n,m)=>n+(Number(m.amount)||0),0):0),0);
+const currentStat=key=>(Number(state.character.stats[key])||0)+effectBonus("stat:"+key);
+const modifierTargets=[["stat:СИЛ","Сила"],["stat:ЛОВ","Ловкость"],["stat:ТЕЛ","Телосложение"],["stat:ИНТ","Интеллект"],["stat:МДР","Мудрость"],["stat:ХАР","Харизма"],["ac","Класс брони"],["initiative","Инициатива"]];
+state.effects=(Array.isArray(state.effects)?state.effects:[]).filter(e=>e&&typeof e==="object"&&!Array.isArray(e)).map((e,i)=>{const modifiers=(Array.isArray(e.modifiers)?e.modifiers:[]).filter(m=>m&&typeof m==="object"&&!Array.isArray(m)).map(m=>{const target=modifierTargets.some(([key])=>key===m.target)?m.target:(modifierTargets.some(([key])=>key==="stat:"+m.target)?"stat:"+m.target:String(m.target||""));return {...m,target,amount:Number.isFinite(Number(m.amount))?Number(m.amount):0}});const kind=["info","mechanical","mixed"].includes(e.kind)?e.kind:(modifiers.some(m=>modifierTargets.some(([key])=>key===m.target))?"mechanical":"info");const remaining=Number(e.remaining);return {...e,id:e.id??(Date.now()+i),name:String(e.name||"Эффект"),description:String(e.description||""),kind,modifiers,remaining:Number.isFinite(remaining)?Math.max(0,remaining):0,unit:String(e.unit||"ходов")}}).filter(e=>e.remaining>0);
+const modifierTargetLabel=key=>modifierTargets.find(x=>x[0]===key)?.[1]||modifierTargets.find(x=>x[0]==="ac"&&key==="ac")?.[1]||key;
+const effectKindLabel=kind=>({info:"Информационный",mechanical:"Механический",mixed:"Смешанный"}[kind]||"Информационный");
+function modifierRowsHtml(modifiers){return modifiers.map((m,i)=>`<div class="modifier-row"><select data-mod-target="${i}">${modifierTargets.map(([key,label])=>`<option value="${key}" ${m.target===key?"selected":""}>${label}</option>`).join("")}</select><input data-mod-amount="${i}" type="number" step="any" value="${Number(m.amount)||0}" aria-label="Величина модификатора"><button type="button" class="small danger" data-remove-mod="${i}" aria-label="Удалить модификатор">×</button></div>`).join("")}
 function render(){
  let c=state.character;
  document.getElementById("charName").textContent=c.name;
  document.getElementById("charMeta").textContent=`${c.class} · Уровень ${c.level}`;
- document.getElementById("initiative").textContent=(c.initiative>=0?"+":"")+c.initiative;
- document.getElementById("ac").textContent=c.baseAC+gearBonus();
- document.getElementById("gearAC").textContent=c.baseAC+gearBonus();
+ const initiative=(Number(c.initiative)||0)+effectBonus("initiative");
+ const baseAC=Number(c.baseAC);const armorClass=(Number.isFinite(baseAC)?baseAC:10)+gearBonus()+effectBonus("ac");
+ document.getElementById("initiative").textContent=(initiative>=0?"+":"")+initiative;
+ document.getElementById("ac").textContent=armorClass;
+ document.getElementById("gearAC").textContent=armorClass;
  document.getElementById("notesView").textContent=c.notes||"Пока пусто.";
- document.getElementById("stats").innerHTML=Object.entries(c.stats).map(([k,v])=>`<div class="stat"><span>${k}</span><b>${v}</b><small>${Math.floor((v-10)/2)>=0?"+":""}${Math.floor((v-10)/2)}</small></div>`).join("");
- document.getElementById("inventory").innerHTML=Array.from({length:state.capacity},(_,i)=>{let it=state.items[i];return `<div class="slot ${it?"filled":""}" data-id="${it?it.id:""}">${it?`<span class="emoji">${esc(it.emoji)}</span><strong>${esc(it.name)}</strong><small>× ${it.qty}</small>`:`<span class="muted">＋</span><small>Пусто</small>`}</div>`}).join("");
+ document.getElementById("stats").innerHTML=Object.entries(c.stats).map(([k])=>{let v=currentStat(k),bonus=effectBonus("stat:"+k),mod=Math.floor((v-10)/2);return `<div class="stat"><span>${k}</span><b>${v}</b><small>${mod>=0?"+":""}${mod}${bonus?` · ${bonus>0?"+":""}${bonus} эфф.`:""}</small></div>`}).join("");
+ document.getElementById("inventory").innerHTML=Array.from({length:state.capacity},(_,i)=>{let it=state.items.find(x=>x.slot===i);return `<div class="slot ${it?"filled":""} ${selectedBagId===it?.id?"selected":""}" data-id="${it?it.id:""}" data-slot="${i}" draggable="${!!it}">${it?`<span class="emoji">${esc(it.emoji)}</span><strong>${esc(it.name)}</strong><small>× ${it.qty}</small>`:`<span class="muted">＋</span><small>Пусто</small>`}</div>`}).join("");
  document.getElementById("capacityLabel").textContent=state.capacity+" клеток";
  document.getElementById("weightLabel").textContent=weight().toFixed(2)+" кг";
  document.getElementById("bagWeight").textContent=weight().toFixed(2)+" кг";
  document.getElementById("bagCount").textContent=state.items.length+" / "+state.capacity;
  document.getElementById("effectCount").textContent=state.effects.length;
+ document.getElementById("characterEffects").innerHTML=state.effects.length?state.effects.map(e=>`<div class="effect"><div class="row between"><b>${esc(e.name)}</b><span class="effect-kind">${effectKindLabel(e.kind)}</span></div>${e.description?`<p>${esc(e.description)}</p>`:""}<div class="tiny">Осталось: ${Number(e.remaining)||0} ${esc(e.unit||"ходов")}</div>${(e.modifiers||[]).length?`<div class="tiny" style="margin-top:5px">${e.modifiers.map(m=>`${esc(modifierTargetLabel(m.target))}: ${Number(m.amount)>0?"+":""}${Number(m.amount)||0}`).join(" · ")}</div>`:""}</div>`).join(""):'<span class="muted">Нет действующих эффектов.</span>';
  document.getElementById("equipment").innerHTML=Object.entries(state.equipment).map(([slot,it])=>{return `<div class="equip" data-slot="${esc(slot)}"><span class="name">${esc(slot)}</span><span class="item">${it?esc(it.emoji+" "+it.name):"<span class='muted'>Пусто · нажать</span>"}</span></div>`}).join("");
- document.getElementById("effectsList").innerHTML=state.effects.length?state.effects.map(e=>`<div class="effect"><div class="row between"><b>${esc(e.name)}</b><button class="small danger" data-end="${e.id}">Завершить</button></div><p>${esc(e.description||"Без описания")}</p><div class="row between"><span class="tiny">Осталось: ${e.remaining} ${esc(e.unit)}</span><div class="row"><button class="small" data-dec="${e.id}">−</button><button class="small" data-inc="${e.id}">＋</button></div></div></div>`).join(""):'<p class="muted">Пока нет активных эффектов.</p>';
+ document.getElementById("effectsList").innerHTML=state.effects.length?state.effects.map(e=>`<div class="effect"><div class="row between"><div><b>${esc(e.name)}</b><div class="effect-kind">${effectKindLabel(e.kind)}</div></div><button class="small danger" data-end="${e.id}">Завершить</button></div><p>${esc(e.description||"Без описания")}</p>${(e.modifiers||[]).length?`<div class="tiny">Изменения: ${e.modifiers.map(m=>`${esc(modifierTargetLabel(m.target))} ${Number(m.amount)>0?"+":""}${Number(m.amount)||0}`).join(" · ")}</div>`:""}<div class="row between"><span class="tiny">Осталось: ${e.remaining} ${esc(e.unit)}</span><div class="row"><button class="small" data-dec="${e.id}">−</button><button class="small" data-inc="${e.id}">＋</button></div></div></div>`).join(""):'<p class="muted">Пока нет активных эффектов.</p>';
 }
 function modal(title,body){document.getElementById("modalRoot").innerHTML=`<div class="modalback" id="back"><div class="modal"><div class="row between"><h2>${title}</h2><button class="small" id="closeModal">✕</button></div>${body}</div></div>`;document.getElementById("closeModal").onclick=closeModal;document.getElementById("back").onclick=e=>{if(e.target.id==="back")closeModal()}}
-function closeModal(){document.getElementById("modalRoot").innerHTML=""}
+function closeModal(){document.getElementById("modalRoot").innerHTML="";pendingBagSlot=null}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".screen").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab))});
 document.getElementById("editChar").onclick=()=>{let c=state.character;modal("Персонаж",`<div class="field"><label>Имя</label><input id="fName" value="${esc(c.name)}"></div><div class="grid2"><div class="field"><label>Класс</label><input id="fClass" value="${esc(c.class)}"></div><div class="field"><label>Уровень</label><input id="fLevel" type="number" min="1" value="${c.level}"></div></div><div class="grid2"><div class="field"><label>Базовый КД</label><input id="fAC" type="number" value="${c.baseAC}"></div><div class="field"><label>Инициатива</label><input id="fInit" type="number" value="${c.initiative}"></div></div><div class="field"><label>Заметки</label><textarea id="fNotes">${esc(c.notes)}</textarea></div><h3>Характеристики</h3><div class="grid2">${Object.entries(c.stats).map(([k,v])=>`<div class="field"><label>${k}</label><input type="number" id="s${k}" value="${v}"></div>`).join("")}</div><div class="actions"><button class="primary" id="saveChar">Сохранить</button></div>`);document.getElementById("saveChar").onclick=()=>{c.name=document.getElementById("fName").value||"Безымянный";c.class=document.getElementById("fClass").value;c.level=+document.getElementById("fLevel").value||1;c.baseAC=+document.getElementById("fAC").value||10;c.initiative=+document.getElementById("fInit").value||0;c.notes=document.getElementById("fNotes").value;Object.keys(c.stats).forEach(k=>c.stats[k]=+document.getElementById("s"+k).value||10);closeModal();save()}};
-document.getElementById("addItem").onclick=()=>{if(state.items.length>=state.capacity){alert("Сумка полна. Увеличь вместимость в настройках.");return}modal("Новый предмет",`<div class="field"><label>Название</label><input id="iName" placeholder="Например, факел"></div><div class="grid2"><div class="field"><label>Эмодзи</label><input id="iEmoji" value="🎒"></div><div class="field"><label>Количество</label><input id="iQty" type="number" min="1" value="1"></div><div class="field"><label>Вес, кг</label><input id="iWeight" type="number" min="0" step=".1" value="0"></div><div class="field"><label>Бонус к КД</label><input id="iAC" type="number" value="0"></div></div><div class="field"><label>Описание</label><textarea id="iDesc"></textarea></div><div class="actions"><button class="primary" id="saveItem">Добавить в сумку</button></div>`);document.getElementById("saveItem").onclick=()=>{let name=document.getElementById("iName").value.trim();if(!name)return alert("Введи название предмета.");state.items.push({id:Date.now(),name,emoji:document.getElementById("iEmoji").value||"🎒",qty:Math.max(1,+document.getElementById("iQty").value||1),weight:+document.getElementById("iWeight").value||0,ac:+document.getElementById("iAC").value||0,description:document.getElementById("iDesc").value});closeModal();save()}};
-document.getElementById("inventory").onclick=e=>{let cell=e.target.closest(".slot");if(!cell)return;let id=+cell.dataset.id;if(!id){document.getElementById("addItem").click();return}let it=state.items.find(x=>x.id===id);modal(esc(it.name),`<div class="row"><span style="font-size:40px">${esc(it.emoji)}</span><div><b>${esc(it.name)}</b><div class="tiny">Количество: ${it.qty} · Вес: ${it.weight} кг</div></div></div><p class="muted">${esc(it.description||"Нет описания.")}</p><div class="actions"><button id="minusQty">− 1</button><button id="plusQty">＋ 1</button><button id="equipItem" class="primary">Надеть</button><button id="removeItem" class="danger">Удалить</button></div>`);document.getElementById("minusQty").onclick=()=>{it.qty=Math.max(1,it.qty-1);closeModal();save()};document.getElementById("plusQty").onclick=()=>{it.qty++;closeModal();save()};document.getElementById("removeItem").onclick=()=>{state.items=state.items.filter(x=>x.id!==id);closeModal();save()};document.getElementById("equipItem").onclick=()=>{closeModal();modal("Выбрать слот",Object.keys(state.equipment).map(k=>`<button class="slotpick" data-pick="${esc(k)}" style="margin:4px">${esc(k)}</button>`).join(""));document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{let slot=b.dataset.pick;let old=state.equipment[slot];if(old)state.items.push(old);state.equipment[slot]=it;state.items=state.items.filter(x=>x.id!==id);closeModal();save()})}};
-document.getElementById("equipment").onclick=e=>{let el=e.target.closest(".equip");if(!el)return;let slot=el.dataset.slot,it=state.equipment[slot];let choices=state.items.map(x=>`<button class="slotpick" data-equip="${x.id}" style="display:block;width:100%;margin:6px 0;text-align:left">${esc(x.emoji+" "+x.name)}</button>`).join("");modal(slot,`<div class="tiny">Слот: ${esc(slot)}</div>${it?`<p>Сейчас надето: <b>${esc(it.name)}</b></p><button class="danger" id="unequip">Снять предмет</button>`:""}<h3 style="margin-top:14px">Надеть из сумки</h3>${choices||'<p class="muted">Сумка пуста.</p>'}`);if(document.getElementById("unequip"))document.getElementById("unequip").onclick=()=>{state.items.push(it);state.equipment[slot]=null;closeModal();save()};document.querySelectorAll("[data-equip]").forEach(b=>b.onclick=()=>{let next=state.items.find(x=>x.id===+b.dataset.equip);if(it)state.items.push(it);state.equipment[slot]=next;state.items=state.items.filter(x=>x.id!==next.id);closeModal();save()})};
-document.getElementById("bagSettings").onclick=()=>{modal("Настройки сумки",`<div class="field"><label>Количество клеток</label><input id="capacity" type="number" min="${state.items.length}" max="100" value="${state.capacity}"></div><label class="row"><input id="stacking" type="checkbox" style="width:auto" ${state.stacking?"checked":""}> Разрешить стопки одинаковых предметов</label><div class="actions"><button class="primary" id="saveBag">Сохранить</button></div>`);document.getElementById("saveBag").onclick=()=>{let n=Math.max(state.items.length,+document.getElementById("capacity").value||12);state.capacity=n;state.stacking=document.getElementById("stacking").checked;closeModal();save()}};
-document.getElementById("addEffect").onclick=()=>{modal("Новый эффект",`<div class="field"><label>Название</label><input id="eName" placeholder="Например, Благословение"></div><div class="field"><label>Описание и свойства</label><textarea id="eDesc"></textarea></div><div class="grid2"><div class="field"><label>Длительность</label><input id="eDuration" type="number" min="1" value="10"></div><div class="field"><label>Единица</label><select id="eUnit"><option>ходов</option><option>минут</option><option>часов</option><option>дней</option><option>условий</option></select></div></div><div class="actions"><button class="primary" id="saveEffect">Добавить эффект</button></div>`);document.getElementById("saveEffect").onclick=()=>{let name=document.getElementById("eName").value.trim();if(!name)return alert("Введи название.");state.effects.push({id:Date.now(),name,description:document.getElementById("eDesc").value,remaining:Math.max(1,+document.getElementById("eDuration").value||1),unit:document.getElementById("eUnit").value});closeModal();save()}};
-document.getElementById("effectsList").onclick=e=>{let id=+(e.target.dataset.dec||e.target.dataset.inc||e.target.dataset.end);if(!id)return;let ef=state.effects.find(x=>x.id===id);if(e.target.dataset.end){state.effects=state.effects.filter(x=>x.id!==id)}else if(e.target.dataset.dec){ef.remaining--;if(ef.remaining<=0)state.effects=state.effects.filter(x=>x.id!==id)}else ef.remaining++;save()};
+document.getElementById("addItem").onclick=()=>{selectedBagId=null;modal("Новый предмет",`<div class="field"><label>Название</label><input id="iName" placeholder="Например, факел"></div><div class="grid2"><div class="field"><label>Эмодзи</label><input id="iEmoji" value="🎒"></div><div class="field"><label>Количество</label><input id="iQty" type="number" min="1" value="1"></div><div class="field"><label>Вес, кг</label><input id="iWeight" type="number" min="0" step=".1" value="0"></div><div class="field"><label>Бонус к КД</label><input id="iAC" type="number" value="0"></div></div><div class="field"><label>Описание</label><textarea id="iDesc"></textarea></div><div class="field"><label>Ячейка сумки</label><select id="iSlot">${Array.from({length:state.capacity},(_,i)=>{const current=state.items.find(x=>x.slot===i);return `<option value="${i}" ${i===(Number.isInteger(pendingBagSlot)?pendingBagSlot:freeBagSlot())?"selected":""}>${i+1}. ${current?esc(current.name)+" × "+current.qty:"Пустая ячейка"}</option>`}).join("")}</select></div><div class="actions"><button class="primary" id="saveItem">Добавить в сумку</button></div>`);document.getElementById("saveItem").onclick=()=>{let name=document.getElementById("iName").value.trim();if(!name)return alert("Введи название предмета.");const item={id:nextItemId(),name,emoji:document.getElementById("iEmoji").value||"🎒",qty:safeQty(document.getElementById("iQty").value),weight:Math.max(0,safeNumber(document.getElementById("iWeight").value)),ac:safeNumber(document.getElementById("iAC").value),description:document.getElementById("iDesc").value};const slot=Number(document.getElementById("iSlot").value);if(!Number.isInteger(slot)||slot<0||slot>=state.capacity)return alert("Выбери ячейку сумки.");if(!addToBag(item,slot))return alert("Выбранная ячейка занята или свободного места нет.");pendingBagSlot=null;closeModal();save()}};
+const openBagItem=id=>{const it=state.items.find(x=>x.id===id);if(!it)return;modal(esc(it.name),`<div class="row"><span style="font-size:40px">${esc(it.emoji)}</span><div><b>${esc(it.name)}</b><div class="tiny">Количество: ${it.qty} · Вес: ${it.weight} кг</div></div></div><p class="muted">${esc(it.description||"Нет описания.")}</p><div class="actions"><button id="minusQty" ${it.qty<=1?"disabled":""}>− 1</button><button id="plusQty" ${it.qty>=Number.MAX_SAFE_INTEGER?"disabled":""}>＋ 1</button><button id="equipItem" class="primary">Надеть</button><button id="removeItem" class="danger">Удалить</button></div>`);document.getElementById("minusQty").onclick=()=>{if(it.qty<=1)return;it.qty--;closeModal();save()};document.getElementById("plusQty").onclick=()=>{if(it.qty>=Number.MAX_SAFE_INTEGER)return;it.qty++;closeModal();save()};document.getElementById("removeItem").onclick=()=>{state.items=state.items.filter(x=>x.id!==id);selectedBagId=null;closeModal();save()};document.getElementById("equipItem").onclick=()=>{closeModal();modal("Выбрать слот",Object.keys(state.equipment).map(k=>`<button class="slotpick" data-pick="${esc(k)}" style="margin:4px">${esc(k)}</button>`).join(""));document.querySelectorAll("[data-pick]").forEach(btn=>btn.onclick=()=>{const slot=btn.dataset.pick,backup=state.items.map(x=>({...x})),equipped=takeOneFromBag(id);if(!equipped)return;if(state.equipment[slot]&&!addToBag(state.equipment[slot])){state.items=backup;return alert("В сумке нет свободной ячейки.")}state.equipment[slot]=equipped;selectedBagId=null;closeModal();save()})}};
+document.getElementById("inventory").onclick=e=>{const cell=e.target.closest(".slot");if(!cell)return;const slot=Number(cell.dataset.slot),id=Number(cell.dataset.id);if(selectedBagId!==null){if(id===selectedBagId){selectedBagId=null;render();openBagItem(id);return}const source=state.items.find(x=>x.id===selectedBagId),target=state.items.find(x=>x.slot===slot);if(source&&target&&sameStack(source,target)){let amount=source.qty;if(source.qty>1){const entered=prompt("Сколько предметов перенести? (1–"+source.qty+")",String(source.qty));if(entered===null)return;amount=Math.floor(Number(entered));if(!Number.isFinite(amount)||amount<1||amount>source.qty)return alert("Укажи количество от 1 до "+source.qty)}if(!moveBagItem(source.id,slot,amount))return alert("Не удалось объединить стопки.")}else if(!moveBagItem(selectedBagId,slot))return;selectedBagId=null;save();return}if(!id){pendingBagSlot=slot;document.getElementById("addItem").click();return}selectedBagId=id;render()};
+document.getElementById("inventory").ondragstart=e=>{const cell=e.target.closest(".slot.filled");if(!cell)return;e.dataTransfer.setData("text/plain",cell.dataset.id);e.dataTransfer.effectAllowed="move";selectedBagId=Number(cell.dataset.id)};
+document.getElementById("inventory").ondragover=e=>{if(e.target.closest(".slot"))e.preventDefault()};
+document.getElementById("inventory").ondrop=e=>{const cell=e.target.closest(".slot");if(!cell)return;e.preventDefault();const id=Number(e.dataTransfer.getData("text/plain")),slot=Number(cell.dataset.slot),source=state.items.find(x=>x.id===id),target=state.items.find(x=>x.slot===slot);if(!source||source.slot===slot)return;if(target&&sameStack(source,target)){let amount=source.qty;if(source.qty>1){const entered=prompt("Сколько предметов перенести? (1–"+source.qty+")",String(source.qty));if(entered===null)return;amount=Math.floor(Number(entered));if(!Number.isFinite(amount)||amount<1||amount>source.qty)return alert("Некорректное количество.")}if(!moveBagItem(id,slot,amount))return alert("Не удалось объединить стопки.")}else moveBagItem(id,slot);selectedBagId=null;save()};
+document.getElementById("equipment").onclick=e=>{let el=e.target.closest(".equip");if(!el)return;let slot=el.dataset.slot,it=state.equipment[slot];let choices=state.items.map(x=>`<button class="slotpick" data-equip="${x.id}" style="display:block;width:100%;margin:6px 0;text-align:left">${esc(x.emoji+" "+x.name)}</button>`).join("");modal(slot,`<div class="tiny">Слот: ${esc(slot)}</div>${it?`<p>Сейчас надето: <b>${esc(it.name)}</b></p><button class="danger" id="unequip">Снять предмет</button>`:""}<h3 style="margin-top:14px">Надеть из сумки</h3>${choices||'<p class="muted">Сумка пуста.</p>'}`);if(document.getElementById("unequip"))document.getElementById("unequip").onclick=()=>{if(!addToBag(it))return alert("Нет свободной ячейки. Освободи место или сними предмет, который можно объединить с существующей стопкой.");state.equipment[slot]=null;closeModal();save()};document.querySelectorAll("[data-equip]").forEach(b=>b.onclick=()=>{let next=state.items.find(x=>x.id===+b.dataset.equip);if(!next)return;const previousItems=state.items.map(x=>({...x}));const equipped=takeOneFromBag(next.id);if(!equipped)return;if(it&&!addToBag(it)){state.items=previousItems;return alert("Нет свободной ячейки, чтобы вернуть прежний предмет. Освободи место или объедини подходящие стопки.")}state.equipment[slot]=equipped;closeModal();save()})};
+document.getElementById("bagSettings").onclick=()=>{modal("Настройки сумки",`<div class="field"><label>Количество клеток</label><input id="capacity" type="number" min="${state.items.length}" max="100" value="${state.capacity}"></div><div class="tiny">Одинаковые предметы всегда объединяются в стопки.</div><div class="actions"><button class="primary" id="saveBag">Сохранить</button></div>`);document.getElementById("saveBag").onclick=()=>{const requested=Number(document.getElementById("capacity").value);let n=Math.max(state.items.reduce((m,x)=>Math.max(m,x.slot+1),0),Math.min(100,Math.max(1,Math.floor(Number.isFinite(requested)&&document.getElementById("capacity").value!==""?requested:12))));state.capacity=n;state.stacking=true;closeModal();save()}};
+document.getElementById("addEffect").onclick=()=>{
+ let draftModifiers=[{target:"stat:СИЛ",amount:0}];
+ const buildModifierSection=()=>`<div id="modifierSection" class="effect-modifiers"><div class="tiny">Укажи только те числовые изменения, которые эффект действительно даёт персонажу.</div><div id="modifierRows">${modifierRowsHtml(draftModifiers)}</div><button type="button" class="small" id="addModifier">＋ Добавить изменение</button></div>`;
+ modal("Новый эффект",`<div class="field"><label>Название</label><input id="eName" placeholder="Например, Благословение"></div><div class="field"><label>Описание и свойства</label><textarea id="eDesc" placeholder="Что происходит с персонажем?"></textarea></div><div class="field"><label>Тип эффекта</label><select id="eKind"><option value="info">Информационный: только отображается</option><option value="mechanical">Механический: меняет параметры</option><option value="mixed">Смешанный: описание и изменения</option></select></div><div id="modifierWrap" class="hidden"><div class="field"><label>Изменения параметров</label>${buildModifierSection()}</div></div><div class="grid2"><div class="field"><label>Длительность</label><input id="eDuration" type="number" min="1" value="10"></div><div class="field"><label>Единица</label><select id="eUnit"><option>ходов</option><option>минут</option><option>часов</option><option>дней</option><option>условий</option></select></div></div><div class="actions"><button class="primary" id="saveEffect">Добавить эффект</button></div>`);
+ const kind=document.getElementById("eKind"),wrap=document.getElementById("modifierWrap"),rows=document.getElementById("modifierRows");
+ const readModifiers=()=>[...rows.querySelectorAll(".modifier-row")].map((row,i)=>({target:row.querySelector("[data-mod-target]").value,amount:Number(row.querySelector("[data-mod-amount]").value)||0}));
+ const refreshRows=()=>{draftModifiers=readModifiers();rows.innerHTML=modifierRowsHtml(draftModifiers)};
+ const syncKind=()=>wrap.classList.toggle("hidden",kind.value==="info");
+ kind.onchange=syncKind;
+ document.getElementById("addModifier").onclick=()=>{draftModifiers=readModifiers();draftModifiers.push({target:"stat:СИЛ",amount:0});rows.innerHTML=modifierRowsHtml(draftModifiers)};
+ rows.onclick=e=>{const btn=e.target.closest("[data-remove-mod]");if(!btn)return;draftModifiers=readModifiers();draftModifiers.splice(Number(btn.dataset.removeMod),1);if(!draftModifiers.length)draftModifiers.push({target:"stat:СИЛ",amount:0});rows.innerHTML=modifierRowsHtml(draftModifiers)};
+ document.getElementById("saveEffect").onclick=()=>{
+  const name=document.getElementById("eName").value.trim();
+  if(!name)return alert("Введи название.");
+  const effectKind=kind.value,modifiers=effectKind==="info"?[]:readModifiers().filter(m=>m.amount!==0);
+  if(effectKind!=="info"&&!modifiers.length)return alert("Добавь хотя бы одно числовое изменение или выбери информационный эффект.");
+  state.effects.push({id:Date.now(),name,description:document.getElementById("eDesc").value,kind:effectKind,modifiers,remaining:Math.max(1,+document.getElementById("eDuration").value||1),unit:document.getElementById("eUnit").value});
+  closeModal();save();
+ };
+};
+document.getElementById("effectsList").onclick=e=>{let id=+(e.target.dataset.dec||e.target.dataset.inc||e.target.dataset.end);if(!id)return;let ef=state.effects.find(x=>x.id===id);if(!ef)return;if(e.target.dataset.end){state.effects=state.effects.filter(x=>x.id!==id)}else if(e.target.dataset.dec){ef.remaining--;if(ef.remaining<=0)state.effects=state.effects.filter(x=>x.id!==id)}else ef.remaining++;save()};
 render();
+</script>
+<script>
+(() => {
+  const STANDARD_CATEGORIES = [
+    {id:"uncategorized",name:"Без категории"},
+    {id:"weapon",name:"Оружие"},
+    {id:"armor",name:"Броня"},
+    {id:"potion",name:"Зелья"},
+    {id:"gear",name:"Снаряжение"},
+    {id:"consumable",name:"Расходники"},
+    {id:"treasure",name:"Сокровища"}
+  ];
+  const STANDARD_ITEMS = [
+    {id:"short-sword",name:"Короткий меч",emoji:"⚔️",categoryId:"weapon",weight:1,ac:0,description:"Лёгкое клинковое оружие."},
+    {id:"leather-armor",name:"Кожаный доспех",emoji:"🦺",categoryId:"armor",weight:5,ac:1,description:"Лёгкая броня."},
+    {id:"healing-potion",name:"Зелье лечения",emoji:"🧪",categoryId:"potion",weight:.25,ac:0,description:"Алое зелье с целебным эффектом."},
+    {id:"torch",name:"Факел",emoji:"🔥",categoryId:"gear",weight:.5,ac:0,description:"Источник света на ограниченное время."},
+    {id:"hemp-rope",name:"Пеньковая верёвка, 15 м",emoji:"🪢",categoryId:"gear",weight:5,ac:0,description:"Прочная верёвка для походов и лазания."},
+    {id:"rations",name:"Походный паёк",emoji:"🥖",categoryId:"consumable",weight:1,ac:0,description:"Запас еды на один день."}
+  ];
+  let idCounter = 0;
+  const makeId = prefix => prefix + "-" + Date.now().toString(36) + "-" + (++idCounter).toString(36);
+  const byId = id => STANDARD_CATEGORIES.find(x => x.id === id) || state.library.categories.find(x => x.id === id) || STANDARD_CATEGORIES[0];
+  const normalizeLibrary = raw => {
+    const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    const usedCategoryIds = new Set(STANDARD_CATEGORIES.map(x => x.id));
+    const categories = (Array.isArray(source.categories) ? source.categories : [])
+      .filter(x => x && typeof x === "object" && !Array.isArray(x))
+      .map(x => ({id:String(x.id || makeId("cat")),name:String(x.name || "").trim()}))
+      .filter(x => x.name && !usedCategoryIds.has(x.id) && (usedCategoryIds.add(x.id), true));
+    const categoryIds = new Set(STANDARD_CATEGORIES.concat(categories).map(x => x.id));
+    const usedTemplateIds = new Set();
+    const templates = (Array.isArray(source.templates) ? source.templates : [])
+      .filter(x => x && typeof x === "object" && !Array.isArray(x))
+      .map(x => {
+        let id = String(x.id || makeId("item"));
+        if (usedTemplateIds.has(id)) id = makeId("item");
+        usedTemplateIds.add(id);
+        const weight = Number(x.weight), ac = Number(x.ac);
+        return {
+          id,
+          name:String(x.name || "Без названия"),
+          emoji:String(x.emoji || "🎒"),
+          categoryId:categoryIds.has(String(x.categoryId)) ? String(x.categoryId) : "uncategorized",
+          weight:Number.isFinite(weight) ? Math.max(0,weight) : 0,
+          ac:Number.isFinite(ac) ? ac : 0,
+          description:String(x.description || ""),
+          properties:Array.isArray(x.properties) ? x.properties : [],
+          basedOnId:x.basedOnId == null ? null : String(x.basedOnId),
+          createdAt:String(x.createdAt || new Date().toISOString()),
+          updatedAt:String(x.updatedAt || x.createdAt || new Date().toISOString())
+        };
+      });
+    return {categories,templates};
+  };
+  state.library = normalizeLibrary(state.library);
+
+  const el = id => document.getElementById(id);
+  const allCategories = () => STANDARD_CATEGORIES.concat(state.library.categories);
+  const categoryOptions = selected => allCategories().map(c =>
+    '<option value="' + esc(c.id) + '"' + (c.id === selected ? " selected" : "") + '>' + esc(c.name) + '</option>'
+  ).join("");
+  const allEntries = () =>
+    STANDARD_ITEMS.map(x => ({...x,source:"standard"}))
+      .concat(state.library.templates.map(x => ({...x,source:"personal"})));
+  const switchTab = name => {
+    const button = document.querySelector('.tab[data-tab="' + name + '"]');
+    if (button) button.click();
+  };
+  const renderLibrary = () => {
+    const list = el("libraryList");
+    if (!list) return;
+    const search = (el("librarySearch")?.value || "").trim().toLocaleLowerCase("ru");
+    const scope = el("libraryScope")?.value || "all";
+    const categorySelect = el("libraryCategory");
+    const previousCategory = categorySelect.value;
+    categorySelect.innerHTML = '<option value="all">Все категории</option>' + categoryOptions("");
+    if ([...categorySelect.options].some(o => o.value === previousCategory)) categorySelect.value = previousCategory;
+    const category = categorySelect.value || "all";
+    const filtered = allEntries().filter(item => {
+      if (scope !== "all" && item.source !== scope) return false;
+      if (category !== "all" && item.categoryId !== category) return false;
+      const haystack = (item.name + " " + item.description).toLocaleLowerCase("ru");
+      return !search || haystack.includes(search);
+    });
+    if (!filtered.length) {
+      list.innerHTML = '<div class="library-empty">' +
+        (search || category !== "all" || scope !== "all" ? "Ничего не найдено. Измени поиск или создай собственный предмет." : "Пока здесь пусто. Можно выбрать предмет из каталога или создать свой.") +
+        '</div>';
+      return;
+    }
+    list.innerHTML = filtered.map(item => {
+      const cat = byId(item.categoryId);
+      const sourceLabel = item.source === "standard" ? "Каталог Tavern" : "Моя библиотека";
+      const actions = '<button class="primary" data-library-add="' + esc(item.id) + '" data-source="' + item.source + '">В сумку</button>' +
+        (item.source === "personal"
+          ? '<button data-library-edit="' + esc(item.id) + '">Изменить</button><button class="danger" data-library-delete="' + esc(item.id) + '">Удалить</button>'
+          : '');
+      return '<article class="library-item"><div class="library-item-head"><span class="library-item-icon">' + esc(item.emoji) +
+        '</span><div style="min-width:0;flex:1"><b>' + esc(item.name) + '</b><div class="library-item-meta">' +
+        esc(cat.name) + ' · ' + sourceLabel + ' · ' + Number(item.weight || 0) + ' кг' +
+        (Number(item.ac) ? ' · бонус КД ' + (Number(item.ac) > 0 ? "+" : "") + Number(item.ac) : '') +
+        '</div></div></div>' +
+        (item.description ? '<div class="library-item-description">' + esc(item.description) + '</div>' : '') +
+        '<div class="library-item-actions">' + actions + '</div></article>';
+    }).join("");
+  };
+
+  const createTemplate = template => {
+    state.library.templates.push({
+      id:makeId("item"),
+      name:template.name,
+      emoji:template.emoji,
+      categoryId:template.categoryId,
+      weight:template.weight,
+      ac:template.ac,
+      description:template.description,
+      properties:[],
+      basedOnId:template.basedOnId || null,
+      createdAt:new Date().toISOString(),
+      updatedAt:new Date().toISOString()
+    });
+  };
+  const openTemplateForm = existing => {
+    const editing = !!existing;
+    const item = existing || {name:"",emoji:"🎒",categoryId:"uncategorized",weight:0,ac:0,description:""};
+    modal(editing ? "Изменить предмет библиотеки" : "Новый предмет библиотеки",
+      '<div class="field"><label>Название</label><input id="libName" maxlength="100" value="' + esc(item.name) + '" placeholder="Например, амулет защиты"></div>' +
+      '<div class="grid2"><div class="field"><label>Значок</label><input id="libEmoji" maxlength="12" value="' + esc(item.emoji) + '"></div>' +
+      '<div class="field"><label>Категория</label><select id="libCategory">' + categoryOptions(item.categoryId) + '</select></div>' +
+      '<div class="field"><label>Вес, кг</label><input id="libWeight" type="number" min="0" step="0.01" value="' + Number(item.weight || 0) + '"></div>' +
+      '<div class="field"><label>Бонус к КД</label><input id="libAC" type="number" step="any" value="' + Number(item.ac || 0) + '"></div></div>' +
+      '<div class="field"><label>Описание</label><textarea id="libDescription" maxlength="2000">' + esc(item.description) + '</textarea></div>' +
+      '<div class="tiny">Это шаблон библиотеки. Уже добавленные персонажам экземпляры не изменятся.</div>' +
+      '<div class="actions"><button class="primary" id="saveLibraryTemplate">Сохранить</button></div>');
+    el("saveLibraryTemplate").onclick = () => {
+      const name = el("libName").value.trim();
+      const weight = Number(el("libWeight").value);
+      const ac = Number(el("libAC").value);
+      if (!name) return alert("Укажи название предмета.");
+      if (!Number.isFinite(weight) || weight < 0) return alert("Вес должен быть неотрицательным числом.");
+      if (!Number.isFinite(ac)) return alert("Бонус к КД должен быть числом.");
+      const values = {
+        name,
+        emoji:el("libEmoji").value.trim() || "🎒",
+        categoryId:el("libCategory").value,
+        weight,
+        ac,
+        description:el("libDescription").value
+      };
+      if (editing) {
+        Object.assign(existing, values, {updatedAt:new Date().toISOString()});
+      } else {
+        createTemplate(values);
+      }
+      closeModal();
+      save();
+    };
+  };
+
+  const addTemplateToBag = (template, source) => {
+    const quantityText = prompt("Сколько предметов добавить?", "1");
+    if (quantityText === null) return;
+    const quantity = Number(quantityText);
+    if (!Number.isSafeInteger(quantity) || quantity < 1) return alert("Укажи целое количество от 1 и выше.");
+    const instance = {
+      id:nextItemId(),
+      templateId:source + ":" + template.id,
+      name:template.name,
+      emoji:template.emoji || "🎒",
+      qty:quantity,
+      weight:Number(template.weight) || 0,
+      ac:Number(template.ac) || 0,
+      description:template.description || "",
+      properties:Array.isArray(template.properties) ? structuredClone(template.properties) : []
+    };
+    const wasChoosingCell = Number.isInteger(pendingBagSlot);
+    const targetSlot = wasChoosingCell ? pendingBagSlot : freeBagSlot();
+    if (!addToBag(instance, targetSlot)) {
+      if (freeBagSlot() < 0 && !state.items.some(x => x.templateId === instance.templateId)) {
+        return alert("Сумка полна. Освободи ячейку или увеличь вместимость.");
+      }
+      return alert("Не удалось добавить предмет в выбранную ячейку.");
+    }
+    if (wasChoosingCell) {
+      pendingBagSlot = null;
+      switchTab("bag");
+    }
+    save();
+  };
+
+  const openCategoryManager = () => {
+    const rows = state.library.categories.length
+      ? state.library.categories.map(c =>
+        '<div class="row between" style="margin:7px 0"><span>' + esc(c.name) + '</span><div class="row">' +
+        '<button class="small" data-rename-category="' + esc(c.id) + '">Переименовать</button>' +
+        '<button class="small danger" data-delete-category="' + esc(c.id) + '">Удалить</button></div></div>'
+      ).join("")
+      : '<p class="tiny">Пользовательских категорий пока нет.</p>';
+    modal("Категории библиотеки",
+      '<div class="field"><label>Новая категория</label><input id="newLibraryCategory" maxlength="40" placeholder="Например, магические предметы"></div>' +
+      '<button class="primary" id="addLibraryCategory">Добавить категорию</button><div style="margin-top:14px">' + rows + '</div>' +
+      '<div class="tiny" style="margin-top:12px">Стандартные категории нельзя переименовать или удалить. При удалении своей категории её предметы перейдут в «Без категории».</div>');
+    el("addLibraryCategory").onclick = () => {
+      const name = el("newLibraryCategory").value.trim();
+      if (!name) return alert("Введи название категории.");
+      const duplicate = allCategories().some(c => c.name.toLocaleLowerCase("ru") === name.toLocaleLowerCase("ru"));
+      if (duplicate) return alert("Категория с таким названием уже существует.");
+      state.library.categories.push({id:makeId("cat"),name});
+      save();
+      openCategoryManager();
+    };
+    document.querySelectorAll("[data-rename-category]").forEach(button => {
+      button.onclick = () => {
+        const category = state.library.categories.find(c => c.id === button.dataset.renameCategory);
+        if (!category) return;
+        const name = prompt("Новое название категории", category.name);
+        if (name === null) return;
+        const cleaned = name.trim();
+        if (!cleaned) return alert("Название категории не может быть пустым.");
+        if (allCategories().some(c => c.id !== category.id && c.name.toLocaleLowerCase("ru") === cleaned.toLocaleLowerCase("ru"))) return alert("Категория с таким названием уже существует.");
+        category.name = cleaned;
+        save();
+        openCategoryManager();
+      };
+    });
+    document.querySelectorAll("[data-delete-category]").forEach(button => {
+      button.onclick = () => {
+        const id = button.dataset.deleteCategory;
+        const category = state.library.categories.find(c => c.id === id);
+        if (!category || !confirm('Удалить категорию «' + category.name + '»? Её предметы перейдут в «Без категории».')) return;
+        state.library.templates.forEach(item => { if (item.categoryId === id) item.categoryId = "uncategorized"; });
+        state.library.categories = state.library.categories.filter(c => c.id !== id);
+        save();
+        openCategoryManager();
+      };
+    });
+  };
+
+  const originalRender = render;
+  render = function() {
+    originalRender();
+    renderLibrary();
+  };
+
+  el("addItem").onclick = () => {
+    pendingBagSlot = Number.isInteger(pendingBagSlot) ? pendingBagSlot : null;
+    el("libraryScope").value = "all";
+    el("libraryCategory").value = "all";
+    el("librarySearch").value = "";
+    switchTab("library");
+    renderLibrary();
+  };
+  el("createLibraryItem").onclick = () => openTemplateForm(null);
+  el("manageLibraryCategories").onclick = openCategoryManager;
+  el("librarySearch").addEventListener("input", renderLibrary);
+  el("libraryScope").addEventListener("change", renderLibrary);
+  el("libraryCategory").addEventListener("change", renderLibrary);
+  el("libraryList").addEventListener("click", event => {
+    const add = event.target.closest("[data-library-add]");
+    if (add) {
+      const source = add.dataset.source;
+      const template = source === "standard"
+        ? STANDARD_ITEMS.find(x => x.id === add.dataset.libraryAdd)
+        : state.library.templates.find(x => x.id === add.dataset.libraryAdd);
+      if (template) addTemplateToBag(template, source);
+      return;
+    }
+    const edit = event.target.closest("[data-library-edit]");
+    if (edit) {
+      const template = state.library.templates.find(x => x.id === edit.dataset.libraryEdit);
+      if (template) openTemplateForm(template);
+      return;
+    }
+    const remove = event.target.closest("[data-library-delete]");
+    if (remove) {
+      const template = state.library.templates.find(x => x.id === remove.dataset.libraryDelete);
+      if (!template || !confirm('Удалить шаблон «' + template.name + '» из личной библиотеки? Уже добавленные предметы персонажей сохранятся.')) return;
+      state.library.templates = state.library.templates.filter(x => x.id !== template.id);
+      save();
+    }
+  });
+
+  render();
+})();
 </script>
 </body></html>
