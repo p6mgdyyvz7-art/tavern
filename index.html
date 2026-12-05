@@ -813,7 +813,7 @@ render();
   $("knowledgeResults").querySelectorAll("[data-knowledge-open]").forEach(btn=>btn.addEventListener("click",()=>{
    const r=visible[Number(btn.dataset.knowledgeOpen)];if(!r)return;
    const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";
-   const entryBody=r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,body):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>';
+   const entryBody=r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>';
    $("knowledgeResults").innerHTML='<div class="panel"><button class="small" id="knowledgeBack">← К результатам</button><h3 style="margin-top:12px">'+escapeHtml(r.name)+'</h3><div class="tiny">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"D&D 5e 2014":"D&D 5e 2024")+(r.isTyped?' · Структурированная карточка':'')+'</div><p class="muted">'+escapeHtml(r.summary||"")+'</p>'+entryBody+'<div class="tiny">Источник: '+escapeHtml(r.sourceId)+' · '+escapeHtml(r.licenseId)+' · '+escapeHtml(r.content?.sourcePath||"")+'</div></div>';
    $("knowledgeBack").onclick=render;
   }));
