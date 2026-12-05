@@ -272,7 +272,7 @@ function classRuleData(choice){
  const die=Number((row("Кость Хитов").match(/(?:к|d)(6|8|10|12)/i)||[])[1])||0,saves=row("Владение спасбросками").split(/,| и /).map(x=>x.trim()).filter(Boolean),raw=row("Владение навыками"),count=Number((raw.match(/Выберите\s+(\d+)/i)||[])[1])||0;
  return {die,saves,count,skills:raw.replace(/^Выберите\s+\d+\s*:?\s*/i,"").split(/,\s*|\s+или\s+/).map(x=>x.trim()).filter(Boolean)};
 }
-function speciesAbilityBonuses(choice){const out={},re=/(?:значение\s+)?(Силы|Ловкости|Телосложения|Интеллекта|Мудрости|Харизмы)\s+(?:увеличивается|увеличьте)\s+на\s+(\d+)/gi;for(const md of [choiceMarkdown(choice.parentChoice),choiceMarkdown(choice)]){let m;while((m=re.exec(md))){const k=abilityNamesRu[m[1]];out[k]=(out[k]||0)+Number(m[2]);}}return out;}
+function speciesAbilityBonuses(choice){const out={},re=/(?:значение\s+)?(Силы|Ловкости|Телосложения|Интеллекта|Мудрости|Харизмы)\s+(?:увеличивается|увеличьте)\s+на\s+(\d+)/gi;for(const md of [choiceMarkdown(choice?.parentChoice),choiceMarkdown(choice)]){let m;while((m=re.exec(md))){const k=abilityNamesRu[m[1]];out[k]=(out[k]||0)+Number(m[2]);}}return out;}
 function backgroundRuleData(choice){const md=choiceMarkdown(choice),a=(md.match(/\*\*Характеристики:\*\*\s*([^\n]+)/i)||[])[1]||"",s=(md.match(/\*\*Владение навыками:\*\*\s*([^\n]+)/i)||[])[1]||"";return {abilities:a.split(/,|\s+и\s+/).map(x=>x.trim()).filter(x=>abilityNamesRu[x]),skills:s.split(/,|\s+и\s+/).map(x=>x.trim()).filter(Boolean)};}
 
 function classFeaturesAtLevel(choice,level){
@@ -283,7 +283,7 @@ function classFeaturesAtLevel(choice,level){
  return out;
 }
 function speciesHitPointBonus(choice,level){
- const md=choiceMarkdown(choice.parentChoice)+"\n"+choiceMarkdown(choice);
+ const md=choiceMarkdown(choice?.parentChoice)+"\n"+choiceMarkdown(choice);
  return /максимум хитов увеличивается на 1[\s\S]{0,180}(?:каждый раз|каждый уровень|при получении уровня)/i.test(md)?level:0;
 }
 function derivedCharacter(ch){
@@ -989,4 +989,15 @@ render();
   window.tavernKnowledge={load:ensureLoaded,records:()=>state.records||[],categoryOf,categoryLabel,renderRecord:r=>{const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";return r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent,r.content?.markdown||null):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>'}};
  document.querySelector('[data-tab="knowledge"]').addEventListener("click",load);
 })();
-</script></body></html>
+</script>
+<script>
+(() => {
+  if (!("serviceWorker" in navigator)) return;
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" })
+      .then(registration => registration.update())
+      .catch(error => console.warn("Tavern offline cache is unavailable:", error));
+  });
+})();
+</script>
+</body></html>
