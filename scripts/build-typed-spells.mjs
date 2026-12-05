@@ -32,7 +32,7 @@ function parseHeader(markdown) {
   const suffix = text.slice(schoolIndex + school.length);
   const classMatch = /\(([^()]*)\)/.exec(suffix);
   const classes = classMatch
-    ? classMatch[1].split(",").map(value => value.trim().toLowerCase()).filter(value => /^[a-z][a-z -]*$/.test(value))
+    ? classMatch[1].split(",").map(value => value.trim().toLowerCase()).filter(value => /^[a-z][a-z -]*$/.test(value) && value !== "ritual")
     : [];
   return { level, school, classes, ritual: /ritual/i.test(text) };
 }
@@ -60,7 +60,7 @@ function parseRange(value) {
     const result = { type: special[prefix[1].toLowerCase()] };
     const areaText = /\(([^)]+)\)/.exec(text)?.[1];
     if (areaText) {
-      const area = /(\d+(?:,\d{3})?)\s*-?\s*foot\s*(?:-?radius\s*)?(cone|cube|cylinder|line|sphere|radius)/i.exec(areaText) ||
+      const area = /(\d+(?:,\d{3})?)\s*-?\s*foot\s*(?:-?radius\s*)?(cone|cube|cylinder|emanation|line|sphere|radius)/i.exec(areaText) ||
         /(cone|cube|cylinder|line|sphere)\s+(\d+(?:,\d{3})?)\s*feet/i.exec(areaText);
       if (area) {
         const size = Number((area[1].match(/\d/) ? area[1] : area[2]).replace(/,/g, ""));
@@ -123,7 +123,8 @@ function splitDescription(markdown) {
   );
   const start = descriptionStart >= 0 && descriptionStart > metaEnd ? descriptionStart : metaEnd + 1;
   const body = (higherIndex >= 0 ? lines.slice(start, higherIndex) : lines.slice(start)).join("\n").trim();
-  const higher = higherIndex >= 0 ? descriptionLines.join("\n").replace(/^\s+/, "").trim() : "";
+  const higherHeadingRemainder = higherIndex >= 0 ? lines[higherIndex].replace(/^.*?(?:\\*\\*\\*At Higher Levels\\*\\*\\*|_Using a Higher-Level Spell Slot\\.)\\s*/i, "").trim() : "";
+  const higher = higherIndex >= 0 ? [higherHeadingRemainder, ...descriptionLines].filter(Boolean).join("\n").trim() : "";
   return { description: body, higherLevels: higher };
 }
 
