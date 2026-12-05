@@ -350,7 +350,7 @@ render();
           : '');
       return '<article class="library-item"><div class="library-item-head"><span class="library-item-icon">' + esc(item.emoji) +
         '</span><div style="min-width:0;flex:1"><b>' + esc(item.name) + '</b><div class="library-item-meta">' +
-        esc(cat.name) + ' · ' + sourceLabel + ' · ' + (item.rulesetId==="dnd5e-2014"?"D&D 2014":item.rulesetId==="dnd5e-2024"?"D&D 2024":"Редакция не указана") + ' · ' + Number(item.weight || 0) + ' кг' +
+        esc(cat.name) + ' · ' + sourceLabel + (item.rulesetId ? ' · ' + (item.rulesetId==="dnd5e-2014"?"D&D 2014":item.rulesetId==="dnd5e-2024"?"D&D 2024":esc(item.rulesetId)) : "") + ' · ' + Number(item.weight || 0) + ' кг' +
         (Number(item.ac) ? ' · бонус КД ' + (Number(item.ac) > 0 ? "+" : "") + Number(item.ac) : '') +
         '</div></div></div>' +
         (item.kind==="weapon"&&item.weapon?'<div class="library-item-description">Оружие · '+esc(item.weapon.damage?.dice||"Урон не указан")+' '+esc(item.weapon.damage?.type||"")+' · '+esc((item.weapon.properties||[]).map(p=>p.id).join(", ")||"без свойств")+'</div>':item.kind==="armor"&&item.armor?'<div class="library-item-description">Броня · '+esc(item.armor.armorType==="shield"?"Щит":"КД "+(item.armor.baseAC??"не указан"))+' · '+(item.armor.stealthDisadvantage?"помеха на Скрытность":"без помехи на Скрытность")+'</div>':'') +
