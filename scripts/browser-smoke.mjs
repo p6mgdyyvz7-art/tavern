@@ -10,6 +10,15 @@ const server = createServer((request, response) => {
     response.end(html);
     return;
   }
+  if (["/sw.js", "/manifest.webmanifest", "/icon.svg"].includes(request.url)) {
+    const file = new URL("../" + request.url.slice(1), import.meta.url);
+    const contentType = request.url.endsWith(".webmanifest") ? "application/manifest+json" : request.url.endsWith(".svg") ? "image/svg+xml" : "text/javascript; charset=utf-8";
+    readFile(file).then(data => {
+      response.writeHead(200, { "content-type": contentType });
+      response.end(data);
+    }).catch(() => { response.writeHead(404); response.end("Static file not found"); });
+    return;
+  }
   const knowledgeMatch = /^\/data\/knowledge\/(manifest\.json|reference\/(2014|2024)\.json|localized\/(2014|2024)\.json|typed\/(2014|2024)-(monsters|spells|items)\.json)$/.exec(request.url || "");
   if (knowledgeMatch) {
     const file = new URL("../data/knowledge/" + knowledgeMatch[1], import.meta.url);
@@ -38,8 +47,13 @@ try {
   });
 
   await page.goto("http://127.0.0.1:4173");
+  await page.evaluate(async () => {
+    if (!("serviceWorker" in navigator)) throw new Error("Service workers are unavailable in the test browser");
+    await navigator.serviceWorker.ready;
+  });
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+  await page.waitForFunction(() => !!navigator.serviceWorker?.controller);
 
   await page.getByRole("button", { name: "Библиотека" }).click();
 
