@@ -36,14 +36,14 @@ function parseQuantity(value) {
 }
 
 function parseCost(value) {
-  const match = /([\d,]+(?:\/\d+)?|[½¼¾]|1[½¼¾])\s*(gp|sp|cp)\b/i.exec(String(value || ""));
+  const match = /(1[½¼¾]|[\d,]+(?:\/\d+)?|[½¼¾])\s*(gp|sp|cp)\b/i.exec(String(value || ""));
   if (!match) return null;
   const quantity = parseQuantity(match[1]);
   return quantity === null ? null : { quantity, denomination: match[2].toLowerCase() };
 }
 
 function parseWeight(value) {
-  const match = /([\d,]+(?:\/\d+)?|[½¼¾]|1[½¼¾])\s*lb\.?/i.exec(String(value || ""));
+  const match = /(1[½¼¾]|[\d,]+(?:\/\d+)?|[½¼¾])\s*lb\.?/i.exec(String(value || ""));
   if (!match) return null;
   return parseQuantity(match[1]);
 }
@@ -122,7 +122,7 @@ function parseMagicItem(record, year) {
   const category = firstPart.replace(/\s*\([^)]*\)/g, "").trim().toLowerCase();
   if (!category) return null;
   const rarityText = meta.slice(meta.indexOf(",") + 1).trim();
-  const rarityMatches = rarities.filter(rarity => new RegExp("\\b" + rarity + "\\b", "i").test(rarityText));
+  const rarityMatches = [...new Set(rarityText.match(/very rare|uncommon|common|rare|legendary|artifact/gi) || [])].map(value => value.toLowerCase());
   const attunement = /requires attunement/i.exec(meta);
   const requirements = /requires attunement(?:\s+by\s+([^)]*))?/i.exec(meta)?.[1]?.trim() || "";
   const description = lines.slice(metaIndex + 1).join("\n").trim();
@@ -265,7 +265,7 @@ for (const edition of editions) {
     sourceCommit: source.sourceCommit,
     parserVersion: "1.0.0",
     entityType: "item",
-    candidateCount: magicCandidates.length + (gearRecord ? 1 : 0) + (edition.year === "2024" ? 1 : 0),
+    candidateCount: records.length + rejected.length,
     typedCount: records.length,
     rejectedCount: rejected.length,
     records,
