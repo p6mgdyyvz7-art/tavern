@@ -10,6 +10,15 @@ const server = createServer((request, response) => {
     response.end(html);
     return;
   }
+  const knowledgeMatch = /^\/data\/knowledge\/reference\/(2014|2024)\.json$/.exec(request.url || "");
+  if (knowledgeMatch) {
+    const file = new URL("../data/knowledge/reference/" + knowledgeMatch[1] + ".json", import.meta.url);
+    readFile(file).then(data => {
+      response.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+      response.end(data);
+    }).catch(() => { response.writeHead(404); response.end("Catalog not generated"); });
+    return;
+  }
   response.writeHead(404);
   response.end("Not found");
 });
@@ -155,6 +164,28 @@ try {
   await page.locator("#modalRoot .modal h2").waitFor();
   const detailsText = await page.locator("#modalRoot .modal").innerText();
   assert.match(detailsText, /Оружие/, "details modal should show structured weapon information");
+  await page.locator("#closeModal").click();
+
+
+  // The full SRD reference catalog must be served by the application, searchable, and edition-filtered.
+  await page.getByRole("button", { name: "Справочник" }).click();
+  await page.locator("#knowledgeCount").waitFor();
+  await page.waitForFunction(() => document.querySelector("#knowledgeStatus")?.textContent?.includes("Загружено"));
+  const catalogCount = await page.locator("#knowledgeCount").innerText();
+  assert.match(catalogCount, /[0-9]/, "reference catalog should report loaded records");
+  const statusText = await page.locator("#knowledgeStatus").innerText();
+  assert.match(statusText, /Загружено/, "reference catalog should load both editions");
+  await page.locator("#knowledgeEdition").selectOption("2014");
+  await page.locator("#knowledgeSearch").fill("Fireball");
+  await page.locator("#knowledgeResults").getByRole("button", { name: "Открыть запись" }).first().click();
+  assert.match(await page.locator("#knowledgeResults").innerText(), /Fireball/i, "reference entry should open");
+  await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
+  await page.locator("#knowledgeEdition").selectOption("2024");
+  await page.locator("#knowledgeSearch").fill("Fireball");
+  await page.locator("#knowledgeResults").getByRole("button", { name: "Открыть запись" }).first().click();
+  assert.match(await page.locator("#knowledgeResults").innerText(), /Fireball/i, "2024 edition entry should open independently");
+  await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
+  await page.locator("#knowledgeSearch").fill("");
 
   assert.deepEqual(pageErrors, [], "browser should not emit uncaught JavaScript errors");
   console.log("Browser smoke tests passed: weapon and armor creation, versatile damage, structured search, inventory snapshot isolation, medium armor Dexterity cap, equip flow, shield bonus stacking, AC calculation, standard-template copying, details modal, and library persistence.");

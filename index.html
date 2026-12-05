@@ -50,7 +50,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 <button class="tab" data-tab="bag">Инвентарь</button>
 <button class="tab" data-tab="gear">Экипировка</button>
 <button class="tab" data-tab="effects">Эффекты</button>
-<button class="tab" data-tab="library">Библиотека</button>
+<button class="tab" data-tab="library">Библиотека предметов</button><button class="tab" data-tab="knowledge">Справочник</button>
 </nav>
 <section id="character" class="screen">
  <div class="panel">
@@ -96,6 +96,21 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
   <div id="libraryList" style="margin-top:12px"></div>
   <div class="actions"><button id="manageLibraryCategories" class="small">Управление категориями</button></div>
  </div>
+</section>
+<section id="knowledge" class="screen hidden">
+ <div class="panel">
+  <div class="row between wrap"><h2>Справочник D&D</h2><span class="tiny" id="knowledgeCount">Каталог загружается при открытии</span></div>
+  <p class="tiny">Поиск по разрешённым материалам SRD. Редакции 2014 и 2024 годов разделены. Источники и лицензии указаны в атрибуции ниже.</p>
+  <div class="field"><label for="knowledgeSearch">Поиск по всей базе</label><input id="knowledgeSearch" type="search" placeholder="Название, термин или текст правила"></div>
+  <div class="grid2">
+   <div class="field"><label for="knowledgeEdition">Редакция правил</label><select id="knowledgeEdition"><option value="all">Обе редакции</option><option value="2014">D&D 5e · 2014</option><option value="2024">D&D 5e · 2024</option></select></div>
+   <div class="field"><label for="knowledgeCategory">Раздел</label><select id="knowledgeCategory"><option value="all">Все разделы</option></select></div>
+  </div>
+  <div id="knowledgeStatus" class="notice">Каталог будет загружен при первом открытии справочника.</div>
+  <div id="knowledgeResults"></div>
+  <div class="actions"><button id="knowledgeMore" class="small hidden">Показать ещё</button></div>
+ </div>
+ <div class="panel"><h3>Источники и лицензия</h3><p class="tiny">Материалы основаны на System Reference Document 5.1 и 5.2.1 Wizards of the Coast, лицензия Creative Commons Attribution 4.0 International (CC BY 4.0). Tavern не является официальным продуктом Wizards of the Coast. Иллюстрации и материалы dnd.su не используются.</p><div class="tiny"><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Текст лицензии CC BY 4.0</a> · <a href="https://www.dndbeyond.com/srd" target="_blank" rel="noopener">Официальные SRD</a></div></div>
 </section>
 <section id="effects" class="screen hidden">
  <div class="panel">
@@ -600,4 +615,59 @@ render();
   render();
 })();
 </script>
-</body></html>
+
+<script>
+(() => {
+ const root=document.getElementById("knowledge");
+ if(!root)return;
+ const $=id=>document.getElementById(id);
+ const state={loaded:false,loading:false,records:[],visible:40,selected:null};
+ const labels={spells:"Заклинания",bestiary:"Бестиарий",classes:"Классы и особенности",origins:"Происхождения и виды",backgrounds:"Предыстории",feats:"Черты",equipment:"Снаряжение", "magic-items":"Магические предметы",mechanics:"Правила и механики",glossary:"Глоссарий",reference:"Другие материалы"};
+ const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const categoryOf=r=>r.tags?.find(t=>Object.hasOwn(labels,t))||r.content?.documentType||"reference";
+ const categoryLabel=k=>labels[k]||k;
+ async function load(){
+  if(state.loaded||state.loading)return;
+  state.loading=true;$("knowledgeStatus").textContent="Загружаем каталоги двух редакций…";
+  try{
+   const files=await Promise.all(["2014","2024"].map(async year=>{
+    const response=await fetch("./data/knowledge/reference/"+year+".json");
+    if(!response.ok)throw new Error("Не удалось загрузить каталог "+year+" (HTTP "+response.status+")");
+    return response.json();
+   }));
+   state.records=files.flatMap(data=>data.records||[]);
+   state.records.sort((a,b)=>a.name.localeCompare(b.name,"ru"));
+   state.loaded=true;
+   const categories=[...new Set(state.records.map(categoryOf))].sort((a,b)=>categoryLabel(a).localeCompare(categoryLabel(b),"ru"));
+   $("knowledgeCategory").innerHTML='<option value="all">Все разделы</option>'+categories.map(c=>'<option value="'+escapeHtml(c)+'">'+escapeHtml(categoryLabel(c))+'</option>').join("");
+   $("knowledgeCount").textContent=state.records.length.toLocaleString("ru-RU")+" записей";
+   $("knowledgeStatus").textContent="Загружено "+state.records.length.toLocaleString("ru-RU")+" справочных записей из двух редакций. Выбери раздел или ищи по всей базе.";
+   render();
+  }catch(error){$("knowledgeStatus").textContent="Ошибка загрузки каталога: "+error.message+". Обнови страницу после публикации данных."; }
+  finally{state.loading=false;}
+ }
+ function render(){
+  if(!state.loaded)return;
+  const query=$("knowledgeSearch").value.trim().toLocaleLowerCase("ru");
+  const edition=$("knowledgeEdition").value,category=$("knowledgeCategory").value;
+  const filtered=state.records.filter(r=>(edition==="all"||r.rulesetId==="dnd5e-"+edition)&&(category==="all"||categoryOf(r)===category)&&(!query||(r.name+" "+(r.aliases||[]).join(" ")+" "+(r.summary||"")+" "+(r.content?.markdown||"")).toLocaleLowerCase("ru").includes(query)));
+  const visible=filtered.slice(0,state.visible);
+  $("knowledgeResults").innerHTML=visible.length?visible.map((r,i)=>'<article class="library-item"><div class="library-item-head"><div class="library-item-icon">📜</div><div style="min-width:0;flex:1"><b>'+escapeHtml(r.name)+'</b><div class="library-item-meta">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"2014":"2024")+'</div><div class="library-item-description">'+escapeHtml(r.summary||"")+'</div><button class="small" data-knowledge-open="'+i+'">Открыть запись</button></div></div></article>').join(""):'<div class="library-empty">Ничего не найдено. Попробуй изменить запрос или фильтры.</div>';
+  $("knowledgeMore").classList.toggle("hidden",filtered.length<=state.visible);
+  $("knowledgeMore").textContent="Показать ещё ("+(filtered.length-state.visible).toLocaleString("ru-RU")+")";
+  $("knowledgeResults").dataset.filtered=JSON.stringify(filtered.slice(0,state.visible).map(r=>r.id));
+  $("knowledgeCount").textContent=filtered.length.toLocaleString("ru-RU")+" результатов";
+  $("knowledgeResults").querySelectorAll("[data-knowledge-open]").forEach(btn=>btn.addEventListener("click",()=>{
+   const r=visible[Number(btn.dataset.knowledgeOpen)];if(!r)return;
+   const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";
+   $("knowledgeResults").innerHTML='<div class="panel"><button class="small" id="knowledgeBack">← К результатам</button><h3 style="margin-top:12px">'+escapeHtml(r.name)+'</h3><div class="tiny">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"D&D 5e 2014":"D&D 5e 2024")+'</div><p class="muted">'+escapeHtml(r.summary||"")+'</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 inherit;color:var(--text);background:#191c17;border:1px solid var(--line);border-radius:10px;padding:12px">'+escapeHtml(body)+'</pre><div class="tiny">Источник: '+escapeHtml(r.sourceId)+' · '+escapeHtml(r.licenseId)+' · '+escapeHtml(r.content?.sourcePath||"")+'</div></div>';
+   $("knowledgeBack").onclick=render;
+  }));
+ }
+ $("knowledgeSearch").addEventListener("input",()=>{state.visible=40;render()});
+ $("knowledgeEdition").addEventListener("change",()=>{state.visible=40;render()});
+ $("knowledgeCategory").addEventListener("change",()=>{state.visible=40;render()});
+ $("knowledgeMore").addEventListener("click",()=>{state.visible+=40;render()});
+ document.querySelector('[data-tab="knowledge"]').addEventListener("click",load);
+})();
+</script></body></html>
