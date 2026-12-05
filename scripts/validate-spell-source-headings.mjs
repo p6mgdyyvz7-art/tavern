@@ -23,20 +23,22 @@ for (const source of sources) {
   const audit = JSON.parse(fs.readFileSync(path.join(base, `audits/spell-names-${source.year}.json`), "utf8"));
   const raw = fs.readFileSync(source.pdfText, "utf8");
   const normalizedDocument = normalize(raw);
-  const start = normalizedDocument.lastIndexOf("spell descriptions");
-  if (start < 0) {
-    console.error(`SRD ${source.year}: Spell Descriptions section not found in official PDF text.`);
+  let section = "";
+  for (const match of normalizedDocument.matchAll(/spell descriptions/g)) {
+    const start = match.index + "spell descriptions".length;
+    const end = normalizedDocument.indexOf("rules glossary", start);
+    if (end < 0) continue;
+    const candidate = normalizedDocument.slice(start, end);
+    if (candidate.length > 10000) {
+      section = candidate;
+      break;
+    }
+  }
+  if (!section) {
+    console.error(`SRD ${source.year}: could not isolate the complete Spell Descriptions section in official PDF text.`);
     failed = true;
     continue;
   }
-  const end = normalizedDocument.indexOf("rules glossary", start + "spell descriptions".length);
-  if (end < 0) {
-    console.error(`SRD ${source.year}: end of Spell Descriptions section not found.`);
-    failed = true;
-    continue;
-  }
-
-  const section = normalizedDocument.slice(start + "spell descriptions".length, end);
   const missing = [];
   for (const entry of audit.names) {
     const name = escapeRegex(normalize(entry.name));
