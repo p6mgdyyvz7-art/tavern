@@ -10,7 +10,7 @@ const server = createServer((request, response) => {
     response.end(html);
     return;
   }
-  const knowledgeMatch = /^\/data\/knowledge\/(manifest\.json|reference\/(2014|2024)\.json|typed\/(2014|2024)-monsters\.json)$/.exec(request.url || "");
+  const knowledgeMatch = /^\/data\/knowledge\/(manifest\.json|reference\/(2014|2024)\.json|typed\/(2014|2024)-(monsters|spells)\.json)$/.exec(request.url || "");
   if (knowledgeMatch) {
     const file = new URL("../data/knowledge/" + knowledgeMatch[1], import.meta.url);
     readFile(file).then(data => {
@@ -175,8 +175,16 @@ try {
   assert.match(catalogCount, /[0-9]/, "reference catalog should report loaded records");
   const statusText = await page.locator("#knowledgeStatus").innerText();
   assert.match(statusText, /Загружено/, "reference catalog should load both editions");
-  assert.match(statusText, /структурировано 588 карточек существ/, "typed monster catalogs should load alongside reference records");
+    assert.ok(statusText.replace(/\s/g, "").includes("структурировано1246игровыхзаписей"), "typed monster and spell catalogs should load alongside reference records");
   await page.locator("#knowledgeEdition").selectOption("2014");
+  await page.locator("#knowledgeSearch").fill("Acid Arrow");
+  const acidArrow2014 = page.locator("#knowledgeResults .library-item").filter({ hasText: "Acid Arrow" }).filter({ hasText: "Структурированная карточка" }).first();
+  await acidArrow2014.getByRole("button", { name: "Открыть запись" }).click();
+  assert.equal(await page.locator(".spell-card").count(), 1, "2014 spell should render a structured spell card");
+  const acidArrow2014Details = await page.locator("#knowledgeResults").innerText();
+  assert.match(acidArrow2014Details, /90 футов/, "2014 spell card should show parsed range");
+  assert.match(acidArrow2014Details, /4d4/i, "2014 spell card should show its parsed description");
+  await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
   await page.locator("#knowledgeSearch").fill("Aboleth");
   const abolethCard = page.locator("#knowledgeResults .library-item").filter({ hasText: "Aboleth" }).filter({ hasText: "Структурированная карточка" }).first();
   await abolethCard.getByRole("button", { name: "Открыть запись" }).click();
@@ -190,6 +198,12 @@ try {
   assert.match(await page.locator("#knowledgeResults").innerText(), /Fireball/i, "reference entry should open");
   await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
   await page.locator("#knowledgeEdition").selectOption("2024");
+  await page.locator("#knowledgeSearch").fill("Acid Arrow");
+  const acidArrow2024 = page.locator("#knowledgeResults .library-item").filter({ hasText: "Acid Arrow" }).filter({ hasText: "Структурированная карточка" }).first();
+  await acidArrow2024.getByRole("button", { name: "Открыть запись" }).click();
+  assert.equal(await page.locator(".spell-card").count(), 1, "2024 spell should render a structured spell card");
+  assert.match(await page.locator("#knowledgeResults").innerText(), /Компоненты/, "2024 spell card should show its components");
+  await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
   await page.locator("#knowledgeSearch").fill("Allosaurus");
   const allosaurusCard = page.locator("#knowledgeResults .library-item").filter({ hasText: "Allosaurus" }).filter({ hasText: "Структурированная карточка" }).first();
   await allosaurusCard.getByRole("button", { name: "Открыть запись" }).click();
