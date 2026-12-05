@@ -91,6 +91,7 @@ function parseMonster(record, year) {
       ...(cr[2] ? { experiencePoints: Number(cr[2].replace(/,/g, "")) } : {}),
     },
     sourceMarkdown: markdown,
+    parsing: { method: "srd-markdown-parser-v1", confidence: "structured", sourceYear: year },
   };
   const savingThrows = {};
   const saves = /(?:\*\*)?Saving Throws(?:\*\*)?\s+([^<\n]+)/i.exec(markdown);
@@ -123,7 +124,6 @@ function parseMonster(record, year) {
     type: "monster",
     summary: record.summary || firstLine,
     content,
-    classification: { method: "srd-markdown-parser-v1", confidence: "structured", sourceYear: year },
   };
 }
 
