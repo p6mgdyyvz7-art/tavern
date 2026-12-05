@@ -32,9 +32,14 @@ for (const edition of editions) {
         !c.sourceMarkdown?.trim()) {
       throw new Error("Typed spell is missing a required field: " + record.id);
     }
+    const componentLine = /\\*\\*Components?:\\*\\*\\s*([^\\n]+)/i.exec(c.sourceMarkdown)?.[1]?.split("(")[0] || "";
+    for (const [code, key] of [["V", "verbal"], ["S", "somatic"], ["M", "material"]]) {
+      if (new RegExp("(^|,\\\\s*)" + code + "($|,)", "i").test(componentLine) !== c.components[key]) throw new Error("Spell component mismatch for " + code + " in " + record.id);
+    }
     if (c.castingTime.unit === "reaction" && !c.castingTime.trigger) throw new Error("Reaction spell is missing its trigger: " + record.id);
     if (c.range.type === "distance" && (!Number.isFinite(c.range.distance) || !c.range.unit)) throw new Error("Distance spell range is incomplete: " + record.id);
     if (c.duration.type === "timed" && (!Number.isFinite(c.duration.value) || !c.duration.unit)) throw new Error("Timed spell duration is incomplete: " + record.id);
+    if (/(?:at higher levels|using a higher-level spell slot)/i.test(c.sourceMarkdown) && !c.higherLevels?.trim()) throw new Error("Higher-level spell text was not extracted: " + record.id);
   }
   if (!Array.isArray(catalog.rejected)) throw new Error("Rejected spell audit is missing for " + edition.year);
   total += catalog.typedCount;
