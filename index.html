@@ -792,10 +792,11 @@ render();
    }));
    const typedRecords=typedFiles.flatMap(data=>data.records||[]);
    const typedById=new Map(typedRecords.map(record=>[record.id,record]));
+   const typedByName=new Map(typedRecords.map(record=>[record.rulesetId+"|"+String(record.name||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,""),record]));
    const referenceRecords=files.flatMap(data=>data.records||[]);
    const referenceIds=new Set(referenceRecords.map(record=>record.id));
    state.records=referenceRecords.map(record=>{
-    const typed=typedById.get(record.id);
+    const typed=typedById.get(record.id)||(record.aliases||[]).map(alias=>typedByName.get(record.rulesetId+"|"+String(alias).normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,""))).find(Boolean);
     const typedContent=typed?.content||null;
     const searchText=[record.name,(record.aliases||[]).join(" "),record.summary||"",record.content?.markdown||"",typedContent?JSON.stringify(typedContent):""].join(" ");
     return {...record,type:typed?.type||record.type,typedContent,isTyped:!!typed,_searchText:searchText.toLocaleLowerCase("ru")};
@@ -806,7 +807,7 @@ render();
    const categories=[...new Set(state.records.map(categoryOf))].sort((a,b)=>categoryLabel(a).localeCompare(categoryLabel(b),"ru"));
    $("knowledgeCategory").innerHTML='<option value="all">Все разделы</option>'+categories.map(c=>'<option value="'+escapeHtml(c)+'">'+escapeHtml(categoryLabel(c))+'</option>').join("");
    $("knowledgeCount").textContent=state.records.length.toLocaleString("ru-RU")+" записей";
-   $("knowledgeStatus").textContent="Загружено "+state.records.length.toLocaleString("ru-RU")+" русскоязычных справочных записей; структурировано "+typedById.size.toLocaleString("ru-RU")+" игровых записей. Выбери раздел или ищи по всей базе.";
+   $("knowledgeStatus").textContent="Загружено "+state.records.length.toLocaleString("ru-RU")+" русскоязычных справочных записей; структурировано "+state.records.filter(record=>record.isTyped).length.toLocaleString("ru-RU")+" игровых записей. Выбери раздел или ищи по всей базе.";
    render();
   }catch(error){$("knowledgeStatus").textContent="Ошибка загрузки каталога: "+error.message+". Обнови страницу после публикации данных."; }
   finally{state.loading=false;}
