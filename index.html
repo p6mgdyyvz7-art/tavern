@@ -30,6 +30,8 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 .equip{min-height:84px;border:1px solid var(--line);border-radius:11px;background:#191c17;padding:9px;display:flex;flex-direction:column;gap:5px;cursor:pointer}
 .equip .name{font-size:12px;color:var(--muted)}.equip .item{font-size:13px;font-weight:600}
 .effect{border:1px solid var(--line);border-radius:11px;padding:11px;margin:8px 0;background:#191c17}
+.library-item{border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0;background:#191c17}
+.library-item-head{display:flex;align-items:flex-start;gap:10px}.library-item-icon{font-size:27px;line-height:1.2}.library-item-meta{font-size:11px;color:var(--muted);margin-top:3px}.library-item-description{font-size:13px;color:var(--muted);margin:7px 0}.library-item-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.library-item-actions button{padding:7px 9px;font-size:12px}.library-empty{padding:18px 10px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
 .effect p{margin:5px 0;color:var(--muted);font-size:13px}.modifier-row{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:7px;align-items:center;margin:7px 0}.effect-modifiers{padding:9px;border:1px solid var(--line);border-radius:10px;background:#191c17}.effect-kind{font-size:11px;color:var(--gold);text-transform:uppercase;letter-spacing:.5px}
 .hidden{display:none!important}.notice{padding:10px;border-radius:9px;background:#343025;color:#d9c99e;font-size:12px;margin:8px 0}
 .footer{text-align:center;color:#777968;font-size:11px;padding:18px}
@@ -48,6 +50,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 <button class="tab" data-tab="bag">Инвентарь</button>
 <button class="tab" data-tab="gear">Экипировка</button>
 <button class="tab" data-tab="effects">Эффекты</button>
+<button class="tab" data-tab="library">Библиотека</button>
 </nav>
 <section id="character" class="screen">
  <div class="panel">
@@ -65,7 +68,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 </section>
 <section id="bag" class="screen hidden">
  <div class="panel">
-  <div class="row between"><h2>Сумка</h2><button class="primary" id="addItem">＋ Предмет</button></div>
+  <div class="row between"><h2>Сумка</h2><button class="primary" id="addItem">＋ Из библиотеки</button></div>
   <div class="row between tiny"><span>Единая сетка предметов</span><span id="capacityLabel">12 клеток</span></div>
   <div class="inventory" id="inventory" style="margin-top:12px"></div><div class="tiny" style="margin-top:8px">Перетащи предмет на другую ячейку. На телефоне коснись предмета, затем ячейки назначения. Повторное касание выбранного предмета открывает его карточку.</div>
   <div class="row between" style="margin-top:12px"><span class="tiny">Вес сумки</span><b id="weightLabel">0 кг</b></div>
@@ -79,6 +82,19 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
   <div class="equipment" id="equipment"></div>
   <div class="notice">Бонусы экипировки в тестовой версии складываются автоматически. Сейчас поддерживается бонус к КД.</div>
   <div class="row between"><span class="muted">Итоговый класс брони</span><b id="gearAC" style="color:var(--gold);font-size:22px">10</b></div>
+ </div>
+</section>
+<section id="library" class="screen hidden">
+ <div class="panel">
+  <div class="row between wrap"><h2>Библиотека предметов</h2><button class="primary" id="createLibraryItem">＋ Создать предмет</button></div>
+  <p class="tiny">Общая библиотека шаблонов. Добавление предмета создаёт независимый экземпляр в сумке персонажа.</p>
+  <div class="field"><label for="librarySearch">Поиск по названию</label><input id="librarySearch" type="search" placeholder="Например, короткий меч"></div>
+  <div class="grid2">
+   <div class="field"><label for="libraryScope">Источник</label><select id="libraryScope"><option value="all">Все предметы</option><option value="standard">Каталог Tavern</option><option value="personal">Моя библиотека</option></select></div>
+   <div class="field"><label for="libraryCategory">Категория</label><select id="libraryCategory"><option value="all">Все категории</option></select></div>
+  </div>
+  <div id="libraryList" style="margin-top:12px"></div>
+  <div class="actions"><button id="manageLibraryCategories" class="small">Управление категориями</button></div>
  </div>
 </section>
 <section id="effects" class="screen hidden">
@@ -136,7 +152,7 @@ const weight=()=>state.items.reduce((s,i)=>s+(+i.weight||0)*(+i.qty||1),0);
 const nextItemId=()=>{const used=new Set(state.items.concat(Object.values(state.equipment).filter(Boolean)).map(item=>Number(item.id)));let id=1;while(used.has(id)&&id<Number.MAX_SAFE_INTEGER)id++;return id};
 const safeQty=value=>{const n=Number(value);return Number.isFinite(n)?Math.min(Number.MAX_SAFE_INTEGER,Math.max(1,Math.floor(n))):1};
 const safeNumber=(value,fallback=0)=>{const n=Number(value);return Number.isFinite(n)?n:fallback};
-const sameStack=(a,b)=>a.name===b.name&&a.emoji===b.emoji&&Number(a.weight)===Number(b.weight)&&Number(a.ac)===Number(b.ac)&&a.description===b.description;
+const sameStack=(a,b)=>{if(a.templateId||b.templateId)return !!a.templateId&&a.templateId===b.templateId;return a.name===b.name&&a.emoji===b.emoji&&Number(a.weight)===Number(b.weight)&&Number(a.ac)===Number(b.ac)&&a.description===b.description};
 const freeBagSlot=()=>{const used=new Set(state.items.map(x=>x.slot));for(let i=0;i<state.capacity;i++)if(!used.has(i))return i;return -1};
 const addToBag=(item,targetSlot=null)=>{const existing=state.items.find(x=>sameStack(x,item));if(existing){const total=safeQty(existing.qty)+safeQty(item.qty);if(total>Number.MAX_SAFE_INTEGER)return false;existing.qty=total;return true}const slot=Number.isInteger(targetSlot)?targetSlot:freeBagSlot();if(slot<0||slot>=state.capacity||state.items.some(x=>x.slot===slot))return false;state.items.push({...item,slot});return true};
 const moveBagItem=(id,targetSlot,amount=null)=>{const source=state.items.find(x=>x.id===id);if(!source||!Number.isInteger(targetSlot)||targetSlot<0||targetSlot>=state.capacity||source.slot===targetSlot)return false;const target=state.items.find(x=>x.slot===targetSlot);if(!target){source.slot=targetSlot;return true}if(sameStack(source,target)){const moving=amount===null?source.qty:Math.max(1,Math.min(source.qty,Math.floor(Number(amount)||1)));if(target.qty+moving>Number.MAX_SAFE_INTEGER)return false;target.qty+=moving;source.qty-=moving;if(source.qty===0)state.items=state.items.filter(x=>x.id!==source.id);return true}const old=source.slot;source.slot=target.slot;target.slot=old;return true};
