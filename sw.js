@@ -21,6 +21,11 @@ self.addEventListener("fetch",event=>{
   event.respondWith((async()=>{
     const cached=await caches.match(event.request);
     if(cached) return cached;
-    return fetch(event.request);
+    const response=await fetch(event.request);
+    if(response.ok && new URL(event.request.url).pathname.includes("/data/knowledge/")){
+      const cache=await caches.open(CACHE);
+      await cache.put(event.request,response.clone());
+    }
+    return response;
   })());
 });
