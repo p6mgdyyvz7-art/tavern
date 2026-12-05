@@ -200,7 +200,7 @@ function render(){
  const derived=derivedCharacter(c),target=document.getElementById("derivedStats");
  if(target)target.innerHTML='<div class="row between"><b>Расчётные параметры</b><span class="builder-pill">SRD '+(build.rulesetId==="dnd5e-2024"?"2024":"2014")+'</span></div><div class="grid2"><div><span class="tiny">Максимум хитов</span><div><b>'+derived.hp+'</b></div></div><div><span class="tiny">Бонус мастерства</span><div><b>+'+derived.prof+'</b></div></div><div><span class="tiny">Кость хитов</span><div><b>d'+derived.die+'</b></div></div><div><span class="tiny">Пассивная внимательность</span><div><b>'+(10+derived.mod("МДР")+(derived.skills.some(x=>x.name==="Внимательность")?derived.prof:0))+'</b></div></div></div><div class="tiny" style="margin-top:8px"><b>Спасброски:</b> '+(derived.saves.length?derived.saves.map(x=>esc(x.name)+" "+(x.value>=0?"+":"")+x.value).join(" · "):"Выбери класс")+'</div><div class="tiny"><b>Навыки:</b> '+(derived.skills.length?derived.skills.map(x=>esc(x.name)+" "+(x.value>=0?"+":"")+x.value).join(" · "):"Выбери навыки класса и предысторию")+'</div><div class="tiny"><b>Характеристики с бонусами:</b> '+Object.entries(derived.stats).map(([k,v])=>k+" "+v+" ("+(derived.mod(k)>=0?"+":"")+derived.mod(k)+")").join(" · ")+'</div>';
 
- const initiative=(Number(c.initiative)||0)+effectBonus("initiative");
+ const initiative=derivedCharacter(c).mod("ЛОВ")+(Number(c.initiative)||0)+effectBonus("initiative");
  const armorClass=armorClassValue();
  document.getElementById("initiative").textContent=(initiative>=0?"+":"")+initiative;
  document.getElementById("ac").textContent=armorClass;
@@ -272,12 +272,12 @@ function classRuleData(choice){
  const die=Number((row("Кость Хитов").match(/(?:к|d)(6|8|10|12)/i)||[])[1])||8,saves=row("Владение спасбросками").split(/,| и /).map(x=>x.trim()).filter(Boolean),raw=row("Владение навыками"),count=Number((raw.match(/Выберите\s+(\d+)/i)||[])[1])||0;
  return {die,saves,count,skills:raw.replace(/^Выберите\s+\d+\s*:?\s*/i,"").split(/,\s*|\s+или\s+/).map(x=>x.trim()).filter(Boolean)};
 }
-function speciesAbilityBonuses(choice){const md=choiceMarkdown(choice),out={},re=/(?:значение\s+)?(Силы|Ловкости|Телосложения|Интеллекта|Мудрости|Харизмы)\s+(?:увеличивается|увеличьте)\s+на\s+(\d+)/gi;let m;while((m=re.exec(md))){const k=abilityNamesRu[m[1]];out[k]=(out[k]||0)+Number(m[2]);}return out;}
+function speciesAbilityBonuses(choice){const out={},re=/(?:значение\s+)?(Силы|Ловкости|Телосложения|Интеллекта|Мудрости|Харизмы)\s+(?:увеличивается|увеличьте)\s+на\s+(\d+)/gi;for(const md of [choiceMarkdown(choice.parentChoice),choiceMarkdown(choice)]){let m;while((m=re.exec(md))){const k=abilityNamesRu[m[1]];out[k]=(out[k]||0)+Number(m[2]);}}return out;}
 function backgroundRuleData(choice){const md=choiceMarkdown(choice),a=(md.match(/\*\*Характеристики:\*\*\s*([^\n]+)/i)||[])[1]||"",s=(md.match(/\*\*Владение навыками:\*\*\s*([^\n]+)/i)||[])[1]||"";return {abilities:a.split(/,|\s+и\s+/).map(x=>x.trim()).filter(x=>abilityNamesRu[x]),skills:s.split(/,|\s+и\s+/).map(x=>x.trim()).filter(Boolean)};}
 function derivedCharacter(ch){
  const b=ch.build||{},klass=classRuleData(b.classChoice),racial=speciesAbilityBonuses(b.speciesChoice),bg={},p=b.backgroundAbilityPicks||{},allowed=backgroundRuleData(b.backgroundChoice).abilities;
  if(p.two&&allowed.includes(p.two))bg[abilityNamesRu[p.two]]=2;if(p.one&&allowed.includes(p.one)&&p.one!==p.two)bg[abilityNamesRu[p.one]]=1;
- const stats={};Object.values(abilityNamesRu).forEach(k=>stats[k]=(Number(ch.stats?.[k])||10)+(racial[k]||0)+(bg[k]||0));
+ const stats={};Object.values(abilityNamesRu).forEach(k=>stats[k]=(Number(ch.stats?.[k])||10)+(racial[k]||0)+(bg[k]||0)+(typeof effectBonus==="function"?effectBonus("stat:"+k):0));
  const mod=k=>Math.floor((stats[k]-10)/2),level=Math.max(1,Math.min(20,Number(ch.level)||1)),prof=Math.ceil(level/4)+1,die=klass.die||8,con=mod("ТЕЛ"),hp=Math.max(1,die+con+(level-1)*(Math.floor(die/2)+1+con));
  const saveKey={"Сила":"СИЛ","Ловкость":"ЛОВ","Телосложение":"ТЕЛ","Интеллект":"ИНТ","Мудрость":"МДР","Харизма":"ХАР"},saves=klass.saves.map(x=>({name:x,value:mod(saveKey[x]||"СИЛ")+prof}));
  const skillsMap={"Акробатика":"ЛОВ","Ловкость рук":"ЛОВ","Скрытность":"ЛОВ","Атлетика":"СИЛ","Анализ":"ИНТ","История":"ИНТ","Магия":"ИНТ","Медицина":"МДР","Природа":"ИНТ","Религия":"ИНТ","Выживание":"МДР","Внимательность":"МДР","Проницательность":"МДР","Уход за животными":"МДР","Обман":"ХАР","Запугивание":"ХАР","Выступление":"ХАР","Убеждение":"ХАР"},skills=[...new Set([...(b.classSkillChoices||[]),...backgroundRuleData(b.backgroundChoice).skills])].map(name=>({name,value:mod(skillsMap[name]||"СИЛ")+prof}));
@@ -304,7 +304,7 @@ function renderCharacterBuilder(){
  document.getElementById("openReference").onclick=()=>openBuilderReference();
  const bind=(id,target)=>{const button=document.getElementById(id);if(button)button.onclick=()=>openBuilderReference(target)};
  bind("bdBrowseSpecies","species");bind("bdBrowseClass","class");bind("bdBrowseBackground","background");bind("bdBrowseFeat","feat");
- document.querySelectorAll("[data-class-skill]").forEach(box=>box.onchange=()=>{const a=[...document.querySelectorAll("[data-class-skill]:checked")].map(x=>x.dataset.classSkill),max=classRuleData(builderDraft.build.classChoice).count;if(a.length>max){box.checked=false;return alert("Можно выбрать не более "+max+" навыков.")}builderDraft.build.classSkillChoices=a;document.getElementById("classSkillCount").textContent=a.length});
+ document.querySelectorAll("[data-class-skill]").forEach(box=>box.onchange=()=>{const a=[...document.querySelectorAll("[data-class-skill]:checked")].map(x=>x.dataset.classSkill),max=classRuleData(builderDraft.build.classChoice).count;if(a.length>max){box.checked=false;return alert("Можно выбрать не более "+max+" навыков.")}builderDraft.build.classSkillChoices=a;document.getElementById("classSkillCount").textContent=a.length});const bgTwo=document.getElementById("bdBackgroundTwo"),bgOne=document.getElementById("bdBackgroundOne");if(bgTwo&&bgOne){const syncBg=changed=>{if(bgTwo.value===bgOne.value){const next=[...changed.options].find(o=>o.value!==changed.value);if(next)(changed===bgTwo?bgOne:bgTwo).value=next.value}};bgTwo.onchange=()=>syncBg(bgTwo);bgOne.onchange=()=>syncBg(bgOne)}
   document.querySelectorAll("[data-remove-feat]").forEach(btn=>btn.onclick=()=>{builderDraft.build.feats.splice(Number(btn.dataset.removeFeat),1);renderCharacterBuilder()});
 }
 function captureBuilderStep(){
@@ -369,7 +369,7 @@ function showBuilderReferenceRecord(record,target){
    }
   }
   const snapshot={id:record.id,name:record.name,rulesetId:record.rulesetId,type:record.type,summary:record.summary||"",content:builderClone(record.content||{}),typedContent:builderClone(record.typedContent||null),sourceId:record.sourceId||"",licenseId:record.licenseId||""};
-  if(target==="species"){b.speciesChoice=snapshot;builderDraft.species=record.name}
+  if(target==="species"){const parentIds={"3":2,"5":4,"7":6,"11":10},entry=(record.id.match(/04-races-md\.entry\.(\d+)$/)||[])[1],parentId=parentIds[entry];if(parentId){const parent=api.records().find(x=>x.id===record.id.replace(/entry\.\d+$/,"entry."+parentId));if(parent)snapshot.parentChoice={id:parent.id,name:parent.name,content:builderClone(parent.content||{})}}b.speciesChoice=snapshot;builderDraft.species=record.name}
   else if(target==="class"){b.classChoice=snapshot;builderDraft.class=record.name}
   else if(target==="background"){b.backgroundChoice=snapshot;builderDraft.background=record.name}
   else if(target==="feat"){if(!b.feats.some(x=>x.id===record.id&&x.rulesetId===record.rulesetId))b.feats.push(snapshot)}
