@@ -184,7 +184,7 @@ try {
   assert.equal(await page.locator(".spell-card").count(), 1, "2014 spell should render a structured spell card");
   const acidArrow2014Details = await page.locator("#knowledgeResults").innerText();
   assert.match(acidArrow2014Details, /90 футов/, "2014 spell card should show parsed range");
-  assert.match(acidArrow2014Details, /4d4/i, "2014 spell card should show its parsed description");
+  assert.match(acidArrow2014Details, /4(?:d|к)4/i, "2014 spell card should show its Russian translated damage dice");
   await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
   await page.locator("#knowledgeSearch").fill("Adamantine Armor");
   const adamantineCard = page.locator("#knowledgeResults .library-item").filter({ hasText: "Adamantine Armor" }).filter({ hasText: "Структурированная карточка" }).first();
