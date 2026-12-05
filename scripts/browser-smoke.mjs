@@ -117,8 +117,10 @@ try {
   // Dexterity 16 gives +3, capped to +2 by medium armor: AC 14 + 2 = 16.
   await page.getByRole("button", { name: "Персонаж" }).click();
   await page.locator("#editChar").click();
-  await page.locator("#sЛОВ").fill("16");
-  await page.locator("#saveChar").click();
+  for (let step = 0; step < 4; step++) await page.locator("#builderNext").click();
+  await page.locator("#bdStat_ЛОВ").fill("16");
+  await page.locator("#builderNext").click();
+  await page.locator("#builderNext").click();
   assert.equal(await page.locator("#ac").innerText(), "10");
 
   await page.getByRole("button", { name: "Инвентарь" }).click();
