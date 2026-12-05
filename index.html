@@ -63,7 +63,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 <section id="character" class="screen">
  <div class="panel">
   <div class="row between"><h2>Карточка персонажа</h2><button class="small" id="editChar">Создать / изменить</button></div>
-  <h3 id="charName">Безымянный искатель</h3><div class="muted" id="charMeta">Персонаж · Уровень 1</div>
+  <h3 id="charName">Безымянный искатель</h3><div class="muted" id="charMeta">Персонаж · Уровень 1</div><div class="tiny" id="characterBuildMeta" style="margin-top:5px"></div>
   <div class="grid2" style="margin-top:12px">
    <div class="stat"><span>Класс брони</span><b id="ac">10</b></div>
    <div class="stat"><span>Инициатива</span><b id="initiative">+0</b></div>
@@ -194,6 +194,8 @@ function render(){
  let c=state.character;
  document.getElementById("charName").textContent=c.name;
  document.getElementById("charMeta").textContent=`${c.class} · Уровень ${c.level}`;
+  const build=c.build||{},species=build.speciesChoice?.name||c.species||"",background=build.backgroundChoice?.name||c.background||"",feats=Array.isArray(build.feats)?build.feats.map(x=>x.name).filter(Boolean):[];
+  document.getElementById("characterBuildMeta").textContent=[species,background,feats.length?"Черты: "+feats.join(", "):""].filter(Boolean).join(" · ");
  const initiative=(Number(c.initiative)||0)+effectBonus("initiative");
  const armorClass=armorClassValue();
  document.getElementById("initiative").textContent=(initiative>=0?"+":"")+initiative;
@@ -297,7 +299,7 @@ function renderBuilderReference(target,query=""){
  const eligibleForTarget=r=>{
   const id=String(r.id||""),name=String(r.name||"");
   if(target==="browse")return true;
-  if(target==="class")return api.categoryOf(r)==="classes"&&!/^(Классы|Classes)$/i.test(name);
+  if(target==="class")return api.categoryOf(r)==="classes"&&!/^(Классы|Classes|Мультиклассирование)$/i.test(name);
   if(target==="feat")return api.categoryOf(r)==="feats"&&!/^(Черты|Feats)$/i.test(name);
   if(target==="species")return (id.includes("04-races-md.entry.")&&!/^(Расы|Races)$/i.test(name))||(id.includes("04-characterorigins-md.entry.")&&Number((id.match(/entry\\.(\\d+)$/)||[])[1])>=5);
   if(target==="background")return id.includes("03-characterization-backgrounds.")||(id.includes("04-characterorigins-md.entry.")&&[1,2,3,4].includes(Number((id.match(/entry\\.(\\d+)$/)||[])[1])));
@@ -944,7 +946,8 @@ render();
  $("knowledgeEdition").addEventListener("change",()=>{state.visible=40;render()});
  $("knowledgeCategory").addEventListener("change",()=>{state.visible=40;render()});
  $("knowledgeMore").addEventListener("click",()=>{state.visible+=40;render()});
- window.tavernKnowledge={load,records:()=>state.records||[],categoryOf,categoryLabel,renderRecord:r=>{const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";return r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent,r.content?.markdown||null):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>'}};
+ const ensureLoaded=async()=>{if(state.loaded)return state.records;if(state.loading){await new Promise(resolve=>{const check=()=>state.loaded||!state.loading?resolve():setTimeout(check,40);check()});return state.records}await load();return state.records};
+  window.tavernKnowledge={load:ensureLoaded,records:()=>state.records||[],categoryOf,categoryLabel,renderRecord:r=>{const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";return r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent,r.content?.markdown||null):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>'}};
  document.querySelector('[data-tab="knowledge"]').addEventListener("click",load);
 })();
 </script></body></html>
