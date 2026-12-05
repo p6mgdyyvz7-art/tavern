@@ -56,6 +56,58 @@ for (const ruleset of manifest.rulesets ?? []) {
       fail(`record ${record.id} references an unknown license`);
     }
 
+    const content = record.content ?? {};
+    const requireFields = (fields) => {
+      for (const field of fields) {
+        if (content[field] === undefined || content[field] === null) {
+          fail(`record ${record.id} is missing content.${field}`);
+        }
+      }
+    };
+    const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+    if (record.type === "ability" && typeof content.key !== "string") {
+      fail(`ability ${record.id} must define content.key`);
+    }
+    if (record.type === "skill" && typeof content.ability !== "string") {
+      fail(`skill ${record.id} must define content.ability`);
+    }
+    if (record.type === "spell") {
+      requireFields(["level", "school", "castingTime", "range", "components", "duration", "concentration", "ritual"]);
+      if (!Number.isInteger(content.level) || content.level < 0 || content.level > 9) fail(`spell ${record.id} has an invalid level`);
+      if (!isObject(content.castingTime) || !content.castingTime.unit || !(content.castingTime.value > 0)) fail(`spell ${record.id} has an invalid castingTime`);
+      if (!isObject(content.range) || !content.range.type) fail(`spell ${record.id} has an invalid range`);
+      if (!isObject(content.components) || ["verbal", "somatic", "material"].some((key) => typeof content.components[key] !== "boolean")) fail(`spell ${record.id} has invalid components`);
+      if (!isObject(content.duration) || !content.duration.type) fail(`spell ${record.id} has an invalid duration`);
+      if (typeof content.concentration !== "boolean" || typeof content.ritual !== "boolean") fail(`spell ${record.id} must define concentration and ritual flags`);
+    }
+    if (record.type === "item" && typeof content.category !== "string") {
+      fail(`item ${record.id} must define content.category`);
+    }
+    if (record.type === "weapon") {
+      requireFields(["category", "weaponCategory", "damage", "properties"]);
+      if (!["simple", "martial"].includes(content.weaponCategory)) fail(`weapon ${record.id} has an invalid weaponCategory`);
+      if (!isObject(content.damage) || !content.damage.dice || !content.damage.type) fail(`weapon ${record.id} has invalid damage data`);
+      if (!Array.isArray(content.properties)) fail(`weapon ${record.id} properties must be an array`);
+    }
+    if (record.type === "armor") {
+      requireFields(["category", "armorCategory", "baseAC", "dexterityModifier", "stealthDisadvantage"]);
+      if (!["light", "medium", "heavy"].includes(content.armorCategory)) fail(`armor ${record.id} has an invalid armorCategory`);
+      if (!Number.isInteger(content.baseAC) || content.baseAC < 0) fail(`armor ${record.id} has an invalid baseAC`);
+      if (!["full", "capped", "none"].includes(content.dexterityModifier)) fail(`armor ${record.id} has an invalid dexterityModifier rule`);
+      if (typeof content.stealthDisadvantage !== "boolean") fail(`armor ${record.id} must define stealthDisadvantage`);
+      if (content.dexterityModifier === "capped" && !Number.isInteger(content.dexterityCap)) fail(`armor ${record.id} with capped Dexterity must define dexterityCap`);
+    }
+    if (record.type === "monster") {
+      requireFields(["size", "creatureType", "alignment", "armorClass", "hitPoints", "speed", "abilityScores", "challengeRating"]);
+      if (!Array.isArray(content.armorClass) || content.armorClass.length === 0) fail(`monster ${record.id} must define at least one armorClass entry`);
+      if (!isObject(content.hitPoints) || !Number.isInteger(content.hitPoints.average)) fail(`monster ${record.id} has invalid hitPoints`);
+      if (!isObject(content.speed) || Object.keys(content.speed).length === 0) fail(`monster ${record.id} must define speed modes`);
+      const abilities = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"];
+      if (!isObject(content.abilityScores) || abilities.some((key) => !Number.isInteger(content.abilityScores[key]))) fail(`monster ${record.id} has incomplete abilityScores`);
+      if (!isObject(content.challengeRating) || typeof content.challengeRating.rating !== "string") fail(`monster ${record.id} must define structured challengeRating`);
+    }
+
     for (const asset of record.assets ?? []) {
       if (asset.kind === "image" && /dnd\.su/i.test(asset.sourceId ?? "")) {
         fail(`record ${record.id} uses a prohibited dnd.su image`);
