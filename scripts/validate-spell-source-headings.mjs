@@ -24,8 +24,8 @@ for (const source of sources) {
   const raw = fs.readFileSync(source.pdfText, "utf8");
   const normalizedDocument = normalize(raw);
   const firstHeading = source.edition === "legacy"
-    ? /acid arrow\\s+2nd[\\s-]*level\\s+evocation/
-    : /acid arrow\\s+level\\s+2\\s+evocation/;
+    ? /acid arrow\s+2nd[\s-]*level\s+evocation/
+    : /acid arrow\s+level\s+2\s+evocation/;
   const firstMatch = firstHeading.exec(normalizedDocument);
   if (!firstMatch) {
     console.error(`SRD ${source.year}: first spell heading Acid Arrow was not found in official PDF text.`);
