@@ -3,8 +3,8 @@ import path from "node:path";
 
 const root = path.join(process.cwd(), "data/knowledge/typed");
 const editions = [
-  { year: "2014", rulesetId: "dnd5e-2014", minimumTyped: 250 },
-  { year: "2024", rulesetId: "dnd5e-2024", minimumTyped: 300 },
+  { year: "2014", rulesetId: "dnd5e-2014", minimumTyped: 330 },
+  { year: "2024", rulesetId: "dnd5e-2024", minimumTyped: 345 },
 ];
 const manifest = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data/knowledge/manifest.json"), "utf8"));
 if (manifest.schemaVersion !== "1.3.0") throw new Error("Knowledge schema version was not updated for shield armor type.");
