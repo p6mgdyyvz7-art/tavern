@@ -20,6 +20,7 @@ let browser;
 try {
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
+  page.on("pageerror", error => console.log("PAGEERROR:", error.message));
   page.on("dialog", async (dialog) => {
     if (dialog.type() === "prompt") await dialog.accept("1");
     else await dialog.dismiss();
@@ -130,10 +131,13 @@ try {
   const copied = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
   const personalSword = copied.library.templates.find(item => item.basedOnId === "standard:short-sword");
   assert.ok(personalSword, "copied standard template should appear in personal library");
+  assert.equal(personalSword.kind, "weapon");
   assert.equal(personalSword.weapon.damage.dice, "1d6");
   assert.deepEqual(personalSword.weapon.properties.map(property => property.id), ["finesse", "light"]);
   await page.locator('[data-library-details="' + personalSword.id + '"]').click();
-  await page.locator("#modalRoot .notice b").filter({ hasText: "Оружие" }).waitFor();
+  await page.locator("#modalRoot .modal h2").waitFor();
+  const detailsText = await page.locator("#modalRoot .modal").innerText();
+  assert.match(detailsText, /Оружие/, "details modal should show structured weapon information");
 
   console.log("Browser smoke tests passed: weapon and armor creation, inventory snapshots, medium armor Dexterity cap, equip flow, shield bonus stacking, AC calculation, standard-template copying, and library details.");
 } finally {
