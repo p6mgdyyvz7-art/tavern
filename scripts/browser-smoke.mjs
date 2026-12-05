@@ -215,7 +215,7 @@ try {
   const backpackCard = page.locator("#knowledgeResults .library-item").filter({ hasText: "Backpack" }).filter({ hasText: "Структурированная карточка" }).first();
   await backpackCard.getByRole("button", { name: "Открыть запись" }).click();
   assert.equal(await page.locator(".item-card").count(), 1, "2024 adventuring gear should render a structured item card");
-  assert.match(await page.locator("#knowledgeResults").innerText(), /5 lb\./, "2024 gear card should show its weight");
+  assert.match(await page.locator("#knowledgeResults").innerText(), /5 фунтов/, "2024 gear card should show its localized weight");
   await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
   await page.locator("#knowledgeSearch").fill("Padded Armor");
   const paddedArmorCard = page.locator("#knowledgeResults .library-item").filter({ hasText: "Padded Armor" }).filter({ hasText: "Структурированная карточка" }).first();
