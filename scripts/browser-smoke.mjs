@@ -133,7 +133,7 @@ try {
   assert.equal(personalSword.weapon.damage.dice, "1d6");
   assert.deepEqual(personalSword.weapon.properties.map(property => property.id), ["finesse", "light"]);
   await page.locator('[data-library-details="' + personalSword.id + '"]').click();
-  await page.getByText("Оружие", { exact: true }).last().waitFor();
+  await page.locator("#modalRoot .notice b").filter({ hasText: "Оружие" }).waitFor();
 
   console.log("Browser smoke tests passed: weapon and armor creation, inventory snapshots, medium armor Dexterity cap, equip flow, shield bonus stacking, AC calculation, standard-template copying, and library details.");
 } finally {
