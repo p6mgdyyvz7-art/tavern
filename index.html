@@ -327,12 +327,11 @@ function showBuilderReferenceRecord(record,target){
     const levelMatch=requirement.match(/уров(?:ень|ня)\\s*(\\d+)\\s*\\+/i);
     if(levelMatch)checks.push({label:"Уровень "+levelMatch[1]+"+",ok:level>=Number(levelMatch[1])});
     const abilityNames={"Сила":"СИЛ","Ловкость":"ЛОВ","Телосложение":"ТЕЛ","Интеллект":"ИНТ","Мудрость":"МДР","Харизма":"ХАР"};
-    for(const [ability,short] of Object.entries(abilityNames)){
-     const match=requirement.match(new RegExp(ability+"\\s*(\\d+)\\s*\\+","i"));
-     if(match)checks.push({label:ability+" "+match[1]+"+",ok:Number(stats[short]||10)>=Number(match[1])});
-    }
+    const abilityPattern=/((?:Сила|Ловкость|Телосложение|Интеллект|Мудрость|Харизма)(?:\\s+или\\s+(?:Сила|Ловкость|Телосложение|Интеллект|Мудрость|Харизма))*)\\s*(\\d+)\\s*\\+/ig;
+    let abilityMatch;
+    while((abilityMatch=abilityPattern.exec(requirement))){const choices=abilityMatch[1].split(/\\s+или\\s+/i).map(x=>x.trim()),threshold=Number(abilityMatch[2]),shorts=choices.map(x=>abilityNames[x]).filter(Boolean);checks.push({label:choices.join(" или ")+" "+threshold+"+",ok:shorts.some(short=>Number(stats[short]||10)>=threshold)});}
     const failed=checks.filter(x=>!x.ok),known=checks.length;
-    const unknown=requirement.replace(/уров(?:ень|ня)\\s*\\d+\\s*\\+/ig,"").replace(/(?:Сила|Ловкость|Телосложение|Интеллект|Мудрость|Харизма)\\s*\\d+\\s*\\+/ig,"").replace(/[,+()]/g,"").trim();
+    const unknown=requirement.replace(/уров(?:ень|ня)\\s*\\d+\\s*\\+/ig,"").replace(/(?:(?:Сила|Ловкость|Телосложение|Интеллект|Мудрость|Харизма)(?:\\s+или\\s+(?:Сила|Ловкость|Телосложение|Интеллект|Мудрость|Харизма))*)\\s*\\d+\\s*\\+/ig,"").replace(/[,+()]/g,"").trim();
     if(failed.length||unknown||!known){
      const details=checks.map(x=>(x.ok?"✓ ":"✕ ")+x.label).join("\\n");
      const warning="Требование черты: "+requirement+"\\n"+(details||"Не удалось автоматически проверить требование.")+(failed.length?"\\nПерсонаж пока не соответствует проверенным условиям.":"")+(unknown?"\\nОстальные условия требуют ручной проверки.":"") +"\\n\\nДобавить черту в обход проверки?";
