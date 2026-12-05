@@ -145,6 +145,59 @@ function parseMagicItem(record, year) {
   };
 }
 
+
+function parseMarkdownArmorRows(record, base) {
+  const markdown = record.content?.markdown || "";
+  const lines = markdown.split(/\r?\n/);
+  const result = [];
+  let armorCategory = "light";
+  for (const line of lines) {
+    if (!/^\s*\|/.test(line)) continue;
+    const cells = line.split("|").slice(1, -1).map(value => clean(value.replace(/\*\*/g, "")));
+    if (cells.length < 6) continue;
+    const first = cells[0].toLowerCase();
+    if (first === "light armor") { armorCategory = "light"; continue; }
+    if (first === "medium armor") { armorCategory = "medium"; continue; }
+    if (first === "heavy armor") { armorCategory = "heavy"; continue; }
+    if (first === "armor" || first === "name") continue;
+    const [name, costText, acText, strengthText, stealthText, weightText] = cells;
+    if (!name) continue;
+    const baseAc = /(\d+)/.exec(acText);
+    if (!baseAc) continue;
+    const isShield = /shield/i.test(name);
+    const dexCap = /max\s*(\d+)/i.exec(acText);
+    const usesDex = /dex modifier/i.test(acText);
+    const content = {
+      category: isShield ? "shield" : "armor",
+      armorCategory: isShield ? "shield" : armorCategory,
+      baseAC: Number(baseAc[1]),
+      dexterityModifier: usesDex ? (dexCap ? "capped" : "full") : "none",
+      stealthDisadvantage: /disadvantage/i.test(stealthText),
+      isShield,
+      ...(dexCap ? { dexterityCap: Number(dexCap[1]) } : {}),
+      ...(Number(/str\s*(\d+)/i.exec(strengthText)?.[1]) ? { strengthRequirement: Number(/str\s*(\d+)/i.exec(strengthText)[1]) } : {}),
+      ...(parseWeight(weightText) !== null ? { weight: parseWeight(weightText) } : {}),
+      ...(parseCost(costText) ? { cost: parseCost(costText) } : {}),
+      sourceRow: cells,
+      parsing: { method: "srd-armor-markdown-parser-v1", sourceYear: base.year },
+    };
+    result.push({
+      id: base.rulesetId + ".armor." + slug(name),
+      type: "armor",
+      rulesetId: base.rulesetId,
+      name,
+      aliases: [],
+      summary: name + " · AC " + content.baseAC,
+      tags: ["equipment", "armor", base.year],
+      relations: [],
+      sourceId: base.sourceId,
+      licenseId: base.licenseId,
+      content,
+    });
+  }
+  return result;
+}
+
 function parseArmorRows(record, base) {
   const markdown = record.content?.markdown || "";
   const table = /<table[\s\S]*?<\/table>/i.exec(markdown)?.[0];
@@ -251,6 +304,11 @@ for (const edition of editions) {
   if (edition.year === "2024") {
     const armorRecord = source.records.find(record => record.name === "Armor" && record.content?.sourcePath === "equipment.md");
     if (armorRecord) typed.push(...parseArmorRows(armorRecord, base));
+  } else {
+    const armorRecord = source.records.find(record => record.content?.sourcePath === "04_Equipment/Armor.md" && (record.content?.markdown || "").includes("| Armor"));
+    const parsedArmor = armorRecord ? parseMarkdownArmorRows(armorRecord, base) : [];
+    console.log("Typed 2014 armor source:", armorRecord?.name || "not found", "parsed rows:", parsedArmor.length);
+    typed.push(...parsedArmor);
   }
 
   const unique = new Map();

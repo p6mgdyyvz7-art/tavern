@@ -192,6 +192,11 @@ try {
   await adamantineCard.getByRole("button", { name: "Открыть запись" }).click();
   assert.equal(await page.locator(".item-card").count(), 1, "2014 magic item should render a structured item card");
   await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
+  await page.locator("#knowledgeSearch").fill("Стёганый");
+  const paddedArmor2014 = page.locator("#knowledgeResults .library-item").filter({ hasText: "Стёганый" }).filter({ hasText: "Структурированная карточка" }).first();
+  await paddedArmor2014.getByRole("button", { name: "Открыть запись" }).click();
+  assert.equal(await page.locator(".armor-card").count(), 1, "2014 armor should render a structured armor card");
+  await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
   await page.locator("#knowledgeSearch").fill("Aboleth");
   const abolethCard = page.locator("#knowledgeResults .library-item").filter({ hasText: "Aboleth" }).filter({ hasText: "Структурированная карточка" }).first();
   await abolethCard.getByRole("button", { name: "Открыть запись" }).click();

@@ -20,6 +20,10 @@ const armorEnglishNames = new Map([
   ["Кираса", "Breastplate"], ["Полулаты", "Half Plate"],
   ["Колечный доспех", "Ring Mail"], ["Кольчуга", "Chain Mail"],
   ["Наборный доспех", "Splint Armor"], ["Латы", "Plate Armor"], ["Щит", "Shield"],
+  ["Стёганый", "Padded"], ["Кожаный", "Leather"],
+  ["Проклёпанный кожаный", "Studded Leather"], ["Шкурный", "Hide"],
+  ["Чешуйчатый", "Scale Mail"], ["Колечный", "Ring Mail"],
+  ["Наборный", "Splint Armor"],
 ]);
 const categoryFor = (file, year) => {
   const p = file.toLowerCase();
