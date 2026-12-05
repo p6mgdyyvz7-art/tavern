@@ -664,18 +664,26 @@ render();
   if(state.loaded||state.loading)return;
   state.loading=true;$("knowledgeStatus").textContent="Загружаем каталоги двух редакций…";
   try{
-   const files=await Promise.all(["2014","2024"].map(async year=>{
-    const response=await fetch("./data/knowledge/reference/"+year+".json");
-    if(!response.ok)throw new Error("Не удалось загрузить каталог "+year+" (HTTP "+response.status+")");
-    return response.json();
+   const manifestResponse=await fetch("./data/knowledge/manifest.json");
+   if(!manifestResponse.ok)throw new Error("Не удалось загрузить манифест базы знаний (HTTP "+manifestResponse.status+")");
+   const manifest=await manifestResponse.json();
+   const sources=(manifest.rulesets||[]).filter(r=>r.referenceFile);
+   if(!sources.length)throw new Error("В манифесте не зарегистрированы справочные каталоги");
+   const files=await Promise.all(sources.map(async ruleset=>{
+    const response=await fetch("./data/knowledge/"+ruleset.referenceFile);
+    if(!response.ok)throw new Error("Не удалось загрузить каталог "+ruleset.id+" (HTTP "+response.status+")");
+    const data=await response.json();
+    if(data.rulesetId!==ruleset.id)throw new Error("Редакция каталога не совпадает с манифестом: "+ruleset.id);
+    if(Number.isInteger(ruleset.referenceRecordCount)&&data.records?.length!==ruleset.referenceRecordCount)throw new Error("Количество записей не совпадает с манифестом: "+ruleset.id);
+    return data;
    }));
-   state.records=files.flatMap(data=>data.records||[]);
+   state.records=files.flatMap(data=>data.records||[]).map(record=>({...record,_searchText:(record.name+" "+(record.aliases||[]).join(" ")+" "+(record.summary||"")+" "+(record.content?.markdown||"")).toLocaleLowerCase("ru")}));
    state.records.sort((a,b)=>a.name.localeCompare(b.name,"ru"));
    state.loaded=true;
    const categories=[...new Set(state.records.map(categoryOf))].sort((a,b)=>categoryLabel(a).localeCompare(categoryLabel(b),"ru"));
    $("knowledgeCategory").innerHTML='<option value="all">Все разделы</option>'+categories.map(c=>'<option value="'+escapeHtml(c)+'">'+escapeHtml(categoryLabel(c))+'</option>').join("");
    $("knowledgeCount").textContent=state.records.length.toLocaleString("ru-RU")+" записей";
-   $("knowledgeStatus").textContent="Загружено "+state.records.length.toLocaleString("ru-RU")+" справочных записей из двух редакций. Выбери раздел или ищи по всей базе.";
+   $("knowledgeStatus").textContent="Загружено "+state.records.length.toLocaleString("ru-RU")+" справочных записей из "+sources.length+" наборов правил. Выбери раздел или ищи по всей базе.";
    render();
   }catch(error){$("knowledgeStatus").textContent="Ошибка загрузки каталога: "+error.message+". Обнови страницу после публикации данных."; }
   finally{state.loading=false;}
@@ -684,7 +692,7 @@ render();
   if(!state.loaded)return;
   const query=$("knowledgeSearch").value.trim().toLocaleLowerCase("ru");
   const edition=$("knowledgeEdition").value,category=$("knowledgeCategory").value;
-  const filtered=state.records.filter(r=>(edition==="all"||r.rulesetId==="dnd5e-"+edition)&&(category==="all"||categoryOf(r)===category)&&(!query||(r.name+" "+(r.aliases||[]).join(" ")+" "+(r.summary||"")+" "+(r.content?.markdown||"")).toLocaleLowerCase("ru").includes(query)));
+  const filtered=state.records.filter(r=>(edition==="all"||r.rulesetId==="dnd5e-"+edition)&&(category==="all"||categoryOf(r)===category)&&(!query||r._searchText.includes(query)));
   const visible=filtered.slice(0,state.visible);
   $("knowledgeResults").innerHTML=visible.length?visible.map((r,i)=>'<article class="library-item"><div class="library-item-head"><div class="library-item-icon">📜</div><div style="min-width:0;flex:1"><b>'+escapeHtml(r.name)+'</b><div class="library-item-meta">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"2014":"2024")+'</div><div class="library-item-description">'+escapeHtml(r.summary||"")+'</div><button class="small" data-knowledge-open="'+i+'">Открыть запись</button></div></div></article>').join(""):'<div class="library-empty">Ничего не найдено. Попробуй изменить запрос или фильтры.</div>';
   $("knowledgeMore").classList.toggle("hidden",filtered.length<=state.visible);
