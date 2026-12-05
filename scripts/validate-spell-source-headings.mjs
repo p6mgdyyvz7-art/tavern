@@ -23,28 +23,29 @@ for (const source of sources) {
   const audit = JSON.parse(fs.readFileSync(path.join(base, `audits/spell-names-${source.year}.json`), "utf8"));
   const raw = fs.readFileSync(source.pdfText, "utf8");
   const normalizedDocument = normalize(raw);
-  const firstHeading = source.edition === "legacy"
-    ? /acid arrow\s+2nd[\s-]*level\s+evocation/
-    : /acid arrow\s+level\s+2\s+evocation/;
-  const firstMatch = firstHeading.exec(normalizedDocument);
-  if (!firstMatch) {
-    const acidIndex = normalizedDocument.indexOf("acid arrow");
-    console.error(`SRD ${source.year}: first spell heading Acid Arrow was not found. Context: ${acidIndex >= 0 ? normalizedDocument.slice(acidIndex, acidIndex + 180) : "no Acid Arrow text in extracted PDF"}`);
+  const findHeading = (documentText, rawName) => {
+    const name = escapeRegex(normalize(rawName));
+    const pattern = new RegExp(`(?:^|\\\\s)${name}(?=\\\\s)`, "g");
+    for (const match of documentText.matchAll(pattern)) {
+      const afterTitle = documentText.slice(match.index + match[0].length, match.index + match[0].length + 220);
+      if (afterTitle.includes("casting time")) return match.index + match[0].length - name.length;
+    }
+    return -1;
+  };
+
+  const firstStart = findHeading(normalizedDocument, "Acid Arrow");
+  if (firstStart < 0) {
+    console.error(`SRD ${source.year}: Acid Arrow heading followed by Casting Time was not found in official PDF text.`);
     failed = true;
     continue;
   }
-  // Start at the first full spell-description heading. Search to the end of the
-  // document: later sections may mention spell names, but do not repeat the
-  // heading + level/school metadata pattern used below.
-  const section = normalizedDocument.slice(firstMatch.index);
+  // Each actual spell entry has a Casting Time field immediately after its
+  // title/level/school metadata. This distinguishes headings from class spell
+  // lists and incidental mentions elsewhere in the SRD.
+  const section = normalizedDocument.slice(firstStart);
   const missing = [];
   for (const entry of audit.names) {
-    const name = escapeRegex(normalize(entry.name));
-    const metadata = source.edition === "legacy"
-      ? String.raw`(?:\d+(?:st|nd|rd|th)[\s-]*level\s+[a-z]+|[a-z]+\s+cantrip)`
-      : String.raw`(?:level\s+\d+\s+[a-z]+|[a-z]+\s+cantrip)`;
-    const pattern = new RegExp(`(?:^|\\s)${name}\\s+${metadata}(?=\\s|$)`, "i");
-    if (!pattern.test(section)) missing.push(entry.name);
+    if (findHeading(section, entry.name) < 0) missing.push(entry.name);
   }
 
   if (audit.names.length !== source.expected) {
