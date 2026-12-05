@@ -212,7 +212,7 @@ for (const edition of editions) {
   };
   const typed = [];
   const rejected = [];
-  const magicCandidates = source.records.filter(record => record.tags?.includes("magic-items") && (record.content?.markdown || "").split(/\\r?\\n/).some(line => /^[_*].*[_*]$/.test(line.trim()) && (rarities.some(rarity => line.toLowerCase().includes(rarity)) || /rarity by figurine/i.test(line))));
+  const magicCandidates = source.records.filter(record => record.tags?.includes("magic-items") && (record.content?.markdown || "").split(/\r?\n/).some(line => /^[_*].*[_*]$/.test(line.trim()) && (rarities.some(rarity => line.toLowerCase().includes(rarity)) || /rarity by figurine/i.test(line))));
   for (const record of magicCandidates) {
     const parsed = parseMagicItem(record, edition.year);
     if (parsed) typed.push(parsed);
