@@ -33,14 +33,16 @@ try {
 
   // Create a weapon through the actual editor.
   await page.locator("#createLibraryItem").click();
-  await page.locator("#libName").fill("Тестовый короткий меч");
+  await page.locator("#libName").fill("Тестовый длинный меч");
   await page.locator("#libKind").selectOption("weapon");
   await page.locator("#libRuleset").selectOption("dnd5e-2014");
-  await page.locator("#libDamageDice").fill("1d6");
-  await page.locator("#libWeaponProperties").fill("finesse, light");
+  await page.locator("#libDamageDice").fill("1d8");
+  await page.locator("#libVersatileDice").fill("1d10");
+  await page.locator("#libDamageType").selectOption("slashing");
+  await page.locator("#libWeaponProperties").fill("versatile");
   await page.locator("#saveLibraryTemplate").click();
 
-  const weaponCard = page.locator(".library-item").filter({ hasText: "Тестовый короткий меч" });
+  const weaponCard = page.locator(".library-item").filter({ hasText: "Тестовый длинный меч" });
   await weaponCard.getByRole("button", { name: "В сумку" }).click();
 
   // Create medium armor and verify the editor's Dexterity cap default.
@@ -58,12 +60,13 @@ try {
 
   // Verify snapshots, not just the visible catalogue cards.
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
-  const weapon = stored.items.find((item) => item.name === "Тестовый короткий меч");
+  const weapon = stored.items.find((item) => item.name === "Тестовый длинный меч");
   const armor = stored.items.find((item) => item.name === "Тестовый кольчужный доспех");
   assert.ok(weapon, "weapon instance should be saved in the inventory");
   assert.equal(weapon.kind, "weapon");
-  assert.equal(weapon.weapon.damage.dice, "1d6");
-  assert.deepEqual(weapon.weapon.properties.map((property) => property.id), ["finesse", "light"]);
+  assert.equal(weapon.weapon.damage.dice, "1d8");
+  assert.equal(weapon.weapon.versatileDamage.dice, "1d10");
+  assert.deepEqual(weapon.weapon.properties.map((property) => property.id), ["versatile"]);
   assert.ok(armor, "armor instance should be saved in the inventory");
   assert.equal(armor.kind, "armor");
   assert.equal(armor.armor.armorType, "medium");
