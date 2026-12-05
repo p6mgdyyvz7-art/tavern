@@ -10,7 +10,7 @@ const server = createServer((request, response) => {
     response.end(html);
     return;
   }
-  const knowledgeMatch = /^\\/data\\/knowledge\\/reference\\/(2014|2024)\\.json$/.exec(request.url || "");
+  const knowledgeMatch = /^\/data\/knowledge\/reference\/(2014|2024)\.json$/.exec(request.url || "");
   if (knowledgeMatch) {
     const file = new URL("../data/knowledge/reference/" + knowledgeMatch[1] + ".json", import.meta.url);
     readFile(file).then(data => {
