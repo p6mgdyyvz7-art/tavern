@@ -44,6 +44,9 @@ try {
   await page.locator("#saveLibraryTemplate").click();
 
   const weaponCard = page.locator(".library-item").filter({ hasText: "Тестовый длинный меч" });
+  await page.locator("#librarySearch").fill("versatile");
+  assert.equal(await weaponCard.count(), 1, "search should find a weapon by structured property ID");
+  await page.locator("#librarySearch").fill("");
   await weaponCard.getByRole("button", { name: "В сумку" }).click();
 
   // Create medium armor and verify the editor's Dexterity cap default.
@@ -73,6 +76,14 @@ try {
   assert.equal(armor.armor.armorType, "medium");
   assert.equal(armor.armor.baseAC, 14);
   assert.equal(armor.armor.dexterity.maxBonus, 2);
+
+  // Editing a library template must not mutate the already-issued inventory snapshot.
+  await weaponCard.getByRole("button", { name: "Изменить" }).click();
+  await page.locator("#libDamageDice").fill("1d12");
+  await page.locator("#saveLibraryTemplate").click();
+  const afterTemplateEdit = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
+  assert.equal(afterTemplateEdit.library.templates.find(item => item.name === "Тестовый длинный меч").weapon.damage.dice, "1d12");
+  assert.equal(afterTemplateEdit.items.find(item => item.name === "Тестовый длинный меч").weapon.damage.dice, "1d8");
 
   // Dexterity 16 gives +3, capped to +2 by medium armor: AC 14 + 2 = 16.
   await page.getByRole("button", { name: "Персонаж" }).click();
@@ -134,7 +145,12 @@ try {
   assert.equal(personalSword.kind, "weapon");
   assert.equal(personalSword.weapon.damage.dice, "1d6");
   assert.deepEqual(personalSword.weapon.properties.map(property => property.id), ["finesse", "light"]);
-  await page.locator('[data-library-details="' + personalSword.id + '"]').click();
+  await page.reload();
+  await page.getByRole("button", { name: "Библиотека" }).click();
+  const persisted = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
+  const persistedSword = persisted.library.templates.find(item => item.basedOnId === "standard:short-sword");
+  assert.ok(persistedSword, "personal library should persist after page reload");
+  await page.locator('[data-library-details="' + persistedSword.id + '"]').click();
   await page.locator("#modalRoot .modal h2").waitFor();
   const detailsText = await page.locator("#modalRoot .modal").innerText();
   assert.match(detailsText, /Оружие/, "details modal should show structured weapon information");
