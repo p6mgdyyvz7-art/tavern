@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tavern.app/schemas/knowledge-entry.schema.json",
+  "title": "Tavern Knowledge Entry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "type",
+    "rulesetId",
+    "name",
+    "summary",
+    "sourceId",
+    "licenseId",
+    "content"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]+$"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "ability",
+        "skill",
+        "spell",
+        "class",
+        "subclass",
+        "species",
+        "background",
+        "feat",
+        "item",
+        "weapon",
+        "armor",
+        "monster",
+        "condition",
+        "rule",
+        "glossary",
+        "tool"
+      ]
+    },
+    "rulesetId": {
+      "type": "string",
+      "enum": [
+        "dnd5e-2014",
+        "dnd5e-2024"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aliases": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "summary": {
+      "type": "string"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "targetId"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "sourceId": {
+      "type": "string"
+    },
+    "licenseId": {
+      "type": "string"
+    },
+    "content": {
+      "type": "object"
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "sourceId",
+          "licenseId"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image",
+              "icon",
+              "audio",
+              "video"
+            ]
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "licenseId": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      }
+    }
+  }
+}
