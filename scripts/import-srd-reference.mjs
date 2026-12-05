@@ -20,14 +20,14 @@ const sources = [
 const slugify = (value) => value.normalize("NFKD").toLowerCase()
   .replace(/[’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const cleanMarkdown = (value) => value
-  .replace(/^\s*!\[[^\]]*\]\([^)]*\)\s*$/gm, "")
+  .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
   .replace(/\r\n/g, "\n").trim();
 
 function categoryFor(file) {
   const p = file.toLowerCase();
   if (p.includes("spell")) return "spells";
   if (p.includes("monster") || p.includes("animal")) return "bestiary";
-  if (p.includes("magic_item")) return "magic-items";
+  if (p.includes("magic_item") || p.includes("magic-item")) return "magic-items";
   if (p.includes("equipment") || p.includes("weapon") || p.includes("armor")) return "equipment";
   if (p.includes("class")) return "classes";
   if (p.includes("race") || p.includes("species") || p.includes("origin")) return "origins";
@@ -96,7 +96,7 @@ for (const source of sources) {
       const id = source.rulesetId + ".reference." +
         slugify(sourcePath.replace(/\.md$/i, "")) + "." + slugify(section.title);
       const firstParagraph = section.markdown.split(/\n\s*\n/).find((part) =>
-        part.trim() && !/^#|\^|\||^[-*]\s|^>/.test(part.trim())
+        part.trim() && !/^(?:#|\||[-*]\s|>)/.test(part.trim())
       ) || section.title;
       const summary = firstParagraph.replace(/[\`*_>#\[\]()]/g, "").replace(/\s+/g, " ").trim().slice(0, 280) || section.title;
       records.push({
