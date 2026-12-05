@@ -123,7 +123,7 @@ function splitDescription(markdown) {
   );
   const start = descriptionStart >= 0 && descriptionStart > metaEnd ? descriptionStart : metaEnd + 1;
   const body = (higherIndex >= 0 ? lines.slice(start, higherIndex) : lines.slice(start)).join("\n").trim();
-  const higherHeadingRemainder = higherIndex >= 0 ? lines[higherIndex].replace(/^.*?(?:\\*\\*\\*At Higher Levels\\*\\*\\*|_Using a Higher-Level Spell Slot\\.)\\s*/i, "").trim() : "";
+  const higherHeadingRemainder = higherIndex >= 0 ? lines[higherIndex].replace(/^.*?(?:\*\*\*At Higher Levels\*\*\*|_Using a Higher-Level Spell Slot\.)\s*/i, "").trim() : "";
   const higher = higherIndex >= 0 ? [higherHeadingRemainder, ...descriptionLines].filter(Boolean).join("\n").trim() : "";
   return { description: body, higherLevels: higher };
 }
