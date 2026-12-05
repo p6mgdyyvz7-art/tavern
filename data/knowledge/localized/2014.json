@@ -6996,10 +6996,10 @@
       }
     },
     {
-      "id": "dnd5e-2014.localized.16-glossary-03-magicitems-md.magic-items.0",
+      "id": "dnd5e-2014.localized.16-glossary-03-magicitems-md.entry.0",
       "type": "rule",
       "rulesetId": "dnd5e-2014",
-      "name": "Magic Items",
+      "name": "Магические предметы",
       "aliases": [],
       "summary": "Всего: 239 предметов.",
       "tags": [
@@ -16301,10 +16301,10 @@
       }
     },
     {
-      "id": "dnd5e-2014.localized.16-glossary-02-spells-md.spells.0",
+      "id": "dnd5e-2014.localized.16-glossary-02-spells-md.entry.0",
       "type": "rule",
       "rulesetId": "dnd5e-2014",
-      "name": "Spells",
+      "name": "Заклинания",
       "aliases": [],
       "summary": "Total: 319 spells.",
       "tags": [
@@ -25817,10 +25817,10 @@
       }
     },
     {
-      "id": "dnd5e-2014.localized.16-glossary-04-monsters-md.monsters.0",
+      "id": "dnd5e-2014.localized.16-glossary-04-monsters-md.entry.0",
       "type": "rule",
       "rulesetId": "dnd5e-2014",
-      "name": "Monsters",
+      "name": "Бестиарий",
       "aliases": [],
       "summary": "Всего: 317 монстров.",
       "tags": [

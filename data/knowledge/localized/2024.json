@@ -7460,10 +7460,10 @@
       }
     },
     {
-      "id": "dnd5e-2024.localized.14-glossary-03-magicitems-md.magic-items.0",
+      "id": "dnd5e-2024.localized.14-glossary-03-magicitems-md.entry.0",
       "type": "rule",
       "rulesetId": "dnd5e-2024",
-      "name": "Magic Items",
+      "name": "Магические предметы",
       "aliases": [],
       "summary": "Всего: 258 предметов.",
       "tags": [
@@ -17345,10 +17345,10 @@
       }
     },
     {
-      "id": "dnd5e-2024.localized.14-glossary-02-spells-md.spells.0",
+      "id": "dnd5e-2024.localized.14-glossary-02-spells-md.entry.0",
       "type": "rule",
       "rulesetId": "dnd5e-2024",
-      "name": "Spells",
+      "name": "Заклинания",
       "aliases": [],
       "summary": "Всего: 338 заклинаний.",
       "tags": [
@@ -26942,10 +26942,10 @@
       }
     },
     {
-      "id": "dnd5e-2024.localized.14-glossary-05-animals-md.animals.0",
+      "id": "dnd5e-2024.localized.14-glossary-05-animals-md.entry.0",
       "type": "rule",
       "rulesetId": "dnd5e-2024",
-      "name": "Animals",
+      "name": "Животные",
       "aliases": [],
       "summary": "Всего: 95 животных.",
       "tags": [
@@ -32580,10 +32580,10 @@
       }
     },
     {
-      "id": "dnd5e-2024.localized.14-glossary-04-monsters-md.monsters.0",
+      "id": "dnd5e-2024.localized.14-glossary-04-monsters-md.entry.0",
       "type": "rule",
       "rulesetId": "dnd5e-2024",
-      "name": "Monsters",
+      "name": "Бестиарий",
       "aliases": [],
       "summary": "Всего: 235 монстров.",
       "tags": [
