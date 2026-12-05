@@ -89,7 +89,37 @@ try {
   await page.getByRole("button", { name: "Экипировка" }).click();
   assert.equal(await page.locator("#gearAC").innerText(), "16");
 
-  console.log("Browser smoke tests passed: create weapon/armor, snapshot fields, medium armor Dexterity cap, equip flow, and AC calculation.");
+  // A shield adds its bonus on top of worn armor without replacing the armor base AC.
+  await page.getByRole("button", { name: "Библиотека" }).click();
+  await page.locator("#createLibraryItem").click();
+  await page.locator("#libName").fill("Тестовый щит");
+  await page.locator("#libKind").selectOption("armor");
+  await page.locator("#libRuleset").selectOption("dnd5e-2014");
+  await page.locator("#libArmorType").selectOption("shield");
+  await page.locator("#libArmorAC").fill("2");
+  await page.locator("#saveLibraryTemplate").click();
+
+  const shieldCard = page.locator(".library-item").filter({ hasText: "Тестовый щит" });
+  await shieldCard.getByRole("button", { name: "В сумку" }).click();
+  const afterShield = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
+  const shield = afterShield.items.find((item) => item.name === "Тестовый щит");
+  assert.ok(shield, "shield instance should be saved in the inventory");
+  assert.equal(shield.armor.armorType, "shield");
+  assert.equal(shield.armor.baseAC, null);
+  assert.equal(shield.armor.shieldBonus, 2);
+  assert.equal(shield.armor.dexterity.applies, false);
+
+  await page.getByRole("button", { name: "Инвентарь" }).click();
+  const shieldSlot = page.locator(".slot.filled").filter({ hasText: "Тестовый щит" });
+  await shieldSlot.click();
+  await shieldSlot.click();
+  await page.locator("#equipItem").click();
+  await page.locator('[data-pick="Левая"]').click();
+
+  await page.getByRole("button", { name: "Персонаж" }).click();
+  assert.equal(await page.locator("#ac").innerText(), "18");
+
+  console.log("Browser smoke tests passed: weapon and armor creation, inventory snapshots, medium armor Dexterity cap, equip flow, shield bonus stacking, and AC calculation.");
 } finally {
   if (browser) await browser.close();
   await new Promise((resolve) => server.close(resolve));
