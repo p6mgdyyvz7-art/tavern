@@ -1,6 +1,6 @@
 {
   "catalogId": "tavern-core-knowledge",
-  "catalogVersion": "0.5.0",
+  "catalogVersion": "0.6.0",
   "schemaVersion": "1.3.0",
   "status": "seed",
   "defaultLocale": "ru",
@@ -28,7 +28,10 @@
           "file": "typed/2014-items.json",
           "recordCount": 339
         }
-      ]
+      ],
+      "localizedReferenceFile": "localized/2014.json",
+      "localizedReferenceRecordCount": 893,
+      "localizedLocale": "ru"
     },
     {
       "id": "dnd5e-2024",
@@ -53,7 +56,10 @@
           "file": "typed/2024-items.json",
           "recordCount": 353
         }
-      ]
+      ],
+      "localizedReferenceFile": "localized/2024.json",
+      "localizedReferenceRecordCount": 1126,
+      "localizedLocale": "ru"
     }
   ],
   "sources": [
