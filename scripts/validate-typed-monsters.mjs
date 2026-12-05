@@ -3,8 +3,8 @@ import path from "node:path";
 
 const root = path.join(process.cwd(), "data/knowledge/typed");
 const editions = [
-  { year: "2014", rulesetId: "dnd5e-2014" },
-  { year: "2024", rulesetId: "dnd5e-2024" },
+  { year: "2014", rulesetId: "dnd5e-2014", minimumTyped: 250 },
+  { year: "2024", rulesetId: "dnd5e-2024", minimumTyped: 250 },
 ];
 let total = 0;
 const manifest = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data/knowledge/manifest.json"), "utf8"));
@@ -18,6 +18,7 @@ for (const edition of editions) {
   if (catalog.rulesetId !== edition.rulesetId || catalog.entityType !== "monster") {
     throw new Error("Incorrect typed catalog identity for " + edition.year);
   }
+  if (catalog.typedCount < edition.minimumTyped) throw new Error("Too few monsters were parsed for " + edition.year + ": " + catalog.typedCount + "/" + catalog.candidateCount);
   if (catalog.candidateCount !== catalog.typedCount + catalog.rejectedCount) {
     throw new Error("Candidate accounting mismatch for " + edition.year);
   }
