@@ -1,5 +1,5 @@
-const CACHE="tavern-v9";
-const FILES=["./","./index.html","./manifest.webmanifest","./icon.svg"];
+const CACHE="tavern-v10";
+const FILES=["./","./index.html","./manifest.webmanifest","./icon.svg","./data/characters/eiren.json"];
 
 self.addEventListener("install",event=>{
   event.waitUntil(
