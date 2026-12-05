@@ -178,7 +178,8 @@ try {
   assert.match(statusText, /структурировано 588 карточек существ/, "typed monster catalogs should load alongside reference records");
   await page.locator("#knowledgeEdition").selectOption("2014");
   await page.locator("#knowledgeSearch").fill("Aboleth");
-  await page.locator("#knowledgeResults").getByRole("button", { name: "Открыть запись" }).first().click();
+  const abolethCard = page.locator("#knowledgeResults .library-item").filter({ hasText: "Aboleth" }).filter({ hasText: "Структурированная карточка" }).first();
+  await abolethCard.getByRole("button", { name: "Открыть запись" }).click();
   assert.equal(await page.locator(".monster-stat-grid").count(), 1, "2014 monster should render a structured ability-score block");
   const abolethDetails = await page.locator("#knowledgeResults").innerText();
   assert.match(abolethDetails, /135/, "2014 monster card should show parsed hit points");
@@ -190,7 +191,8 @@ try {
   await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
   await page.locator("#knowledgeEdition").selectOption("2024");
   await page.locator("#knowledgeSearch").fill("Allosaurus");
-  await page.locator("#knowledgeResults").getByRole("button", { name: "Открыть запись" }).first().click();
+  const allosaurusCard = page.locator("#knowledgeResults .library-item").filter({ hasText: "Allosaurus" }).filter({ hasText: "Структурированная карточка" }).first();
+  await allosaurusCard.getByRole("button", { name: "Открыть запись" }).click();
   assert.equal(await page.locator(".monster-stat-grid").count(), 1, "2024 monster should render a structured ability-score block");
   assert.match(await page.locator("#knowledgeResults").innerText(), /Скорость/, "2024 monster card should show parsed movement speeds");
   await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
