@@ -1,6 +1,6 @@
 {
   "rulesetId": "dnd5e-2014",
-  "catalogVersion": "0.2.0",
+  "catalogVersion": "0.3.0",
   "records": [
     {
       "id": "dnd5e-2014.ability.strength",
@@ -752,6 +752,239 @@
           "wizard"
         ],
         "description": "Выберите водную адаптацию, изменение внешности или природное оружие. Пока действует заклинание, можно действием заменить выбранный вариант другим."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.animal-friendship",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Дружба с животными",
+      "aliases": [],
+      "summary": "Очаровывает зверя, позволяя временно расположить его к заклинателю.",
+      "tags": [
+        "заклинания",
+        "уровень-1",
+        "enchantment"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 1,
+        "school": "enchantment",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "distance",
+          "distance": 30,
+          "unit": "feet"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": true,
+          "materialDescription": "Кусочек еды"
+        },
+        "duration": {
+          "type": "timed",
+          "value": 24,
+          "unit": "hours"
+        },
+        "concentration": false,
+        "ritual": false,
+        "classes": [
+          "bard",
+          "druid",
+          "ranger"
+        ],
+        "description": "Выберите видимого зверя в пределах дистанции. Если его Интеллект ниже 4, он совершает спасбросок Мудрости; при провале становится очарованным вами на 24 часа. Если вы или ваши спутники причините ему вред, эффект прекращается.",
+        "higherLevels": "За каждый уровень ячейки выше 1-го можно выбрать ещё одного зверя."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.animal-messenger",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Посыльный-животное",
+      "aliases": [],
+      "summary": "Поручает крошечному зверю доставить короткое сообщение указанному существу.",
+      "tags": [
+        "заклинания",
+        "уровень-2",
+        "enchantment"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 2,
+        "school": "enchantment",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "distance",
+          "distance": 30,
+          "unit": "feet"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": true,
+          "materialDescription": "Кусочек еды"
+        },
+        "duration": {
+          "type": "timed",
+          "value": 24,
+          "unit": "hours"
+        },
+        "concentration": false,
+        "ritual": true,
+        "classes": [
+          "bard",
+          "druid",
+          "ranger"
+        ],
+        "description": "Выберите видимого крошечного зверя и назовите место, которое посещали, получателя по общему описанию и сообщение длиной до 25 слов. Зверь должен быть способен слышать вас. Он отправляется к месту назначения, преодолевая примерно 50 миль за сутки при полёте или 25 миль для остальных животных, а по прибытии передаёт сообщение вашим голосом. Если срок истекает раньше, сообщение теряется, а зверь возвращается.",
+        "higherLevels": "За каждый уровень ячейки выше 2-го длительность увеличивается на 48 часов."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.animal-shapes",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Звериные формы",
+      "aliases": [],
+      "summary": "Превращает выбранных союзников в зверей с показателем опасности не выше 4.",
+      "tags": [
+        "заклинания",
+        "уровень-8",
+        "transmutation"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 8,
+        "school": "transmutation",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "distance",
+          "distance": 30,
+          "unit": "feet"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": false
+        },
+        "duration": {
+          "type": "timed",
+          "value": 24,
+          "unit": "hours"
+        },
+        "concentration": true,
+        "ritual": false,
+        "classes": [
+          "druid"
+        ],
+        "description": "Выберите любое количество согласных существ в пределах дистанции. Каждое превращается в выбранного вами зверя размера Большой или меньше с показателем опасности 4 или ниже. Можно выбрать разные формы для разных целей и менять их последующими действиями. Цель использует игровые характеристики зверя, сохраняя мировоззрение и значения Интеллекта, Мудрости и Харизмы; она не может говорить или накладывать заклинания. Снаряжение сливается с новой формой."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.animate-dead",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Оживление мёртвых",
+      "aliases": [],
+      "summary": "Поднимает скелет или зомби из костей либо тела гуманоида.",
+      "tags": [
+        "заклинания",
+        "уровень-3",
+        "necromancy"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 3,
+        "school": "necromancy",
+        "castingTime": {
+          "unit": "minute",
+          "value": 1
+        },
+        "range": {
+          "type": "distance",
+          "distance": 10,
+          "unit": "feet"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": true,
+          "materialDescription": "Капля крови, кусочек плоти и щепотка костной пыли"
+        },
+        "duration": {
+          "type": "instantaneous"
+        },
+        "concentration": false,
+        "ritual": false,
+        "classes": [
+          "cleric",
+          "wizard"
+        ],
+        "description": "Выберите кости или труп гуманоида Маленького или Среднего размера. Из костей поднимается скелет, из тела — зомби. Бонусным действием можно отдавать приказ созданным этим заклинанием нежитью в пределах 60 футов. Без приказа она защищается от враждебных существ. Контроль длится 24 часа; повторное накладывание до его окончания продлевает контроль над существом и позволяет восстановить власть над четырьмя такими созданиями.",
+        "higherLevels": "При использовании ячейки 4-го уровня или выше можно поднять или повторно подчинить ещё двух нежить за каждый уровень ячейки выше 3-го. Для каждого создания нужны отдельные кости или труп."
+      }
+    },
+    {
+      "id": "dnd5e-2014.spell.animate-objects",
+      "type": "spell",
+      "rulesetId": "dnd5e-2014",
+      "name": "Оживление предметов",
+      "aliases": [],
+      "summary": "Оживляет несколько немагических предметов и подчиняет их воле заклинателя.",
+      "tags": [
+        "заклинания",
+        "уровень-5",
+        "transmutation"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "level": 5,
+        "school": "transmutation",
+        "castingTime": {
+          "unit": "action"
+        },
+        "range": {
+          "type": "distance",
+          "distance": 120,
+          "unit": "feet"
+        },
+        "components": {
+          "verbal": true,
+          "somatic": true,
+          "material": false
+        },
+        "duration": {
+          "type": "timed",
+          "value": 1,
+          "unit": "minute"
+        },
+        "concentration": true,
+        "ritual": false,
+        "classes": [
+          "bard",
+          "sorcerer",
+          "wizard"
+        ],
+        "description": "Выберите до десяти немагических предметов в пределах дистанции, которые никто не носит и не несёт. Средний предмет считается за два, Большой за четыре, Огромный за восемь; предмет не может быть больше Огромного. Каждый становится существом под вашим контролем. Бонусным действием можно мысленно отдавать приказы оживлённым предметам в пределах 500 футов. Без приказов они защищаются от враждебных существ.",
+        "higherLevels": "При использовании ячейки 6-го уровня или выше можно оживить ещё два предмета за каждый уровень ячейки выше 5-го."
       }
     }
   ]
