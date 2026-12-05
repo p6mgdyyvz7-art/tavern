@@ -218,10 +218,10 @@ function itemRulesDetails(item){
  if(["gear","consumable","treasure"].includes(item.kind))return "<div class=\"notice\"><b>"+itemKindLabel(item.kind)+"</b></div>";
  return "";
 }
-const openLibraryDetails=item=>{
+const openLibraryDetails=(item,categoryName)=>{
  const rules=itemRulesDetails(item);
  const source=item.source?.attribution?'<div class="tiny">Источник: '+esc(item.source.attribution)+'</div>':"";
- modal(esc(item.name),'<div class="row"><span style="font-size:40px">'+esc(item.emoji||"🎒")+'</span><div><b>'+esc(item.name)+'</b><div class="tiny">'+esc(itemKindLabel(item.kind))+' · '+esc(byId(item.categoryId).name)+' · '+Number(item.weight||0)+' кг</div></div></div>'+rules+(item.description?'<p class="muted">'+esc(item.description)+'</p>':'')+source);
+ modal(esc(item.name),'<div class="row"><span style="font-size:40px">'+esc(item.emoji||"🎒")+'</span><div><b>'+esc(item.name)+'</b><div class="tiny">'+esc(itemKindLabel(item.kind))+' · '+esc(categoryName||"Без категории")+' · '+Number(item.weight||0)+' кг</div></div></div>'+rules+(item.description?'<p class="muted">'+esc(item.description)+'</p>':'')+source);
 };
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".screen").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab))});
 document.getElementById("editChar").onclick=()=>{let c=state.character;modal("Персонаж",`<div class="field"><label>Имя</label><input id="fName" value="${esc(c.name)}"></div><div class="grid2"><div class="field"><label>Класс</label><input id="fClass" value="${esc(c.class)}"></div><div class="field"><label>Уровень</label><input id="fLevel" type="number" min="1" value="${c.level}"></div></div><div class="grid2"><div class="field"><label>Базовый КД</label><input id="fAC" type="number" value="${c.baseAC}"></div><div class="field"><label>Инициатива</label><input id="fInit" type="number" value="${c.initiative}"></div></div><div class="field"><label>Заметки</label><textarea id="fNotes">${esc(c.notes)}</textarea></div><h3>Характеристики</h3><div class="grid2">${Object.entries(c.stats).map(([k,v])=>`<div class="field"><label>${k}</label><input type="number" id="s${k}" value="${v}"></div>`).join("")}</div><div class="actions"><button class="primary" id="saveChar">Сохранить</button></div>`);document.getElementById("saveChar").onclick=()=>{c.name=document.getElementById("fName").value||"Безымянный";c.class=document.getElementById("fClass").value;c.level=+document.getElementById("fLevel").value||1;c.baseAC=+document.getElementById("fAC").value||10;c.initiative=+document.getElementById("fInit").value||0;c.notes=document.getElementById("fNotes").value;Object.keys(c.stats).forEach(k=>c.stats[k]=+document.getElementById("s"+k).value||10);closeModal();save()}};
@@ -571,7 +571,7 @@ render();
       const item = source === "standard"
         ? STANDARD_ITEMS.find(x => x.id === details.dataset.libraryDetails)
         : state.library.templates.find(x => x.id === details.dataset.libraryDetails);
-      if (item) openLibraryDetails(item);
+      if (item) openLibraryDetails(item,byId(item.categoryId).name);
       return;
     }
     const copy = event.target.closest("[data-library-copy]");
