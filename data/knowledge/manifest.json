@@ -17,6 +17,11 @@
           "entityType": "monster",
           "file": "typed/2014-monsters.json",
           "recordCount": 317
+        },
+        {
+          "entityType": "spell",
+          "file": "typed/2014-spells.json",
+          "recordCount": 319
         }
       ]
     },
@@ -32,6 +37,11 @@
           "entityType": "monster",
           "file": "typed/2024-monsters.json",
           "recordCount": 271
+        },
+        {
+          "entityType": "spell",
+          "file": "typed/2024-spells.json",
+          "recordCount": 339
         }
       ]
     }
