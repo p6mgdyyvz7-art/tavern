@@ -1,0 +1,92 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { chromium } from "playwright";
+
+const html = await readFile(new URL("../index.html", import.meta.url));
+const server = createServer((request, response) => {
+  if (request.url === "/" || request.url === "/index.html") {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(html);
+    return;
+  }
+  response.writeHead(404);
+  response.end("Not found");
+});
+
+await new Promise((resolve) => server.listen(4173, "127.0.0.1", resolve));
+let browser;
+
+try {
+  browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage();
+  page.on("dialog", async (dialog) => {
+    if (dialog.type() === "prompt") await dialog.accept("1");
+    else await dialog.dismiss();
+  });
+
+  await page.goto("http://127.0.0.1:4173");
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+
+  await page.getByRole("button", { name: "Библиотека" }).click();
+
+  // Create a weapon through the actual editor.
+  await page.locator("#createLibraryItem").click();
+  await page.locator("#libName").fill("Тестовый короткий меч");
+  await page.locator("#libKind").selectOption("weapon");
+  await page.locator("#libRuleset").selectOption("dnd5e-2014");
+  await page.locator("#libDamageDice").fill("1d6");
+  await page.locator("#libWeaponProperties").fill("finesse, light");
+  await page.locator("#saveLibraryTemplate").click();
+
+  const weaponCard = page.locator(".library-item").filter({ hasText: "Тестовый короткий меч" });
+  await weaponCard.getByRole("button", { name: "В сумку" }).click();
+
+  // Create medium armor and verify the editor's Dexterity cap default.
+  await page.locator("#createLibraryItem").click();
+  await page.locator("#libName").fill("Тестовый кольчужный доспех");
+  await page.locator("#libKind").selectOption("armor");
+  await page.locator("#libRuleset").selectOption("dnd5e-2014");
+  await page.locator("#libArmorType").selectOption("medium");
+  await page.locator("#libArmorAC").fill("14");
+  assert.equal(await page.locator("#libDexMax").inputValue(), "2");
+  await page.locator("#saveLibraryTemplate").click();
+
+  const armorCard = page.locator(".library-item").filter({ hasText: "Тестовый кольчужный доспех" });
+  await armorCard.getByRole("button", { name: "В сумку" }).click();
+
+  // Verify snapshots, not just the visible catalogue cards.
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
+  const weapon = stored.items.find((item) => item.name === "Тестовый короткий меч");
+  const armor = stored.items.find((item) => item.name === "Тестовый кольчужный доспех");
+  assert.ok(weapon, "weapon instance should be saved in the inventory");
+  assert.equal(weapon.kind, "weapon");
+  assert.equal(weapon.weapon.damage.dice, "1d6");
+  assert.deepEqual(weapon.weapon.properties.map((property) => property.id), ["finesse", "light"]);
+  assert.ok(armor, "armor instance should be saved in the inventory");
+  assert.equal(armor.kind, "armor");
+  assert.equal(armor.armor.armorType, "medium");
+  assert.equal(armor.armor.baseAC, 14);
+  assert.equal(armor.armor.dexterity.maxBonus, 2);
+
+  // Dexterity 16 gives +3, capped to +2 by medium armor: AC 14 + 2 = 16.
+  await page.getByRole("button", { name: "Персонаж" }).click();
+  await page.locator("#editChar").click();
+  await page.locator("#sЛОВ").fill("16");
+  await page.locator("#saveChar").click();
+  assert.equal(await page.locator("#ac").innerText(), "10");
+
+  await page.getByRole("button", { name: "Инвентарь" }).click();
+  await page.locator(".slot.filled").filter({ hasText: "Тестовый кольчужный доспех" }).click();
+  await page.locator("#equipItem").click();
+  await page.locator('[data-pick="Броня"]').click();
+
+  assert.equal(await page.locator("#ac").innerText(), "16");
+  assert.equal(await page.locator("#gearAC").innerText(), "16");
+
+  console.log("Browser smoke tests passed: create weapon/armor, snapshot fields, medium armor Dexterity cap, equip flow, and AC calculation.");
+} finally {
+  if (browser) await browser.close();
+  await new Promise((resolve) => server.close(resolve));
+}
