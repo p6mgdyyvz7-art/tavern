@@ -282,11 +282,15 @@ function classFeaturesAtLevel(choice,level){
  for(let i=headerIndex+1;i<lines.length;i++){const cells=lines[i].split("|").map(x=>x.trim()),lvl=Number(cells[1]);if(!Number.isInteger(lvl)||lvl<1||lvl>level)continue;const feature=cells[featureIndex]||"";if(feature&&feature!=="—"&&feature!=="-")out.push({level:lvl,text:feature});}
  return out;
 }
+function speciesHitPointBonus(choice,level){
+ const md=choiceMarkdown(choice.parentChoice)+"\n"+choiceMarkdown(choice);
+ return /максимум хитов увеличивается на 1[\s\S]{0,180}(?:каждый раз|каждый уровень|при получении уровня)/i.test(md)?level:0;
+}
 function derivedCharacter(ch){
  const b=ch.build||{},klass=classRuleData(b.classChoice),racial=speciesAbilityBonuses(b.speciesChoice),bg={},p=b.backgroundAbilityPicks||{},allowed=backgroundRuleData(b.backgroundChoice).abilities;
  if(p.two&&allowed.includes(p.two))bg[abilityNamesRu[p.two]]=2;if(p.one&&allowed.includes(p.one)&&p.one!==p.two)bg[abilityNamesRu[p.one]]=1;
  const stats={};Object.values(abilityNamesRu).forEach(k=>stats[k]=(Number(ch.stats?.[k])||10)+(racial[k]||0)+(bg[k]||0)+(typeof effectBonus==="function"?effectBonus("stat:"+k):0));
- const mod=k=>Math.floor((stats[k]-10)/2),level=Math.max(1,Math.min(20,Number(ch.level)||1)),prof=Math.ceil(level/4)+1,die=klass.die,con=mod("ТЕЛ"),hp=die?Math.max(1,die+con+(level-1)*(Math.floor(die/2)+1+con)):null;
+ const mod=k=>Math.floor((stats[k]-10)/2),level=Math.max(1,Math.min(20,Number(ch.level)||1)),prof=Math.ceil(level/4)+1,die=klass.die,con=mod("ТЕЛ"),hp=die?Math.max(1,die+con+(level-1)*(Math.floor(die/2)+1+con)+speciesHitPointBonus(b.speciesChoice,level)):null;
  const saveKey={"Сила":"СИЛ","Ловкость":"ЛОВ","Телосложение":"ТЕЛ","Интеллект":"ИНТ","Мудрость":"МДР","Харизма":"ХАР"},saves=klass.saves.map(x=>({name:x,value:mod(saveKey[x]||"СИЛ")+prof}));
  const skillsMap={"Акробатика":"ЛОВ","Ловкость рук":"ЛОВ","Скрытность":"ЛОВ","Атлетика":"СИЛ","Анализ":"ИНТ","История":"ИНТ","Магия":"ИНТ","Медицина":"МДР","Природа":"ИНТ","Религия":"ИНТ","Выживание":"МДР","Внимательность":"МДР","Проницательность":"МДР","Уход за животными":"МДР","Обман":"ХАР","Запугивание":"ХАР","Выступление":"ХАР","Убеждение":"ХАР"},skills=[...new Set([...(b.classSkillChoices||[]),...backgroundRuleData(b.backgroundChoice).skills])].map(name=>({name,value:mod(skillsMap[name]||"СИЛ")+prof}));
  return {stats,mod,prof,die,hp,saves,skills,classFeatures:classFeaturesAtLevel(b.classChoice,level)};
