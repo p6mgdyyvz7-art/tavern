@@ -73,6 +73,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
  <div class="panel"><h2>Характеристики</h2><div class="stats" id="stats"></div></div>
  <div class="panel"><h2>Активные эффекты и состояния</h2><div id="characterEffects" class="muted">Нет действующих эффектов.</div></div>
  <div class="panel"><h2>Заметки</h2><div id="notesView" class="muted">Пока пусто.</div></div>
+ <div class="panel hidden" id="starterStoryPanel"><div class="row between"><h2>История Эйрена</h2><span class="builder-pill">Первый хранитель Таверны</span></div><div id="starterStory" class="knowledge-markdown"></div><div id="starterCompanion" class="builder-summary"></div><div id="starterSpellbook" class="builder-summary"></div><div class="actions"><button class="small danger" id="removeStarterCharacter">Убрать Эйрена из персонажей</button></div><p class="tiny">Его можно оставить, изменить или убрать. Удаление запоминается на этом устройстве.</p></div>
  <div class="panel"><h2>Сводка</h2><div class="row between"><span class="muted">Предметов в сумке</span><b id="bagCount">0</b></div><div class="row between"><span class="muted">Общий вес</span><b id="bagWeight">0 кг</b></div><div class="row between"><span class="muted">Эффектов активно</span><b id="effectCount">0</b></div></div>
 </section>
 <section id="bag" class="screen hidden">
@@ -134,16 +135,14 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 <script>
 const defaultState={
  character:{name:"Безымянный искатель",class:"Приключенец",level:1,notes:"",baseAC:10,initiative:0,stats:{СИЛ:10,ЛОВ:10,ТЕЛ:10,ИНТ:10,МДР:10,ХАР:10}},
- capacity:12,stacking:true,items:[
- {id:1,name:"Короткий меч",emoji:"⚔️",qty:1,weight:1,description:"Лёгкое клинковое оружие.",ac:0},
- {id:2,name:"Кожаный доспех",emoji:"🦺",qty:1,weight:5,description:"Лёгкая броня.",ac:1},
- {id:3,name:"Зелье лечения",emoji:"🧪",qty:2,weight:.25,description:"Алое зелье с целебным эффектом.",ac:0}
- ],equipment:{Голова:null,Броня:null,Плащ:null,Перчатки:null,Правая:"",Левая:"",Кольцо1:null,Кольцо2:null,Пояс:null,Обувь:null},effects:[]
+ capacity:12,stacking:true,items:[],
+ equipment:{Голова:null,Броня:null,Плащ:null,Перчатки:null,Правая:null,Левая:null,Кольцо1:null,Кольцо2:null,Пояс:null,Обувь:null},effects:[]
 };
 let state;
+let hasExistingSave=false,hasSavedDuringSession=false;
 let selectedBagId=null;
 let pendingBagSlot=null;
-try{state=JSON.parse(localStorage.getItem("tavern-state"))||structuredClone(defaultState)}catch(e){state=structuredClone(defaultState)}
+try{const savedState=localStorage.getItem("tavern-state");hasExistingSave=savedState!==null;state=savedState?JSON.parse(savedState):structuredClone(defaultState)}catch(e){state=structuredClone(defaultState)}
 const normalizeState=raw=>{
  const source=raw&&typeof raw==="object"&&!Array.isArray(raw)?raw:{};
  const base=structuredClone(defaultState);
@@ -170,7 +169,7 @@ const normalizeState=raw=>{
  return {...base,...source,character:{...base.character,...character,name:String(character.name||base.character.name),class:String(character.class||base.character.class),level:Math.max(1,number(character.level,1)),notes:String(character.notes||""),baseAC:number(character.baseAC,10),initiative:number(character.initiative,0),stats},capacity,stacking:true,items,equipment,effects:Array.isArray(source.effects)?source.effects:[]};
 };
 state=normalizeState(state);
-const save=()=>{localStorage.setItem("tavern-state",JSON.stringify(state));render()};
+const save=()=>{hasSavedDuringSession=true;localStorage.setItem("tavern-state",JSON.stringify(state));render()};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const weight=()=>state.items.reduce((s,i)=>s+(+i.weight||0)*(+i.qty||1),0);
 const nextItemId=()=>{const used=new Set(state.items.concat(Object.values(state.equipment).filter(Boolean)).map(item=>Number(item.id)));let id=1;while(used.has(id)&&id<Number.MAX_SAFE_INTEGER)id++;return id};
@@ -195,8 +194,8 @@ function render(){
  let c=state.character;
  document.getElementById("charName").textContent=c.name;
  document.getElementById("charMeta").textContent=`${c.class} · Уровень ${c.level}`;
-  const build=c.build||{},species=build.speciesChoice?.name||c.species||"",background=build.backgroundChoice?.name||c.background||"",feats=Array.isArray(build.feats)?build.feats.map(x=>x.name).filter(Boolean):[];
-  document.getElementById("characterBuildMeta").textContent=[species,background,feats.length?"Черты: "+feats.join(", "):""].filter(Boolean).join(" · ");
+  const build=c.build||{},species=build.speciesChoice?.name||c.species||"",background=build.backgroundChoice?.name||c.background||"",subclass=build.subclassChoice?.name||"",feats=Array.isArray(build.feats)?build.feats.map(x=>x.name).filter(Boolean):[];
+  document.getElementById("characterBuildMeta").textContent=[species,background,subclass,feats.length?"Черты: "+feats.join(", "):""].filter(Boolean).join(" · ");
  const derived=derivedCharacter(c),target=document.getElementById("derivedStats");
  if(target)target.innerHTML='<div class="row between"><b>Расчётные параметры</b><span class="builder-pill">SRD '+(build.rulesetId==="dnd5e-2024"?"2024":"2014")+'</span></div><div class="grid2"><div><span class="tiny">Максимум хитов</span><div><b>'+(derived.hp??"—")+'</b></div></div><div><span class="tiny">Бонус мастерства</span><div><b>+'+derived.prof+'</b></div></div><div><span class="tiny">Кость хитов</span><div><b>'+(derived.die?"d"+derived.die:"—")+'</b></div></div><div><span class="tiny">Пассивная внимательность</span><div><b>'+(10+derived.mod("МДР")+(derived.skills.some(x=>x.name==="Внимательность")?derived.prof:0))+'</b></div></div></div><div class="tiny" style="margin-top:8px"><b>Спасброски:</b> '+(derived.saves.length?derived.saves.map(x=>esc(x.name)+" "+(x.value>=0?"+":"")+x.value).join(" · "):"Выбери класс")+'</div><div class="tiny"><b>Навыки:</b> '+(derived.skills.length?derived.skills.map(x=>esc(x.name)+" "+(x.value>=0?"+":"")+x.value).join(" · "):"Выбери навыки класса и предысторию")+'</div><div class="tiny"><b>Классовые умения:</b> '+(derived.classFeatures.length?derived.classFeatures.map(x=>"Ур. "+x.level+": "+esc(x.text)).join(" · "):"Нет распознанных умений для этого уровня")+'</div><div class="tiny"><b>Характеристики с бонусами:</b> '+Object.entries(derived.stats).map(([k,v])=>k+" "+v+" ("+(derived.mod(k)>=0?"+":"")+derived.mod(k)+")").join(" · ")+'</div>';
 
@@ -206,6 +205,7 @@ function render(){
  document.getElementById("ac").textContent=armorClass;
  document.getElementById("gearAC").textContent=armorClass;
  document.getElementById("notesView").textContent=c.notes||"Пока пусто.";
+ const storyPanel=document.getElementById("starterStoryPanel");if(storyPanel){storyPanel.classList.toggle("hidden",!c.starterCharacterId);if(c.starterCharacterId){document.getElementById("starterStory").textContent=c.biography||"";const companion=c.companion||{};document.getElementById("starterCompanion").innerHTML='<b>Спутник: '+esc(companion.name||"")+'</b><div class="tiny">'+esc(companion.kind||"")+' · '+esc(companion.role||"")+'</div><p class="tiny">'+esc(companion.description||"")+'</p><div class="tiny">Статблок: '+esc(companion.statBlockId||"")+'</div>';const magic=(state.items||[]).find(x=>x.name==="Камертон последней ноты");const casting=c.spellcasting||{};document.getElementById("starterSpellbook").innerHTML='<b>Магия и особенности</b><div class="tiny">СЛ спасброска: '+esc(casting.saveDC??"—")+' · Атака заклинанием: +'+esc(casting.attackBonus??"—")+' · Ячейки: 1-й уровень '+esc(casting.spellSlots?.["1"]??0)+', 2-й уровень '+esc(casting.spellSlots?.["2"]??0)+'</div><div class="tiny"><b>Заговоры:</b> '+(casting.cantrips||[]).map(x=>esc(x.name)).join(", ")+'</div><div class="tiny"><b>Известные заклинания:</b> '+(casting.knownSpells||[]).map(x=>esc(x.name)).join(", ")+'</div><div class="tiny"><b>Особенности:</b> '+(c.features||[]).map(esc).join(" · ")+'</div>'+(magic?'<p class="tiny"><b>Авторский предмет:</b> '+esc(magic.name)+'. '+esc(magic.description)+'</p>':"");}}
  document.getElementById("stats").innerHTML=Object.entries(c.stats).map(([k])=>{let v=derivedCharacter(c).stats[k],bonus=effectBonus("stat:"+k),mod=Math.floor((v-10)/2);return `<div class="stat"><span>${k}</span><b>${v}</b><small>${mod>=0?"+":""}${mod}${bonus?` · ${bonus>0?"+":""}${bonus} эфф.`:""}</small></div>`}).join("");
  document.getElementById("inventory").innerHTML=Array.from({length:state.capacity},(_,i)=>{let it=state.items.find(x=>x.slot===i);return `<div class="slot ${it?"filled":""} ${selectedBagId===it?.id?"selected":""}" data-id="${it?it.id:""}" data-slot="${i}" draggable="${!!it}">${it?`<span class="emoji">${esc(it.emoji)}</span><strong>${esc(it.name)}</strong><small>× ${it.qty}</small>`:`<span class="muted">＋</span><small>Пусто</small>`}</div>`}).join("");
  document.getElementById("capacityLabel").textContent=state.capacity+" клеток";
@@ -292,7 +292,7 @@ function derivedCharacter(ch){
  const stats={};Object.values(abilityNamesRu).forEach(k=>stats[k]=(Number(ch.stats?.[k])||10)+(racial[k]||0)+(bg[k]||0)+(typeof effectBonus==="function"?effectBonus("stat:"+k):0));
  const mod=k=>Math.floor((stats[k]-10)/2),level=Math.max(1,Math.min(20,Number(ch.level)||1)),prof=Math.ceil(level/4)+1,die=klass.die,con=mod("ТЕЛ"),hp=die?Math.max(1,die+con+(level-1)*(Math.floor(die/2)+1+con)+speciesHitPointBonus(b.speciesChoice,level)):null;
  const saveKey={"Сила":"СИЛ","Ловкость":"ЛОВ","Телосложение":"ТЕЛ","Интеллект":"ИНТ","Мудрость":"МДР","Харизма":"ХАР"},saves=klass.saves.map(x=>({name:x,value:mod(saveKey[x]||"СИЛ")+prof}));
- const skillsMap={"Акробатика":"ЛОВ","Ловкость рук":"ЛОВ","Скрытность":"ЛОВ","Атлетика":"СИЛ","Анализ":"ИНТ","История":"ИНТ","Магия":"ИНТ","Медицина":"МДР","Природа":"ИНТ","Религия":"ИНТ","Выживание":"МДР","Внимательность":"МДР","Проницательность":"МДР","Уход за животными":"МДР","Обман":"ХАР","Запугивание":"ХАР","Выступление":"ХАР","Убеждение":"ХАР"},skills=[...new Set([...(b.classSkillChoices||[]),...backgroundRuleData(b.backgroundChoice).skills])].map(name=>({name,value:mod(skillsMap[name]||"СИЛ")+prof}));
+ const skillsMap={"Акробатика":"ЛОВ","Ловкость рук":"ЛОВ","Скрытность":"ЛОВ","Атлетика":"СИЛ","Анализ":"ИНТ","История":"ИНТ","Магия":"ИНТ","Медицина":"МДР","Природа":"ИНТ","Религия":"ИНТ","Выживание":"МДР","Внимательность":"МДР","Проницательность":"МДР","Уход за животными":"МДР","Обман":"ХАР","Запугивание":"ХАР","Выступление":"ХАР","Убеждение":"ХАР"},skillNames=[...(b.classSkillChoices||[]),...backgroundRuleData(b.backgroundChoice).skills,...(b.speciesSkillChoices||[]),...(b.subclassSkillChoices||[])],expertise=new Set(b.expertiseChoices||[]),skills=[...new Set(skillNames)].map(name=>({name,value:mod(skillsMap[name]||"СИЛ")+prof+(expertise.has(name)?prof:0)}));
  return {stats,mod,prof,die,hp,saves,skills,classFeatures:classFeaturesAtLevel(b.classChoice,level)};
 }
 function classSkillChoicesHtml(){const x=classRuleData(builderDraft.build.classChoice),chosen=builderDraft.build.classSkillChoices||[];if(!x.skills.length||!x.count)return '<div class="tiny">Навыки класса не распознаны автоматически.</div>';return '<div class="builder-summary"><b>Навыки класса</b><div class="tiny">Выбери '+x.count+'. Выбрано: <span id="classSkillCount">'+chosen.length+'</span></div><div class="builder-grid">'+x.skills.map(s=>'<label class="tiny"><input type="checkbox" data-class-skill="'+esc(s)+'" '+(chosen.includes(s)?"checked":"")+'>'+esc(s)+'</label>').join("")+'</div></div>';}
@@ -762,7 +762,20 @@ render();
     }
   });
 
+  const removeStarterButton=document.getElementById("removeStarterCharacter");
+  if(removeStarterButton)removeStarterButton.onclick=()=>{
+    if(!state.character?.starterCharacterId)return;
+    if(!confirm("Убрать Эйрена? Его история и предметы будут удалены с этого устройства. Это действие нельзя отменить."))return;
+    state.character={name:"Безымянный искатель",class:"Приключенец",level:1,notes:"",baseAC:10,initiative:0,stats:{СИЛ:10,ЛОВ:10,ТЕЛ:10,ИНТ:10,МДР:10,ХАР:10}};
+    state.items=[];state.equipment={Голова:null,Броня:null,Плащ:null,Перчатки:null,Правая:null,Левая:null,Кольцо1:null,Кольцо2:null,Пояс:null,Обувь:null};state.effects=[];state.starterCharacterDismissed=true;save();
+  };
   render();
+  if(!hasExistingSave){
+    fetch("./data/characters/eiren.json").then(response=>{if(!response.ok)throw new Error("HTTP "+response.status);return response.json()}).then(starter=>{
+      if(hasSavedDuringSession||builderDraft||state.starterCharacterDismissed||state.character?.starterCharacterId)return;
+      state.character=starter.character;state.capacity=starter.capacity||12;state.items=starter.items||[];state.equipment=starter.equipment||defaultState.equipment;state.effects=[];save();
+    }).catch(error=>console.warn("Tavern starter character could not be loaded:",error));
+  }
 })();
 </script>
 
