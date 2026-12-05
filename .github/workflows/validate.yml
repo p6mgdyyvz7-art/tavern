@@ -27,6 +27,10 @@ jobs:
         run: node scripts/import-srd-reference.mjs
       - name: Validate complete reference catalogs
         run: node scripts/validate-reference-catalog.mjs
+      - name: Import Russian licensed SRD translations
+        run: node scripts/import-srd-russian.mjs
+      - name: Validate Russian localized reference catalogs
+        run: node scripts/validate-russian-reference.mjs
       - name: Build typed monster catalogs from SRD records
         run: node scripts/build-typed-monsters.mjs
       - name: Validate typed monster catalogs
@@ -46,6 +50,7 @@ jobs:
           path: |
             data/knowledge/reference/*.json
             data/knowledge/typed/*.json
+            data/knowledge/localized/*.json
           if-no-files-found: error
           retention-days: 30
       - name: Validate spell name lists and catalog coverage
@@ -74,7 +79,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/knowledge/manifest.json data/knowledge/reference/2014.json data/knowledge/reference/2024.json data/knowledge/typed/2014-monsters.json data/knowledge/typed/2024-monsters.json data/knowledge/typed/2014-spells.json data/knowledge/typed/2024-spells.json data/knowledge/typed/2014-items.json data/knowledge/typed/2024-items.json
+          git add data/knowledge/manifest.json data/knowledge/reference/2014.json data/knowledge/reference/2024.json data/knowledge/typed/2014-monsters.json data/knowledge/typed/2024-monsters.json data/knowledge/typed/2014-spells.json data/knowledge/typed/2024-spells.json data/knowledge/typed/2014-items.json data/knowledge/typed/2024-items.json data/knowledge/localized/2014.json data/knowledge/localized/2024.json
           if git diff --cached --quiet; then
             echo "SRD catalogs are already up to date."
           else
