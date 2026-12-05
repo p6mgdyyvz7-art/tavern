@@ -35,6 +35,10 @@ jobs:
         run: node scripts/build-typed-spells.mjs
       - name: Validate typed spell catalogs
         run: node scripts/validate-typed-spells.mjs
+      - name: Build typed item catalogs from SRD records
+        run: node scripts/build-typed-items.mjs
+      - name: Validate typed item catalogs
+        run: node scripts/validate-typed-items.mjs
       - name: Upload generated SRD reference catalogs
         uses: actions/upload-artifact@v4
         with:
@@ -70,7 +74,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/knowledge/manifest.json data/knowledge/reference/2014.json data/knowledge/reference/2024.json data/knowledge/typed/2014-monsters.json data/knowledge/typed/2024-monsters.json data/knowledge/typed/2014-spells.json data/knowledge/typed/2024-spells.json
+          git add data/knowledge/manifest.json data/knowledge/reference/2014.json data/knowledge/reference/2024.json data/knowledge/typed/2014-monsters.json data/knowledge/typed/2024-monsters.json data/knowledge/typed/2014-spells.json data/knowledge/typed/2024-spells.json data/knowledge/typed/2014-items.json data/knowledge/typed/2024-items.json
           if git diff --cached --quiet; then
             echo "SRD catalogs are already up to date."
           else
