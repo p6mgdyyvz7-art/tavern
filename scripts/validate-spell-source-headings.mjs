@@ -23,22 +23,19 @@ for (const source of sources) {
   const audit = JSON.parse(fs.readFileSync(path.join(base, `audits/spell-names-${source.year}.json`), "utf8"));
   const raw = fs.readFileSync(source.pdfText, "utf8");
   const normalizedDocument = normalize(raw);
-  let section = "";
-  for (const match of normalizedDocument.matchAll(/spell descriptions/g)) {
-    const start = match.index + "spell descriptions".length;
-    const end = normalizedDocument.indexOf("rules glossary", start);
-    if (end < 0) continue;
-    const candidate = normalizedDocument.slice(start, end);
-    if (candidate.length > 10000) {
-      section = candidate;
-      break;
-    }
-  }
-  if (!section) {
-    console.error(`SRD ${source.year}: could not isolate the complete Spell Descriptions section in official PDF text.`);
+  const firstHeading = source.edition === "legacy"
+    ? /acid arrow\\s+2nd[\\s-]*level\\s+evocation/
+    : /acid arrow\\s+level\\s+2\\s+evocation/;
+  const firstMatch = firstHeading.exec(normalizedDocument);
+  if (!firstMatch) {
+    console.error(`SRD ${source.year}: first spell heading Acid Arrow was not found in official PDF text.`);
     failed = true;
     continue;
   }
+  // Start at the first full spell-description heading. Search to the end of the
+  // document: later sections may mention spell names, but do not repeat the
+  // heading + level/school metadata pattern used below.
+  const section = normalizedDocument.slice(firstMatch.index);
   const missing = [];
   for (const entry of audit.names) {
     const name = escapeRegex(normalize(entry.name));
