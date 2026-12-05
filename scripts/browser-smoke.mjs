@@ -1,0 +1,164 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { chromium } from "playwright";
+
+const html = await readFile(new URL("../index.html", import.meta.url));
+const server = createServer((request, response) => {
+  if (request.url === "/" || request.url === "/index.html") {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(html);
+    return;
+  }
+  response.writeHead(404);
+  response.end("Not found");
+});
+
+await new Promise((resolve) => server.listen(4173, "127.0.0.1", resolve));
+let browser;
+
+try {
+  browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("dialog", async (dialog) => {
+    if (dialog.type() === "prompt") await dialog.accept("1");
+    else await dialog.dismiss();
+  });
+
+  await page.goto("http://127.0.0.1:4173");
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+
+  await page.getByRole("button", { name: "Библиотека" }).click();
+
+  // Create a weapon through the actual editor.
+  await page.locator("#createLibraryItem").click();
+  await page.locator("#libName").fill("Тестовый длинный меч");
+  await page.locator("#libKind").selectOption("weapon");
+  await page.locator("#libRuleset").selectOption("dnd5e-2014");
+  await page.locator("#libDamageDice").fill("1d8");
+  await page.locator("#libVersatileDice").fill("1d10");
+  await page.locator("#libDamageType").selectOption("slashing");
+  await page.locator("#libWeaponProperties").fill("versatile");
+  await page.locator("#saveLibraryTemplate").click();
+
+  const weaponCard = page.locator(".library-item").filter({ hasText: "Тестовый длинный меч" });
+  await page.locator("#librarySearch").fill("versatile");
+  assert.equal(await weaponCard.count(), 1, "search should find a weapon by structured property ID");
+  await page.locator("#librarySearch").fill("");
+  await weaponCard.getByRole("button", { name: "В сумку" }).click();
+
+  // Create medium armor and verify the editor's Dexterity cap default.
+  await page.locator("#createLibraryItem").click();
+  await page.locator("#libName").fill("Тестовый кольчужный доспех");
+  await page.locator("#libKind").selectOption("armor");
+  await page.locator("#libRuleset").selectOption("dnd5e-2014");
+  await page.locator("#libArmorType").selectOption("medium");
+  await page.locator("#libArmorAC").fill("14");
+  assert.equal(await page.locator("#libDexMax").inputValue(), "2");
+  await page.locator("#saveLibraryTemplate").click();
+
+  const armorCard = page.locator(".library-item").filter({ hasText: "Тестовый кольчужный доспех" });
+  await armorCard.getByRole("button", { name: "В сумку" }).click();
+
+  // Verify snapshots, not just the visible catalogue cards.
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
+  const weapon = stored.items.find((item) => item.name === "Тестовый длинный меч");
+  const armor = stored.items.find((item) => item.name === "Тестовый кольчужный доспех");
+  assert.ok(weapon, "weapon instance should be saved in the inventory");
+  assert.equal(weapon.kind, "weapon");
+  assert.equal(weapon.weapon.damage.dice, "1d8");
+  assert.equal(weapon.weapon.versatileDamage.dice, "1d10");
+  assert.deepEqual(weapon.weapon.properties.map((property) => property.id), ["versatile"]);
+  assert.ok(armor, "armor instance should be saved in the inventory");
+  assert.equal(armor.kind, "armor");
+  assert.equal(armor.armor.armorType, "medium");
+  assert.equal(armor.armor.baseAC, 14);
+  assert.equal(armor.armor.dexterity.maxBonus, 2);
+
+  // Editing a library template must not mutate the already-issued inventory snapshot.
+  await weaponCard.getByRole("button", { name: "Изменить" }).click();
+  await page.locator("#libDamageDice").fill("1d12");
+  await page.locator("#saveLibraryTemplate").click();
+  const afterTemplateEdit = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
+  assert.equal(afterTemplateEdit.library.templates.find(item => item.name === "Тестовый длинный меч").weapon.damage.dice, "1d12");
+  assert.equal(afterTemplateEdit.items.find(item => item.name === "Тестовый длинный меч").weapon.damage.dice, "1d8");
+
+  // Dexterity 16 gives +3, capped to +2 by medium armor: AC 14 + 2 = 16.
+  await page.getByRole("button", { name: "Персонаж" }).click();
+  await page.locator("#editChar").click();
+  await page.locator("#sЛОВ").fill("16");
+  await page.locator("#saveChar").click();
+  assert.equal(await page.locator("#ac").innerText(), "10");
+
+  await page.getByRole("button", { name: "Инвентарь" }).click();
+  const armorSlot = page.locator(".slot.filled").filter({ hasText: "Тестовый кольчужный доспех" });
+  await armorSlot.click();
+  await armorSlot.click();
+  await page.locator("#equipItem").click();
+  await page.locator('[data-pick="Броня"]').click();
+
+  await page.getByRole("button", { name: "Персонаж" }).click();
+  assert.equal(await page.locator("#ac").innerText(), "16");
+  await page.getByRole("button", { name: "Экипировка" }).click();
+  assert.equal(await page.locator("#gearAC").innerText(), "16");
+
+  // A shield adds its bonus on top of worn armor without replacing the armor base AC.
+  await page.getByRole("button", { name: "Библиотека" }).click();
+  await page.locator("#createLibraryItem").click();
+  await page.locator("#libName").fill("Тестовый щит");
+  await page.locator("#libKind").selectOption("armor");
+  await page.locator("#libRuleset").selectOption("dnd5e-2014");
+  await page.locator("#libArmorType").selectOption("shield");
+  await page.locator("#libArmorAC").fill("2");
+  await page.locator("#saveLibraryTemplate").click();
+
+  const shieldCard = page.locator(".library-item").filter({ hasText: "Тестовый щит" });
+  await shieldCard.getByRole("button", { name: "В сумку" }).click();
+  const afterShield = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
+  const shield = afterShield.items.find((item) => item.name === "Тестовый щит");
+  assert.ok(shield, "shield instance should be saved in the inventory");
+  assert.equal(shield.armor.armorType, "shield");
+  assert.equal(shield.armor.baseAC, null);
+  assert.equal(shield.armor.shieldBonus, 2);
+  assert.equal(shield.armor.dexterity.applies, false);
+
+  await page.getByRole("button", { name: "Инвентарь" }).click();
+  const shieldSlot = page.locator(".slot.filled").filter({ hasText: "Тестовый щит" });
+  await shieldSlot.click();
+  await shieldSlot.click();
+  await page.locator("#equipItem").click();
+  await page.locator('[data-pick="Левая"]').click();
+
+  await page.getByRole("button", { name: "Персонаж" }).click();
+  assert.equal(await page.locator("#ac").innerText(), "18");
+
+  // Standard templates can be copied into the personal library without changing the source entry.
+  await page.getByRole("button", { name: "Библиотека" }).click();
+  await page.locator("#librarySearch").fill("Короткий меч");
+  const standardSword = page.locator(".library-item").filter({ hasText: "Короткий меч" }).first();
+  await standardSword.getByRole("button", { name: "Скопировать" }).click();
+  const copied = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
+  const personalSword = copied.library.templates.find(item => item.basedOnId === "standard:short-sword");
+  assert.ok(personalSword, "copied standard template should appear in personal library");
+  assert.equal(personalSword.kind, "weapon");
+  assert.equal(personalSword.weapon.damage.dice, "1d6");
+  assert.deepEqual(personalSword.weapon.properties.map(property => property.id), ["finesse", "light"]);
+  await page.reload();
+  await page.getByRole("button", { name: "Библиотека" }).click();
+  const persisted = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
+  const persistedSword = persisted.library.templates.find(item => item.basedOnId === "standard:short-sword");
+  assert.ok(persistedSword, "personal library should persist after page reload");
+  await page.locator('[data-library-details="' + persistedSword.id + '"]').click();
+  await page.locator("#modalRoot .modal h2").waitFor();
+  const detailsText = await page.locator("#modalRoot .modal").innerText();
+  assert.match(detailsText, /Оружие/, "details modal should show structured weapon information");
+
+  assert.deepEqual(pageErrors, [], "browser should not emit uncaught JavaScript errors");
+  console.log("Browser smoke tests passed: weapon and armor creation, versatile damage, structured search, inventory snapshot isolation, medium armor Dexterity cap, equip flow, shield bonus stacking, AC calculation, standard-template copying, details modal, and library persistence.");
+} finally {
+  if (browser) await browser.close();
+  await new Promise((resolve) => server.close(resolve));
+}

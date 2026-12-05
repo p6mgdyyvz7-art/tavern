@@ -157,7 +157,9 @@ const freeBagSlot=()=>{const used=new Set(state.items.map(x=>x.slot));for(let i=
 const addToBag=(item,targetSlot=null)=>{const existing=state.items.find(x=>sameStack(x,item));if(existing){const total=safeQty(existing.qty)+safeQty(item.qty);if(total>Number.MAX_SAFE_INTEGER)return false;existing.qty=total;return true}const slot=Number.isInteger(targetSlot)?targetSlot:freeBagSlot();if(slot<0||slot>=state.capacity||state.items.some(x=>x.slot===slot))return false;state.items.push({...item,slot});return true};
 const moveBagItem=(id,targetSlot,amount=null)=>{const source=state.items.find(x=>x.id===id);if(!source||!Number.isInteger(targetSlot)||targetSlot<0||targetSlot>=state.capacity||source.slot===targetSlot)return false;const target=state.items.find(x=>x.slot===targetSlot);if(!target){source.slot=targetSlot;return true}if(sameStack(source,target)){const moving=amount===null?source.qty:Math.max(1,Math.min(source.qty,Math.floor(Number(amount)||1)));if(target.qty+moving>Number.MAX_SAFE_INTEGER)return false;target.qty+=moving;source.qty-=moving;if(source.qty===0)state.items=state.items.filter(x=>x.id!==source.id);return true}const old=source.slot;source.slot=target.slot;target.slot=old;return true};
 const takeOneFromBag=id=>{const item=state.items.find(x=>x.id===id);if(!item)return null;const equipped={...item,qty:1};if(item.qty>1){item.qty--;equipped.id=nextItemId()}else state.items=state.items.filter(x=>x.id!==id);return equipped};
-const gearBonus=()=>Object.values(state.equipment).reduce((s,item)=>s+(item?(+item.ac||0):0),0);
+const gearBonus=()=>Object.values(state.equipment).reduce((sum,item)=>{if(!item)return sum;const legacy=Number(item.ac)||0;const mods=Array.isArray(item.modifiers)?item.modifiers.filter(m=>m&&m.target==="ac"&&m.operation==="add").reduce((n,m)=>n+(Number(m.value)||0),0):0;const shield=item.armor&&item.armor.armorType==="shield"?(Number(item.armor.shieldBonus)||0):0;return sum+legacy+mods+shield},0);
+const equippedArmor=()=>Object.values(state.equipment).find(item=>item&&item.armor&&["light","medium","heavy"].includes(item.armor.armorType))||null;
+const armorClassValue=()=>{const armor=equippedArmor();const dexScore=typeof currentStat==="function"?currentStat("ЛОВ"):(Number(state.character.stats["ЛОВ"])||10);const dexMod=Math.floor((dexScore-10)/2);let base=Number.isFinite(Number(state.character.baseAC))?Number(state.character.baseAC):10;if(armor){const rule=armor.armor.dexterity||{};const dex=rule.applies===false?0:(rule.maxBonus===null||rule.maxBonus===undefined?dexMod:Math.min(dexMod,Number(rule.maxBonus)));base=(Number.isFinite(Number(armor.armor.baseAC))?Number(armor.armor.baseAC):10)+dex}return base+gearBonus()+effectBonus("ac")};
 const effectBonus=target=>state.effects.reduce((sum,e)=>sum+((e.kind==="mechanical"||e.kind==="mixed")?(e.modifiers||[]).filter(m=>m.target===target).reduce((n,m)=>n+(Number(m.amount)||0),0):0),0);
 const currentStat=key=>(Number(state.character.stats[key])||0)+effectBonus("stat:"+key);
 const modifierTargets=[["stat:СИЛ","Сила"],["stat:ЛОВ","Ловкость"],["stat:ТЕЛ","Телосложение"],["stat:ИНТ","Интеллект"],["stat:МДР","Мудрость"],["stat:ХАР","Харизма"],["ac","Класс брони"],["initiative","Инициатива"]];
@@ -170,7 +172,7 @@ function render(){
  document.getElementById("charName").textContent=c.name;
  document.getElementById("charMeta").textContent=`${c.class} · Уровень ${c.level}`;
  const initiative=(Number(c.initiative)||0)+effectBonus("initiative");
- const baseAC=Number(c.baseAC);const armorClass=(Number.isFinite(baseAC)?baseAC:10)+gearBonus()+effectBonus("ac");
+ const armorClass=armorClassValue();
  document.getElementById("initiative").textContent=(initiative>=0?"+":"")+initiative;
  document.getElementById("ac").textContent=armorClass;
  document.getElementById("gearAC").textContent=armorClass;
@@ -188,10 +190,43 @@ function render(){
 }
 function modal(title,body){document.getElementById("modalRoot").innerHTML=`<div class="modalback" id="back"><div class="modal"><div class="row between"><h2>${title}</h2><button class="small" id="closeModal">✕</button></div>${body}</div></div>`;document.getElementById("closeModal").onclick=closeModal;document.getElementById("back").onclick=e=>{if(e.target.id==="back")closeModal()}}
 function closeModal(){document.getElementById("modalRoot").innerHTML="";pendingBagSlot=null}
+const WEAPON_PROPERTY_LABELS={ammunition:"Боеприпасы",finesse:"Фехтовальное",heavy:"Тяжёлое",light:"Лёгкое",loading:"Перезарядка",reach:"Досягаемость",special:"Особое",thrown:"Метательное","two-handed":"Двуручное",versatile:"Универсальное"};
+const weaponPropertyLabel=id=>WEAPON_PROPERTY_LABELS[id]||id;
+function itemKindLabel(kind){
+ return ({weapon:"Оружие",armor:"Доспех или щит",gear:"Снаряжение",consumable:"Расходник",treasure:"Сокровище"})[kind]||"Обычный предмет";
+}
+function itemRulesDetails(item){
+ if(item.kind==="weapon"&&item.weapon){
+  const w=item.weapon,damage=w.damage||{},versatile=w.versatileDamage;
+  const properties=(w.properties||[]).map(p=>weaponPropertyLabel(p.id)).join(", ");
+  let html="<div class=\"notice\"><b>Оружие</b><div>"+(w.weaponType==="martial"?"Воинское":"Простое")+" · "+(w.mode==="ranged"?"дальнобойное":"рукопашное")+"</div><div>Урон: "+esc(damage.dice||"не указан")+" "+esc(damage.type||"")+"</div>";
+  if(versatile?.dice)html+="<div>Двуручный урон: "+esc(versatile.dice)+" "+esc(versatile.type||damage.type||"")+"</div>";
+  if(w.range)html+="<div>Дальность: "+esc(w.range.normal??"не указана")+(w.range.long!==null&&w.range.long!==undefined?" / "+esc(w.range.long):"")+"</div>";
+  if(properties)html+="<div>Свойства: "+esc(properties)+"</div>";
+  if(w.mastery)html+="<div>Мастерство: "+esc(w.mastery)+"</div>";
+  return html+"</div>";
+ }
+ if(item.kind==="armor"&&item.armor){
+  const a=item.armor,labels={light:"лёгкая",medium:"средняя",heavy:"тяжёлая",shield:"щит"};
+  let html="<div class=\"notice\"><b>Броня: "+esc(labels[a.armorType]||a.armorType)+"</b>";
+  html+=a.armorType==="shield"?"<div>Бонус щита: +"+esc(a.shieldBonus||0)+"</div>":"<div>Базовый КД: "+esc(a.baseAC??"не указан")+"</div>";
+  html+="<div>"+(a.dexterity?.applies===false?"Ловкость не добавляется":"Ловкость добавляется"+(a.dexterity?.maxBonus===null||a.dexterity?.maxBonus===undefined?"":" (максимум +"+esc(a.dexterity.maxBonus)+")"))+"</div>";
+  if(a.strengthRequirement)html+="<div>Требование Силы: "+esc(a.strengthRequirement)+"</div>";
+  if(a.stealthDisadvantage)html+="<div>Помеха на Скрытность</div>";
+  return html+"</div>";
+ }
+ if(["gear","consumable","treasure"].includes(item.kind))return "<div class=\"notice\"><b>"+itemKindLabel(item.kind)+"</b></div>";
+ return "";
+}
+const openLibraryDetails=(item,categoryName)=>{
+ const rules=itemRulesDetails(item);
+ const source=item.source?.attribution?'<div class="tiny">Источник: '+esc(item.source.attribution)+'</div>':"";
+ modal(esc(item.name),'<div class="row"><span style="font-size:40px">'+esc(item.emoji||"🎒")+'</span><div><b>'+esc(item.name)+'</b><div class="tiny">'+esc(itemKindLabel(item.kind))+' · '+esc(categoryName||"Без категории")+' · '+Number(item.weight||0)+' кг</div></div></div>'+rules+(item.description?'<p class="muted">'+esc(item.description)+'</p>':'')+source);
+};
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".screen").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab))});
 document.getElementById("editChar").onclick=()=>{let c=state.character;modal("Персонаж",`<div class="field"><label>Имя</label><input id="fName" value="${esc(c.name)}"></div><div class="grid2"><div class="field"><label>Класс</label><input id="fClass" value="${esc(c.class)}"></div><div class="field"><label>Уровень</label><input id="fLevel" type="number" min="1" value="${c.level}"></div></div><div class="grid2"><div class="field"><label>Базовый КД</label><input id="fAC" type="number" value="${c.baseAC}"></div><div class="field"><label>Инициатива</label><input id="fInit" type="number" value="${c.initiative}"></div></div><div class="field"><label>Заметки</label><textarea id="fNotes">${esc(c.notes)}</textarea></div><h3>Характеристики</h3><div class="grid2">${Object.entries(c.stats).map(([k,v])=>`<div class="field"><label>${k}</label><input type="number" id="s${k}" value="${v}"></div>`).join("")}</div><div class="actions"><button class="primary" id="saveChar">Сохранить</button></div>`);document.getElementById("saveChar").onclick=()=>{c.name=document.getElementById("fName").value||"Безымянный";c.class=document.getElementById("fClass").value;c.level=+document.getElementById("fLevel").value||1;c.baseAC=+document.getElementById("fAC").value||10;c.initiative=+document.getElementById("fInit").value||0;c.notes=document.getElementById("fNotes").value;Object.keys(c.stats).forEach(k=>c.stats[k]=+document.getElementById("s"+k).value||10);closeModal();save()}};
 document.getElementById("addItem").onclick=()=>{selectedBagId=null;modal("Новый предмет",`<div class="field"><label>Название</label><input id="iName" placeholder="Например, факел"></div><div class="grid2"><div class="field"><label>Эмодзи</label><input id="iEmoji" value="🎒"></div><div class="field"><label>Количество</label><input id="iQty" type="number" min="1" value="1"></div><div class="field"><label>Вес, кг</label><input id="iWeight" type="number" min="0" step=".1" value="0"></div><div class="field"><label>Бонус к КД</label><input id="iAC" type="number" value="0"></div></div><div class="field"><label>Описание</label><textarea id="iDesc"></textarea></div><div class="field"><label>Ячейка сумки</label><select id="iSlot">${Array.from({length:state.capacity},(_,i)=>{const current=state.items.find(x=>x.slot===i);return `<option value="${i}" ${i===(Number.isInteger(pendingBagSlot)?pendingBagSlot:freeBagSlot())?"selected":""}>${i+1}. ${current?esc(current.name)+" × "+current.qty:"Пустая ячейка"}</option>`}).join("")}</select></div><div class="actions"><button class="primary" id="saveItem">Добавить в сумку</button></div>`);document.getElementById("saveItem").onclick=()=>{let name=document.getElementById("iName").value.trim();if(!name)return alert("Введи название предмета.");const item={id:nextItemId(),name,emoji:document.getElementById("iEmoji").value||"🎒",qty:safeQty(document.getElementById("iQty").value),weight:Math.max(0,safeNumber(document.getElementById("iWeight").value)),ac:safeNumber(document.getElementById("iAC").value),description:document.getElementById("iDesc").value};const slot=Number(document.getElementById("iSlot").value);if(!Number.isInteger(slot)||slot<0||slot>=state.capacity)return alert("Выбери ячейку сумки.");if(!addToBag(item,slot))return alert("Выбранная ячейка занята или свободного места нет.");pendingBagSlot=null;closeModal();save()}};
-const openBagItem=id=>{const it=state.items.find(x=>x.id===id);if(!it)return;modal(esc(it.name),`<div class="row"><span style="font-size:40px">${esc(it.emoji)}</span><div><b>${esc(it.name)}</b><div class="tiny">Количество: ${it.qty} · Вес: ${it.weight} кг</div></div></div><p class="muted">${esc(it.description||"Нет описания.")}</p><div class="actions"><button id="minusQty" ${it.qty<=1?"disabled":""}>− 1</button><button id="plusQty" ${it.qty>=Number.MAX_SAFE_INTEGER?"disabled":""}>＋ 1</button><button id="equipItem" class="primary">Надеть</button><button id="removeItem" class="danger">Удалить</button></div>`);document.getElementById("minusQty").onclick=()=>{if(it.qty<=1)return;it.qty--;closeModal();save()};document.getElementById("plusQty").onclick=()=>{if(it.qty>=Number.MAX_SAFE_INTEGER)return;it.qty++;closeModal();save()};document.getElementById("removeItem").onclick=()=>{state.items=state.items.filter(x=>x.id!==id);selectedBagId=null;closeModal();save()};document.getElementById("equipItem").onclick=()=>{closeModal();modal("Выбрать слот",Object.keys(state.equipment).map(k=>`<button class="slotpick" data-pick="${esc(k)}" style="margin:4px">${esc(k)}</button>`).join(""));document.querySelectorAll("[data-pick]").forEach(btn=>btn.onclick=()=>{const slot=btn.dataset.pick,backup=state.items.map(x=>({...x})),equipped=takeOneFromBag(id);if(!equipped)return;if(state.equipment[slot]&&!addToBag(state.equipment[slot])){state.items=backup;return alert("В сумке нет свободной ячейки.")}state.equipment[slot]=equipped;selectedBagId=null;closeModal();save()})}};
+const openBagItem=id=>{const it=state.items.find(x=>x.id===id);if(!it)return;modal(esc(it.name),`<div class="row"><span style="font-size:40px">${esc(it.emoji)}</span><div><b>${esc(it.name)}</b><div class="tiny">Количество: ${it.qty} · Вес: ${it.weight} кг</div></div></div><p class="muted">${esc(it.description||"Нет описания.")}</p>${itemRulesDetails(it)}<div class="actions"><button id="minusQty" ${it.qty<=1?"disabled":""}>− 1</button><button id="plusQty" ${it.qty>=Number.MAX_SAFE_INTEGER?"disabled":""}>＋ 1</button><button id="equipItem" class="primary">Надеть</button><button id="removeItem" class="danger">Удалить</button></div>`);document.getElementById("minusQty").onclick=()=>{if(it.qty<=1)return;it.qty--;closeModal();save()};document.getElementById("plusQty").onclick=()=>{if(it.qty>=Number.MAX_SAFE_INTEGER)return;it.qty++;closeModal();save()};document.getElementById("removeItem").onclick=()=>{state.items=state.items.filter(x=>x.id!==id);selectedBagId=null;closeModal();save()};document.getElementById("equipItem").onclick=()=>{closeModal();modal("Выбрать слот",Object.keys(state.equipment).map(k=>`<button class="slotpick" data-pick="${esc(k)}" style="margin:4px">${esc(k)}</button>`).join(""));document.querySelectorAll("[data-pick]").forEach(btn=>btn.onclick=()=>{const slot=btn.dataset.pick,backup=state.items.map(x=>({...x})),equipped=takeOneFromBag(id);if(!equipped)return;if(state.equipment[slot]&&!addToBag(state.equipment[slot])){state.items=backup;return alert("В сумке нет свободной ячейки.")}state.equipment[slot]=equipped;selectedBagId=null;closeModal();save()})}};
 document.getElementById("inventory").onclick=e=>{const cell=e.target.closest(".slot");if(!cell)return;const slot=Number(cell.dataset.slot),id=Number(cell.dataset.id);if(selectedBagId!==null){if(id===selectedBagId){selectedBagId=null;render();openBagItem(id);return}const source=state.items.find(x=>x.id===selectedBagId),target=state.items.find(x=>x.slot===slot);if(source&&target&&sameStack(source,target)){let amount=source.qty;if(source.qty>1){const entered=prompt("Сколько предметов перенести? (1–"+source.qty+")",String(source.qty));if(entered===null)return;amount=Math.floor(Number(entered));if(!Number.isFinite(amount)||amount<1||amount>source.qty)return alert("Укажи количество от 1 до "+source.qty)}if(!moveBagItem(source.id,slot,amount))return alert("Не удалось объединить стопки.")}else if(!moveBagItem(selectedBagId,slot))return;selectedBagId=null;save();return}if(!id){pendingBagSlot=slot;document.getElementById("addItem").click();return}selectedBagId=id;render()};
 document.getElementById("inventory").ondragstart=e=>{const cell=e.target.closest(".slot.filled");if(!cell)return;e.dataTransfer.setData("text/plain",cell.dataset.id);e.dataTransfer.effectAllowed="move";selectedBagId=Number(cell.dataset.id)};
 document.getElementById("inventory").ondragover=e=>{if(e.target.closest(".slot"))e.preventDefault()};
@@ -233,8 +268,8 @@ render();
     {id:"treasure",name:"Сокровища"}
   ];
   const STANDARD_ITEMS = [
-    {id:"short-sword",name:"Короткий меч",emoji:"⚔️",categoryId:"weapon",weight:1,ac:0,description:"Лёгкое клинковое оружие."},
-    {id:"leather-armor",name:"Кожаный доспех",emoji:"🦺",categoryId:"armor",weight:5,ac:1,description:"Лёгкая броня."},
+    {id:"short-sword",name:"Короткий меч",emoji:"⚔️",categoryId:"weapon",weight:1,ac:0,description:"Лёгкое клинковое оружие.",kind:"weapon",schemaVersion:1,rulesetId:"dnd5e-2014",weapon:{weaponType:"martial",mode:"melee",damage:{dice:"1d6",type:"piercing"},range:null,properties:[{id:"finesse"},{id:"light"}],mastery:null}},
+    {id:"leather-armor",name:"Кожаный доспех",emoji:"🦺",categoryId:"armor",weight:5,ac:0,description:"Лёгкая броня.",kind:"armor",schemaVersion:1,rulesetId:"dnd5e-2014",armor:{armorType:"light",baseAC:11,dexterity:{applies:true,maxBonus:null},strengthRequirement:null,stealthDisadvantage:false}},
     {id:"healing-potion",name:"Зелье лечения",emoji:"🧪",categoryId:"potion",weight:.25,ac:0,description:"Алое зелье с целебным эффектом."},
     {id:"torch",name:"Факел",emoji:"🔥",categoryId:"gear",weight:.5,ac:0,description:"Источник света на ограниченное время."},
     {id:"hemp-rope",name:"Пеньковая верёвка, 15 м",emoji:"🪢",categoryId:"gear",weight:5,ac:0,description:"Прочная верёвка для походов и лазания."},
@@ -267,7 +302,14 @@ render();
           weight:Number.isFinite(weight) ? Math.max(0,weight) : 0,
           ac:Number.isFinite(ac) ? ac : 0,
           description:String(x.description || ""),
-          properties:Array.isArray(x.properties) ? x.properties : [],
+          properties:Array.isArray(x.properties) ? structuredClone(x.properties) : [],
+          schemaVersion:Number(x.schemaVersion)||1,
+          rulesetId:String(x.rulesetId||""),
+          kind:["weapon","armor","gear","consumable","treasure"].includes(x.kind)?x.kind:"",
+          weapon:x.weapon&&typeof x.weapon==="object"?structuredClone(x.weapon):null,
+          armor:x.armor&&typeof x.armor==="object"?structuredClone(x.armor):null,
+          modifiers:Array.isArray(x.modifiers)?structuredClone(x.modifiers):[],
+          source:x.source&&typeof x.source==="object"?structuredClone(x.source):null,
           basedOnId:x.basedOnId == null ? null : String(x.basedOnId),
           createdAt:String(x.createdAt || new Date().toISOString()),
           updatedAt:String(x.updatedAt || x.createdAt || new Date().toISOString())
@@ -302,7 +344,8 @@ render();
     const filtered = allEntries().filter(item => {
       if (scope !== "all" && item.source !== scope) return false;
       if (category !== "all" && item.categoryId !== category) return false;
-      const haystack = (item.name + " " + item.description).toLocaleLowerCase("ru");
+      const searchable = [item.name,item.description,item.kind,item.rulesetId,item.weapon?.weaponType,item.weapon?.mode,item.weapon?.damage?.dice,item.weapon?.damage?.type,item.weapon?.mastery,(item.weapon?.properties||[]).map(p=>p.id).join(" "),item.armor?.armorType].filter(Boolean).join(" ");
+      const haystack = searchable.toLocaleLowerCase("ru");
       return !search || haystack.includes(search);
     });
     if (!filtered.length) {
@@ -315,14 +358,16 @@ render();
       const cat = byId(item.categoryId);
       const sourceLabel = item.source === "standard" ? "Каталог Tavern" : "Моя библиотека";
       const actions = '<button class="primary" data-library-add="' + esc(item.id) + '" data-source="' + item.source + '">В сумку</button>' +
-        (item.source === "personal"
-          ? '<button data-library-edit="' + esc(item.id) + '">Изменить</button><button class="danger" data-library-delete="' + esc(item.id) + '">Удалить</button>'
-          : '');
+        '<button data-library-details="' + esc(item.id) + '" data-source="' + item.source + '">Подробнее</button>' +
+        (item.source === "standard"
+          ? '<button data-library-copy="' + esc(item.id) + '">Скопировать</button>'
+          : '<button data-library-edit="' + esc(item.id) + '">Изменить</button><button class="danger" data-library-delete="' + esc(item.id) + '">Удалить</button>');
       return '<article class="library-item"><div class="library-item-head"><span class="library-item-icon">' + esc(item.emoji) +
         '</span><div style="min-width:0;flex:1"><b>' + esc(item.name) + '</b><div class="library-item-meta">' +
-        esc(cat.name) + ' · ' + sourceLabel + ' · ' + Number(item.weight || 0) + ' кг' +
+        esc(cat.name) + ' · ' + sourceLabel + (item.rulesetId ? ' · ' + (item.rulesetId==="dnd5e-2014"?"D&D 2014":item.rulesetId==="dnd5e-2024"?"D&D 2024":esc(item.rulesetId)) : "") + ' · ' + Number(item.weight || 0) + ' кг' +
         (Number(item.ac) ? ' · бонус КД ' + (Number(item.ac) > 0 ? "+" : "") + Number(item.ac) : '') +
         '</div></div></div>' +
+        (item.kind==="weapon"&&item.weapon?'<div class="library-item-description">Оружие · '+esc(item.weapon.damage?.dice||"Урон не указан")+' '+esc(item.weapon.damage?.type||"")+' · '+esc((item.weapon.properties||[]).map(p=>weaponPropertyLabel(p.id)).join(", ")||"без свойств")+'</div>':item.kind==="armor"&&item.armor?'<div class="library-item-description">Броня · '+esc(item.armor.armorType==="shield"?"Щит":"КД "+(item.armor.baseAC??"не указан"))+' · '+(item.armor.stealthDisadvantage?"помеха на Скрытность":"без помехи на Скрытность")+'</div>':'') +
         (item.description ? '<div class="library-item-description">' + esc(item.description) + '</div>' : '') +
         '<div class="library-item-actions">' + actions + '</div></article>';
     }).join("");
@@ -337,7 +382,14 @@ render();
       weight:template.weight,
       ac:template.ac,
       description:template.description,
-      properties:[],
+      properties:Array.isArray(template.properties)?structuredClone(template.properties):[],
+      schemaVersion:1,
+      rulesetId:template.rulesetId||"",
+      kind:template.kind||"",
+      weapon:template.weapon?structuredClone(template.weapon):null,
+      armor:template.armor?structuredClone(template.armor):null,
+      modifiers:Array.isArray(template.modifiers)?structuredClone(template.modifiers):[],
+      source:template.source?structuredClone(template.source):null,
       basedOnId:template.basedOnId || null,
       createdAt:new Date().toISOString(),
       updatedAt:new Date().toISOString()
@@ -345,30 +397,48 @@ render();
   };
   const openTemplateForm = existing => {
     const editing = !!existing;
-    const item = existing || {name:"",emoji:"🎒",categoryId:"uncategorized",weight:0,ac:0,description:""};
+    const item = existing || {name:"",emoji:"🎒",categoryId:"uncategorized",weight:0,ac:0,description:"",kind:"",rulesetId:""};
     modal(editing ? "Изменить предмет библиотеки" : "Новый предмет библиотеки",
       '<div class="field"><label>Название</label><input id="libName" maxlength="100" value="' + esc(item.name) + '" placeholder="Например, амулет защиты"></div>' +
       '<div class="grid2"><div class="field"><label>Значок</label><input id="libEmoji" maxlength="12" value="' + esc(item.emoji) + '"></div>' +
       '<div class="field"><label>Категория</label><select id="libCategory">' + categoryOptions(item.categoryId) + '</select></div>' +
       '<div class="field"><label>Вес, кг</label><input id="libWeight" type="number" min="0" step="0.01" value="' + Number(item.weight || 0) + '"></div>' +
-      '<div class="field"><label>Бонус к КД</label><input id="libAC" type="number" step="any" value="' + Number(item.ac || 0) + '"></div></div>' +
-      '<div class="field"><label>Описание</label><textarea id="libDescription" maxlength="2000">' + esc(item.description) + '</textarea></div>' +
+      '<div class="field"><label>Старый дополнительный бонус к КД</label><input id="libAC" type="number" step="any" value="' + Number(item.ac || 0) + '"></div></div>' +
+      '<div class="grid2"><div class="field"><label>Тип данных</label><select id="libKind"><option value="">Обычный предмет</option><option value="gear">Снаряжение</option><option value="consumable">Расходник</option><option value="treasure">Сокровище</option><option value="weapon">Оружие</option><option value="armor">Доспех или щит</option></select></div><div class="field"><label>Редакция правил</label><select id="libRuleset"><option value="">Не указана</option><option value="dnd5e-2014">D&D 5e · 2014</option><option value="dnd5e-2024">D&D 5e · 2024</option></select></div></div><div id="weaponFields" class="hidden"><h3>Характеристики оружия</h3><div class="grid2"><div class="field"><label>Тип оружия</label><select id="libWeaponType"><option value="simple">Простое</option><option value="martial">Воинское</option></select></div><div class="field"><label>Применение</label><select id="libWeaponMode"><option value="melee">Рукопашное</option><option value="ranged">Дальнобойное</option></select></div><div class="field"><label>Урон, кости</label><input id="libDamageDice" placeholder="например, 1d8"></div><div class="field"><label>Урон двумя руками, кости (если применимо)</label><input id="libVersatileDice" placeholder="например, 1d10"></div><div class="field"><label>Тип урона</label><select id="libDamageType"><option value="slashing">Рубящий</option><option value="piercing">Колющий</option><option value="bludgeoning">Дробящий</option></select></div><div class="field"><label>Дальность обычная, ед. правил</label><input id="libRangeNormal" type="number" min="0"></div><div class="field"><label>Дальность максимальная, ед. правил</label><input id="libRangeLong" type="number" min="0"></div><div class="field"><label>Свойства через запятую</label><input id="libWeaponProperties" placeholder="finesse, light, thrown"></div><div class="field"><label>Мастерство (2024)</label><input id="libMastery" placeholder="например, vex"></div></div></div><div id="armorFields" class="hidden"><h3>Характеристики брони</h3><div class="grid2"><div class="field"><label>Тип</label><select id="libArmorType"><option value="light">Лёгкая</option><option value="medium">Средняя</option><option value="heavy">Тяжёлая</option><option value="shield">Щит</option></select></div><div class="field"><label>Базовый КД / бонус щита</label><input id="libArmorAC" type="number" min="0" step="1"></div><div class="field"><label>Ловкость применяется?</label><select id="libDexApplies"><option value="yes">Да</option><option value="no">Нет</option></select></div><div class="field"><label>Максимальный бонус Ловкости</label><input id="libDexMax" type="number" min="0" placeholder="пусто = без ограничения"></div><div class="field"><label>Требование Силы</label><input id="libStrength" type="number" min="0"></div><div class="field"><label>Помеха на Скрытность?</label><select id="libStealth"><option value="no">Нет</option><option value="yes">Да</option></select></div></div></div><div class="field"><label>Описание</label><textarea id="libDescription" maxlength="2000">' + esc(item.description) + '</textarea></div>' +
       '<div class="tiny">Это шаблон библиотеки. Уже добавленные персонажам экземпляры не изменятся.</div>' +
       '<div class="actions"><button class="primary" id="saveLibraryTemplate">Сохранить</button></div>');
+    el("libKind").value = item.kind || (item.weapon?"weapon":item.armor?"armor":"");
+    el("libRuleset").value = item.rulesetId || "";
+    if(item.weapon){el("libWeaponType").value=item.weapon.weaponType||"simple";el("libWeaponMode").value=item.weapon.mode||"melee";el("libDamageDice").value=item.weapon.damage?.dice||"";el("libVersatileDice").value=item.weapon.versatileDamage?.dice||"";el("libDamageType").value=item.weapon.damage?.type||"slashing";el("libRangeNormal").value=item.weapon.range?.normal??"";el("libRangeLong").value=item.weapon.range?.long??"";el("libWeaponProperties").value=(item.weapon.properties||[]).map(p=>p.id).join(", ");el("libMastery").value=item.weapon.mastery||"";}
+    if(item.armor){el("libArmorType").value=item.armor.armorType||"light";el("libArmorAC").value=item.armor.armorType==="shield"?(item.armor.shieldBonus??2):(item.armor.baseAC??"");el("libDexApplies").value=item.armor.dexterity?.applies===false?"no":"yes";el("libDexMax").value=item.armor.dexterity?.maxBonus??"";el("libStrength").value=item.armor.strengthRequirement??"";el("libStealth").value=item.armor.stealthDisadvantage?"yes":"no";}
+    const syncSpecialFields=()=>{el("weaponFields").classList.toggle("hidden",el("libKind").value!=="weapon");el("armorFields").classList.toggle("hidden",el("libKind").value!=="armor")};
+    el("libKind").onchange=syncSpecialFields;
+    el("libArmorType").onchange=()=>{const type=el("libArmorType").value;if(type==="light"){el("libDexApplies").value="yes";el("libDexMax").value="";}if(type==="medium"){el("libDexApplies").value="yes";if(el("libDexMax").value==="")el("libDexMax").value="2";}if(type==="heavy"||type==="shield"){el("libDexApplies").value="no";el("libDexMax").value="";}if(type==="shield"&&!el("libArmorAC").value)el("libArmorAC").value="2";};
+    el("libArmorType").onchange();
+    syncSpecialFields();
     el("saveLibraryTemplate").onclick = () => {
       const name = el("libName").value.trim();
       const weight = Number(el("libWeight").value);
       const ac = Number(el("libAC").value);
       if (!name) return alert("Укажи название предмета.");
       if (!Number.isFinite(weight) || weight < 0) return alert("Вес должен быть неотрицательным числом.");
-      if (!Number.isFinite(ac)) return alert("Бонус к КД должен быть числом.");
+      if (!Number.isFinite(ac)) return alert("Дополнительный бонус к КД должен быть числом.");
+      const kind=el("libKind").value,rulesetId=el("libRuleset").value;
+      if((kind==="weapon"||kind==="armor")&&!rulesetId)return alert("Для оружия и брони укажи редакцию правил.");
+      if(kind==="weapon"){const dicePattern=/^\d+d\d+(?:[+-]\d+)?$/i;if(!dicePattern.test(el("libDamageDice").value.trim()))return alert("Укажи кости урона в формате вроде 1d8.");if(el("libVersatileDice").value.trim()&&!dicePattern.test(el("libVersatileDice").value.trim()))return alert("Укажи двуручный урон в формате вроде 1d10.");const normal=el("libRangeNormal").value,long=el("libRangeLong").value;if((normal!==""&&(!Number.isFinite(Number(normal))||Number(normal)<0))||(long!==""&&(!Number.isFinite(Number(long))||Number(long)<0)))return alert("Дальность должна быть неотрицательным числом.");if(normal!==""&&long!==""&&Number(long)<Number(normal))return alert("Максимальная дальность не может быть меньше обычной.");}
+      if(kind==="armor"){const armorType=el("libArmorType").value,armorValue=Number(el("libArmorAC").value),strength=el("libStrength").value;if(!Number.isFinite(armorValue)||armorValue<1)return alert(armorType==="shield"?"Укажи бонус щита.":"Укажи базовый КД доспеха.");if(el("libDexMax").value!==""&&(!Number.isFinite(Number(el("libDexMax").value))||Number(el("libDexMax").value)<0))return alert("Максимальный бонус Ловкости должен быть неотрицательным числом.");if(strength!==""&&(!Number.isFinite(Number(strength))||Number(strength)<0))return alert("Требование Силы должно быть неотрицательным числом.");}
       const values = {
         name,
         emoji:el("libEmoji").value.trim() || "🎒",
         categoryId:el("libCategory").value,
         weight,
         ac,
-        description:el("libDescription").value
+        description:el("libDescription").value,
+        schemaVersion:1,
+        rulesetId:rulesetId,
+        kind:kind,
+        weapon:el("libKind").value==="weapon"?{weaponType:el("libWeaponType").value,mode:el("libWeaponMode").value,damage:{dice:el("libDamageDice").value.trim(),type:el("libDamageType").value},versatileDamage:el("libVersatileDice").value.trim()?{dice:el("libVersatileDice").value.trim(),type:el("libDamageType").value}:null,range:(el("libRangeNormal").value!==""||el("libRangeLong").value!=="")?{normal:el("libRangeNormal").value===""?null:Number(el("libRangeNormal").value),long:el("libRangeLong").value===""?null:Number(el("libRangeLong").value)}:null,properties:el("libWeaponProperties").value.split(",").map(x=>x.trim()).filter(Boolean).map(id=>({id})),mastery:el("libMastery").value.trim()||null}:null,
+        armor:el("libKind").value==="armor"?{armorType:el("libArmorType").value,baseAC:el("libArmorType").value==="shield"?null:Number(el("libArmorAC").value),shieldBonus:el("libArmorType").value==="shield"?Number(el("libArmorAC").value)||2:0,dexterity:{applies:el("libDexApplies").value==="yes",maxBonus:el("libDexMax").value===""?null:Number(el("libDexMax").value)},strengthRequirement:el("libStrength").value===""?null:Number(el("libStrength").value),stealthDisadvantage:el("libStealth").value==="yes"}:null
       };
       if (editing) {
         Object.assign(existing, values, {updatedAt:new Date().toISOString()});
@@ -394,7 +464,14 @@ render();
       weight:Number(template.weight) || 0,
       ac:Number(template.ac) || 0,
       description:template.description || "",
-      properties:Array.isArray(template.properties) ? structuredClone(template.properties) : []
+      properties:Array.isArray(template.properties) ? structuredClone(template.properties) : [],
+      schemaVersion:template.schemaVersion||1,
+      rulesetId:template.rulesetId||"",
+      kind:template.kind||"",
+      weapon:template.weapon?structuredClone(template.weapon):null,
+      armor:template.armor?structuredClone(template.armor):null,
+      modifiers:Array.isArray(template.modifiers)?structuredClone(template.modifiers):[],
+      source:template.source?structuredClone(template.source):null
     };
     const wasChoosingCell = Number.isInteger(pendingBagSlot);
     const targetSlot = wasChoosingCell ? pendingBagSlot : freeBagSlot();
@@ -486,6 +563,23 @@ render();
         ? STANDARD_ITEMS.find(x => x.id === add.dataset.libraryAdd)
         : state.library.templates.find(x => x.id === add.dataset.libraryAdd);
       if (template) addTemplateToBag(template, source);
+      return;
+    }
+    const details = event.target.closest("[data-library-details]");
+    if (details) {
+      const source = details.dataset.source;
+      const item = source === "standard"
+        ? STANDARD_ITEMS.find(x => x.id === details.dataset.libraryDetails)
+        : state.library.templates.find(x => x.id === details.dataset.libraryDetails);
+      if (item) openLibraryDetails(item,byId(item.categoryId).name);
+      return;
+    }
+    const copy = event.target.closest("[data-library-copy]");
+    if (copy) {
+      const original = STANDARD_ITEMS.find(x => x.id === copy.dataset.libraryCopy);
+      if (!original) return;
+      createTemplate({...original,basedOnId:"standard:"+original.id});
+      save();
       return;
     }
     const edit = event.target.closest("[data-library-edit]");
