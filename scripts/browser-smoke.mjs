@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { chromium } from "playwright";
 
 const html = await readFile(new URL("../index.html", import.meta.url));
