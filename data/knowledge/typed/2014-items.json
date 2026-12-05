@@ -3,8 +3,8 @@
   "sourceCommit": "cecde944c90b50e630aad031b76af35933805013",
   "parserVersion": "1.0.0",
   "entityType": "item",
-  "candidateCount": 339,
-  "typedCount": 339,
+  "candidateCount": 352,
+  "typedCount": 352,
   "rejectedCount": 0,
   "records": [
     {
@@ -10118,6 +10118,547 @@
         ],
         "parsing": {
           "method": "srd-equipment-table-parser-v1",
+          "sourceYear": "2014"
+        }
+      }
+    },
+    {
+      "id": "dnd5e-2014.armor.padded",
+      "type": "armor",
+      "rulesetId": "dnd5e-2014",
+      "name": "Padded",
+      "aliases": [],
+      "summary": "Padded · AC 11",
+      "tags": [
+        "equipment",
+        "armor",
+        "2014"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "category": "armor",
+        "armorCategory": "light",
+        "baseAC": 11,
+        "dexterityModifier": "full",
+        "stealthDisadvantage": true,
+        "isShield": false,
+        "weight": 8,
+        "cost": {
+          "quantity": 5,
+          "denomination": "gp"
+        },
+        "sourceRow": [
+          "Padded",
+          "5 gp",
+          "11 + Dex modifier",
+          "-",
+          "Disadvantage",
+          "8 lb."
+        ],
+        "parsing": {
+          "method": "srd-armor-markdown-parser-v1",
+          "sourceYear": "2014"
+        }
+      }
+    },
+    {
+      "id": "dnd5e-2014.armor.leather",
+      "type": "armor",
+      "rulesetId": "dnd5e-2014",
+      "name": "Leather",
+      "aliases": [],
+      "summary": "Leather · AC 11",
+      "tags": [
+        "equipment",
+        "armor",
+        "2014"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "category": "armor",
+        "armorCategory": "light",
+        "baseAC": 11,
+        "dexterityModifier": "full",
+        "stealthDisadvantage": false,
+        "isShield": false,
+        "weight": 10,
+        "cost": {
+          "quantity": 10,
+          "denomination": "gp"
+        },
+        "sourceRow": [
+          "Leather",
+          "10 gp",
+          "11 + Dex modifier",
+          "-",
+          "-",
+          "10 lb."
+        ],
+        "parsing": {
+          "method": "srd-armor-markdown-parser-v1",
+          "sourceYear": "2014"
+        }
+      }
+    },
+    {
+      "id": "dnd5e-2014.armor.studded-leather",
+      "type": "armor",
+      "rulesetId": "dnd5e-2014",
+      "name": "Studded leather",
+      "aliases": [],
+      "summary": "Studded leather · AC 12",
+      "tags": [
+        "equipment",
+        "armor",
+        "2014"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "category": "armor",
+        "armorCategory": "light",
+        "baseAC": 12,
+        "dexterityModifier": "full",
+        "stealthDisadvantage": false,
+        "isShield": false,
+        "weight": 13,
+        "cost": {
+          "quantity": 45,
+          "denomination": "gp"
+        },
+        "sourceRow": [
+          "Studded leather",
+          "45 gp",
+          "12 + Dex modifier",
+          "-",
+          "-",
+          "13 lb."
+        ],
+        "parsing": {
+          "method": "srd-armor-markdown-parser-v1",
+          "sourceYear": "2014"
+        }
+      }
+    },
+    {
+      "id": "dnd5e-2014.armor.hide",
+      "type": "armor",
+      "rulesetId": "dnd5e-2014",
+      "name": "Hide",
+      "aliases": [],
+      "summary": "Hide · AC 12",
+      "tags": [
+        "equipment",
+        "armor",
+        "2014"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "category": "armor",
+        "armorCategory": "medium",
+        "baseAC": 12,
+        "dexterityModifier": "capped",
+        "stealthDisadvantage": false,
+        "isShield": false,
+        "dexterityCap": 2,
+        "weight": 12,
+        "cost": {
+          "quantity": 10,
+          "denomination": "gp"
+        },
+        "sourceRow": [
+          "Hide",
+          "10 gp",
+          "12 + Dex modifier (max 2)",
+          "-",
+          "-",
+          "12 lb."
+        ],
+        "parsing": {
+          "method": "srd-armor-markdown-parser-v1",
+          "sourceYear": "2014"
+        }
+      }
+    },
+    {
+      "id": "dnd5e-2014.armor.chain-shirt",
+      "type": "armor",
+      "rulesetId": "dnd5e-2014",
+      "name": "Chain shirt",
+      "aliases": [],
+      "summary": "Chain shirt · AC 13",
+      "tags": [
+        "equipment",
+        "armor",
+        "2014"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "category": "armor",
+        "armorCategory": "medium",
+        "baseAC": 13,
+        "dexterityModifier": "capped",
+        "stealthDisadvantage": false,
+        "isShield": false,
+        "dexterityCap": 2,
+        "weight": 20,
+        "cost": {
+          "quantity": 50,
+          "denomination": "gp"
+        },
+        "sourceRow": [
+          "Chain shirt",
+          "50 gp",
+          "13 + Dex modifier (max 2)",
+          "-",
+          "-",
+          "20 lb."
+        ],
+        "parsing": {
+          "method": "srd-armor-markdown-parser-v1",
+          "sourceYear": "2014"
+        }
+      }
+    },
+    {
+      "id": "dnd5e-2014.armor.scale-mail",
+      "type": "armor",
+      "rulesetId": "dnd5e-2014",
+      "name": "Scale mail",
+      "aliases": [],
+      "summary": "Scale mail · AC 14",
+      "tags": [
+        "equipment",
+        "armor",
+        "2014"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "category": "armor",
+        "armorCategory": "medium",
+        "baseAC": 14,
+        "dexterityModifier": "capped",
+        "stealthDisadvantage": true,
+        "isShield": false,
+        "dexterityCap": 2,
+        "weight": 45,
+        "cost": {
+          "quantity": 50,
+          "denomination": "gp"
+        },
+        "sourceRow": [
+          "Scale mail",
+          "50 gp",
+          "14 + Dex modifier (max 2)",
+          "-",
+          "Disadvantage",
+          "45 lb."
+        ],
+        "parsing": {
+          "method": "srd-armor-markdown-parser-v1",
+          "sourceYear": "2014"
+        }
+      }
+    },
+    {
+      "id": "dnd5e-2014.armor.breastplate",
+      "type": "armor",
+      "rulesetId": "dnd5e-2014",
+      "name": "Breastplate",
+      "aliases": [],
+      "summary": "Breastplate · AC 14",
+      "tags": [
+        "equipment",
+        "armor",
+        "2014"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "category": "armor",
+        "armorCategory": "medium",
+        "baseAC": 14,
+        "dexterityModifier": "capped",
+        "stealthDisadvantage": false,
+        "isShield": false,
+        "dexterityCap": 2,
+        "weight": 20,
+        "cost": {
+          "quantity": 400,
+          "denomination": "gp"
+        },
+        "sourceRow": [
+          "Breastplate",
+          "400 gp",
+          "14 + Dex modifier (max 2)",
+          "-",
+          "-",
+          "20 lb."
+        ],
+        "parsing": {
+          "method": "srd-armor-markdown-parser-v1",
+          "sourceYear": "2014"
+        }
+      }
+    },
+    {
+      "id": "dnd5e-2014.armor.half-plate",
+      "type": "armor",
+      "rulesetId": "dnd5e-2014",
+      "name": "Half plate",
+      "aliases": [],
+      "summary": "Half plate · AC 15",
+      "tags": [
+        "equipment",
+        "armor",
+        "2014"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "category": "armor",
+        "armorCategory": "medium",
+        "baseAC": 15,
+        "dexterityModifier": "capped",
+        "stealthDisadvantage": true,
+        "isShield": false,
+        "dexterityCap": 2,
+        "weight": 40,
+        "cost": {
+          "quantity": 750,
+          "denomination": "gp"
+        },
+        "sourceRow": [
+          "Half plate",
+          "750 gp",
+          "15 + Dex modifier (max 2)",
+          "-",
+          "Disadvantage",
+          "40 lb."
+        ],
+        "parsing": {
+          "method": "srd-armor-markdown-parser-v1",
+          "sourceYear": "2014"
+        }
+      }
+    },
+    {
+      "id": "dnd5e-2014.armor.ring-mail",
+      "type": "armor",
+      "rulesetId": "dnd5e-2014",
+      "name": "Ring mail",
+      "aliases": [],
+      "summary": "Ring mail · AC 14",
+      "tags": [
+        "equipment",
+        "armor",
+        "2014"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "category": "armor",
+        "armorCategory": "heavy",
+        "baseAC": 14,
+        "dexterityModifier": "none",
+        "stealthDisadvantage": true,
+        "isShield": false,
+        "weight": 40,
+        "cost": {
+          "quantity": 30,
+          "denomination": "gp"
+        },
+        "sourceRow": [
+          "Ring mail",
+          "30 gp",
+          "14",
+          "-",
+          "Disadvantage",
+          "40 lb."
+        ],
+        "parsing": {
+          "method": "srd-armor-markdown-parser-v1",
+          "sourceYear": "2014"
+        }
+      }
+    },
+    {
+      "id": "dnd5e-2014.armor.chain-mail",
+      "type": "armor",
+      "rulesetId": "dnd5e-2014",
+      "name": "Chain mail",
+      "aliases": [],
+      "summary": "Chain mail · AC 16",
+      "tags": [
+        "equipment",
+        "armor",
+        "2014"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "category": "armor",
+        "armorCategory": "heavy",
+        "baseAC": 16,
+        "dexterityModifier": "none",
+        "stealthDisadvantage": true,
+        "isShield": false,
+        "strengthRequirement": 13,
+        "weight": 55,
+        "cost": {
+          "quantity": 75,
+          "denomination": "gp"
+        },
+        "sourceRow": [
+          "Chain mail",
+          "75 gp",
+          "16",
+          "Str 13",
+          "Disadvantage",
+          "55 lb."
+        ],
+        "parsing": {
+          "method": "srd-armor-markdown-parser-v1",
+          "sourceYear": "2014"
+        }
+      }
+    },
+    {
+      "id": "dnd5e-2014.armor.splint",
+      "type": "armor",
+      "rulesetId": "dnd5e-2014",
+      "name": "Splint",
+      "aliases": [],
+      "summary": "Splint · AC 17",
+      "tags": [
+        "equipment",
+        "armor",
+        "2014"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "category": "armor",
+        "armorCategory": "heavy",
+        "baseAC": 17,
+        "dexterityModifier": "none",
+        "stealthDisadvantage": true,
+        "isShield": false,
+        "strengthRequirement": 15,
+        "weight": 60,
+        "cost": {
+          "quantity": 200,
+          "denomination": "gp"
+        },
+        "sourceRow": [
+          "Splint",
+          "200 gp",
+          "17",
+          "Str 15",
+          "Disadvantage",
+          "60 lb."
+        ],
+        "parsing": {
+          "method": "srd-armor-markdown-parser-v1",
+          "sourceYear": "2014"
+        }
+      }
+    },
+    {
+      "id": "dnd5e-2014.armor.plate",
+      "type": "armor",
+      "rulesetId": "dnd5e-2014",
+      "name": "Plate",
+      "aliases": [],
+      "summary": "Plate · AC 18",
+      "tags": [
+        "equipment",
+        "armor",
+        "2014"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "category": "armor",
+        "armorCategory": "heavy",
+        "baseAC": 18,
+        "dexterityModifier": "none",
+        "stealthDisadvantage": true,
+        "isShield": false,
+        "strengthRequirement": 15,
+        "weight": 65,
+        "cost": {
+          "quantity": 1500,
+          "denomination": "gp"
+        },
+        "sourceRow": [
+          "Plate",
+          "1,500 gp",
+          "18",
+          "Str 15",
+          "Disadvantage",
+          "65 lb."
+        ],
+        "parsing": {
+          "method": "srd-armor-markdown-parser-v1",
+          "sourceYear": "2014"
+        }
+      }
+    },
+    {
+      "id": "dnd5e-2014.armor.shield",
+      "type": "armor",
+      "rulesetId": "dnd5e-2014",
+      "name": "Shield",
+      "aliases": [],
+      "summary": "Shield · AC 2",
+      "tags": [
+        "equipment",
+        "armor",
+        "2014"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "content": {
+        "category": "shield",
+        "armorCategory": "shield",
+        "baseAC": 2,
+        "dexterityModifier": "none",
+        "stealthDisadvantage": false,
+        "isShield": true,
+        "weight": 6,
+        "cost": {
+          "quantity": 10,
+          "denomination": "gp"
+        },
+        "sourceRow": [
+          "Shield",
+          "10 gp",
+          "+2",
+          "-",
+          "-",
+          "6 lb."
+        ],
+        "parsing": {
+          "method": "srd-armor-markdown-parser-v1",
           "sourceYear": "2014"
         }
       }

@@ -6,7 +6,7 @@
   "translationSourceId": "omnisgm-russian-srd",
   "licenseId": "cc-by-4.0",
   "fileCount": 31,
-  "recordCount": 893,
+  "recordCount": 900,
   "records": [
     {
       "id": "dnd5e-2014.localized.13-magicitems-md.entry.0",
@@ -24592,6 +24592,122 @@
       "id": "dnd5e-2014.localized.09-equipment-md.entry.1",
       "type": "rule",
       "rulesetId": "dnd5e-2014",
+      "name": "Стёганый",
+      "aliases": [
+        "Padded"
+      ],
+      "summary": "Стёганый",
+      "tags": [
+        "reference",
+        "equipment",
+        "2014",
+        "ru"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "translationSourceId": "omnisgm-russian-srd",
+      "translationLicenseId": "cc-by-4.0",
+      "content": {
+        "documentType": "equipment",
+        "sourcePath": "09_Equipment.md",
+        "sourceRepository": "OmnisGM-App/OmnisGM-Rules",
+        "sourceCommit": "b9ac7f601c16b4f39d7faeef273493412c3e66b5",
+        "markdown": "### Стёганый (Padded)\n\n| Доспех                  | Стоимость | Класс Доспеха (КД)              | Сила   | Скрытность | Вес      |\n|---|---|---|---|---|---|\n| Стёганый                 | 5 зм      | 11 + модификатор Лов             | -      | Помеха     | 8 фнт.  |",
+        "language": "ru"
+      }
+    },
+    {
+      "id": "dnd5e-2014.localized.09-equipment-md.entry.2",
+      "type": "rule",
+      "rulesetId": "dnd5e-2014",
+      "name": "Кожаный",
+      "aliases": [
+        "Leather"
+      ],
+      "summary": "Кожаный",
+      "tags": [
+        "reference",
+        "equipment",
+        "2014",
+        "ru"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "translationSourceId": "omnisgm-russian-srd",
+      "translationLicenseId": "cc-by-4.0",
+      "content": {
+        "documentType": "equipment",
+        "sourcePath": "09_Equipment.md",
+        "sourceRepository": "OmnisGM-App/OmnisGM-Rules",
+        "sourceCommit": "b9ac7f601c16b4f39d7faeef273493412c3e66b5",
+        "markdown": "### Кожаный (Leather)\n\n| Доспех                  | Стоимость | Класс Доспеха (КД)              | Сила   | Скрытность | Вес      |\n|---|---|---|---|---|---|\n| Кожаный                  | 10 зм     | 11 + модификатор Лов             | -      | -          | 10 фнт. |",
+        "language": "ru"
+      }
+    },
+    {
+      "id": "dnd5e-2014.localized.09-equipment-md.entry.3",
+      "type": "rule",
+      "rulesetId": "dnd5e-2014",
+      "name": "Проклёпанный кожаный",
+      "aliases": [
+        "Studded Leather"
+      ],
+      "summary": "Проклёпанный кожаный",
+      "tags": [
+        "reference",
+        "equipment",
+        "2014",
+        "ru"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "translationSourceId": "omnisgm-russian-srd",
+      "translationLicenseId": "cc-by-4.0",
+      "content": {
+        "documentType": "equipment",
+        "sourcePath": "09_Equipment.md",
+        "sourceRepository": "OmnisGM-App/OmnisGM-Rules",
+        "sourceCommit": "b9ac7f601c16b4f39d7faeef273493412c3e66b5",
+        "markdown": "### Проклёпанный кожаный (Studded Leather)\n\n| Доспех                  | Стоимость | Класс Доспеха (КД)              | Сила   | Скрытность | Вес      |\n|---|---|---|---|---|---|\n| Проклёпанный кожаный     | 45 зм     | 12 + модификатор Лов             | -      | -          | 13 фнт. |",
+        "language": "ru"
+      }
+    },
+    {
+      "id": "dnd5e-2014.reference.06-gameplay-order-of-combat.hide.208",
+      "type": "rule",
+      "rulesetId": "dnd5e-2014",
+      "name": "Шкурный",
+      "aliases": [
+        "Hide"
+      ],
+      "summary": "Шкурный",
+      "tags": [
+        "reference",
+        "equipment",
+        "2014",
+        "ru"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "translationSourceId": "omnisgm-russian-srd",
+      "translationLicenseId": "cc-by-4.0",
+      "content": {
+        "documentType": "equipment",
+        "sourcePath": "09_Equipment.md",
+        "sourceRepository": "OmnisGM-App/OmnisGM-Rules",
+        "sourceCommit": "b9ac7f601c16b4f39d7faeef273493412c3e66b5",
+        "markdown": "### Шкурный (Hide)\n\n| Доспех                  | Стоимость | Класс Доспеха (КД)              | Сила   | Скрытность | Вес      |\n|---|---|---|---|---|---|\n| Шкурный                  | 10 зм     | 12 + модификатор Лов (макс. 2)   | -      | -          | 12 фнт. |",
+        "language": "ru"
+      }
+    },
+    {
+      "id": "dnd5e-2014.localized.09-equipment-md.entry.5",
+      "type": "rule",
+      "rulesetId": "dnd5e-2014",
       "name": "Кольчужная рубаха",
       "aliases": [
         "Chain Shirt"
@@ -24618,7 +24734,36 @@
       }
     },
     {
-      "id": "dnd5e-2014.localized.09-equipment-md.entry.2",
+      "id": "dnd5e-2014.localized.09-equipment-md.entry.6",
+      "type": "rule",
+      "rulesetId": "dnd5e-2014",
+      "name": "Чешуйчатый",
+      "aliases": [
+        "Scale Mail"
+      ],
+      "summary": "Чешуйчатый",
+      "tags": [
+        "reference",
+        "equipment",
+        "2014",
+        "ru"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "translationSourceId": "omnisgm-russian-srd",
+      "translationLicenseId": "cc-by-4.0",
+      "content": {
+        "documentType": "equipment",
+        "sourcePath": "09_Equipment.md",
+        "sourceRepository": "OmnisGM-App/OmnisGM-Rules",
+        "sourceCommit": "b9ac7f601c16b4f39d7faeef273493412c3e66b5",
+        "markdown": "### Чешуйчатый (Scale Mail)\n\n| Доспех                  | Стоимость | Класс Доспеха (КД)              | Сила   | Скрытность | Вес      |\n|---|---|---|---|---|---|\n| Чешуйчатый               | 50 зм     | 14 + модификатор Лов (макс. 2)   | -      | Помеха     | 45 фнт. |",
+        "language": "ru"
+      }
+    },
+    {
+      "id": "dnd5e-2014.localized.09-equipment-md.entry.7",
       "type": "rule",
       "rulesetId": "dnd5e-2014",
       "name": "Кираса",
@@ -24647,7 +24792,7 @@
       }
     },
     {
-      "id": "dnd5e-2014.localized.09-equipment-md.entry.3",
+      "id": "dnd5e-2014.localized.09-equipment-md.entry.8",
       "type": "rule",
       "rulesetId": "dnd5e-2014",
       "name": "Полулаты",
@@ -24676,7 +24821,36 @@
       }
     },
     {
-      "id": "dnd5e-2014.localized.09-equipment-md.entry.4",
+      "id": "dnd5e-2014.localized.09-equipment-md.entry.9",
+      "type": "rule",
+      "rulesetId": "dnd5e-2014",
+      "name": "Колечный",
+      "aliases": [
+        "Ring Mail"
+      ],
+      "summary": "Колечный",
+      "tags": [
+        "reference",
+        "equipment",
+        "2014",
+        "ru"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "translationSourceId": "omnisgm-russian-srd",
+      "translationLicenseId": "cc-by-4.0",
+      "content": {
+        "documentType": "equipment",
+        "sourcePath": "09_Equipment.md",
+        "sourceRepository": "OmnisGM-App/OmnisGM-Rules",
+        "sourceCommit": "b9ac7f601c16b4f39d7faeef273493412c3e66b5",
+        "markdown": "### Колечный (Ring Mail)\n\n| Доспех                  | Стоимость | Класс Доспеха (КД)              | Сила   | Скрытность | Вес      |\n|---|---|---|---|---|---|\n| Колечный                 | 30 зм     | 14                               | -      | Помеха     | 40 фнт. |",
+        "language": "ru"
+      }
+    },
+    {
+      "id": "dnd5e-2014.localized.09-equipment-md.entry.10",
       "type": "rule",
       "rulesetId": "dnd5e-2014",
       "name": "Кольчуга",
@@ -24705,7 +24879,36 @@
       }
     },
     {
-      "id": "dnd5e-2014.localized.09-equipment-md.entry.5",
+      "id": "dnd5e-2014.localized.09-equipment-md.entry.11",
+      "type": "rule",
+      "rulesetId": "dnd5e-2014",
+      "name": "Наборный",
+      "aliases": [
+        "Splint Armor"
+      ],
+      "summary": "Наборный",
+      "tags": [
+        "reference",
+        "equipment",
+        "2014",
+        "ru"
+      ],
+      "relations": [],
+      "sourceId": "wotc-srd-5.1",
+      "licenseId": "cc-by-4.0",
+      "translationSourceId": "omnisgm-russian-srd",
+      "translationLicenseId": "cc-by-4.0",
+      "content": {
+        "documentType": "equipment",
+        "sourcePath": "09_Equipment.md",
+        "sourceRepository": "OmnisGM-App/OmnisGM-Rules",
+        "sourceCommit": "b9ac7f601c16b4f39d7faeef273493412c3e66b5",
+        "markdown": "### Наборный (Splint Armor)\n\n| Доспех                  | Стоимость | Класс Доспеха (КД)              | Сила   | Скрытность | Вес      |\n|---|---|---|---|---|---|\n| Наборный                 | 200 зм    | 17                               | Сил 15 | Помеха     | 60 фнт. |",
+        "language": "ru"
+      }
+    },
+    {
+      "id": "dnd5e-2014.localized.09-equipment-md.entry.12",
       "type": "rule",
       "rulesetId": "dnd5e-2014",
       "name": "Латы",
@@ -24734,7 +24937,7 @@
       }
     },
     {
-      "id": "dnd5e-2014.localized.09-equipment-md.entry.6",
+      "id": "dnd5e-2014.localized.09-equipment-md.entry.13",
       "type": "rule",
       "rulesetId": "dnd5e-2014",
       "name": "Щит",

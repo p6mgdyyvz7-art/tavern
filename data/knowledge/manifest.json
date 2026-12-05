@@ -26,11 +26,11 @@
         {
           "entityType": "item",
           "file": "typed/2014-items.json",
-          "recordCount": 339
+          "recordCount": 352
         }
       ],
       "localizedReferenceFile": "localized/2014.json",
-      "localizedReferenceRecordCount": 893,
+      "localizedReferenceRecordCount": 900,
       "localizedLocale": "ru"
     },
     {
