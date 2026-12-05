@@ -114,6 +114,13 @@ function parseMonster(record, year) {
   const languages = /(?:\*\*)?Languages(?:\*\*)?\s+([^<\n]+)/i.exec(markdown);
   if (languages) content.languages = stripHtml(languages[1]).split(",").map(x => x.trim()).filter(Boolean);
 
+  const actionsStart = markdown.search(/^#{3,6}\\s+Actions\\s*$/im);
+  const challengeEnd = markdown.search(/(?:\\*\\*)?Challenge\\s+\\d/i);
+  if (year === "2014" && challengeEnd >= 0) {
+    const traitSection = markdown.slice(challengeEnd).split(/^#{3,6}\\s+Actions\\s*$/im)[0];
+    const traits = parseNamedEntries(traitSection);
+    if (traits.length) content.traits = traits;
+  }
   for (const [heading, key] of [["Traits", "traits"], ["Actions", "actions"], ["Reactions", "reactions"], ["Legendary Actions", "legendaryActions"]]) {
     const entries = parseActions(markdown, heading);
     if (entries.length) content[key] = entries;
