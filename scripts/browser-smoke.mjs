@@ -78,11 +78,15 @@ try {
   assert.equal(await page.locator("#ac").innerText(), "10");
 
   await page.getByRole("button", { name: "Инвентарь" }).click();
-  await page.locator(".slot.filled").filter({ hasText: "Тестовый кольчужный доспех" }).click();
+  const armorSlot = page.locator(".slot.filled").filter({ hasText: "Тестовый кольчужный доспех" });
+  await armorSlot.click();
+  await armorSlot.click();
   await page.locator("#equipItem").click();
   await page.locator('[data-pick="Броня"]').click();
 
+  await page.getByRole("button", { name: "Персонаж" }).click();
   assert.equal(await page.locator("#ac").innerText(), "16");
+  await page.getByRole("button", { name: "Экипировка" }).click();
   assert.equal(await page.locator("#gearAC").innerText(), "16");
 
   console.log("Browser smoke tests passed: create weapon/armor, snapshot fields, medium armor Dexterity cap, equip flow, and AC calculation.");
