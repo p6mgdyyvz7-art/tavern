@@ -10,6 +10,14 @@ const server = createServer((request, response) => {
     response.end(html);
     return;
   }
+  if (request.url === "/data/characters/eiren.json") {
+    const file = new URL("../data/characters/eiren.json", import.meta.url);
+    readFile(file).then(data => {
+      response.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+      response.end(data);
+    }).catch(() => { response.writeHead(404); response.end("Starter character not found"); });
+    return;
+  }
   if (["/sw.js", "/manifest.webmanifest", "/icon.svg"].includes(request.url)) {
     const file = new URL("../" + request.url.slice(1), import.meta.url);
     const contentType = request.url.endsWith(".webmanifest") ? "application/manifest+json" : request.url.endsWith(".svg") ? "image/svg+xml" : "text/javascript; charset=utf-8";
@@ -42,7 +50,8 @@ try {
   page.on("pageerror", error => pageErrors.push(error.message));
   const unexpectedDialogs = [];
   page.on("dialog", async (dialog) => {
-    if (dialog.type() === "prompt") await dialog.accept("1");
+    if (dialog.type() === "confirm" && dialog.message().startsWith("Убрать Эйрена?")) await dialog.accept();
+    else if (dialog.type() === "prompt") await dialog.accept("1");
     else { unexpectedDialogs.push(dialog.message()); await dialog.accept(); }
   });
 
@@ -67,6 +76,23 @@ try {
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 10000 });
+
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("tavern-state") || "{}").character?.starterCharacterId === "eiren-betweenstars");
+  const starterState = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
+  assert.equal(starterState.character.name, "Эйрен Междузвёздный", "a clean first launch should install Eiren");
+  assert.equal(starterState.character.build.classChoice.name, "Бард");
+  assert.equal(starterState.character.build.speciesChoice.name, "Полуэльф");
+  assert.equal(starterState.character.build.subclassChoice.name, "Коллегия знаний");
+  assert.equal(starterState.character.companion.name, "Клякса");
+  assert.ok(starterState.items.some(item => item.name === "Камертон последней ноты"));
+  assert.equal(await page.locator("#starterStoryPanel").isVisible(), true);
+  await page.locator("#removeStarterCharacter").click();
+  assert.equal(await page.locator("#charName").innerText(), "Безымянный искатель");
+  assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")))).starterCharacterDismissed, true);
+  await page.reload();
+  await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 10000 });
+  assert.equal(await page.locator("#charName").innerText(), "Безымянный искатель", "dismissed Eiren must not return after reload");
+  assert.equal(await page.locator("#starterStoryPanel").isVisible(), false);
 
   await page.getByRole("button", { name: "Библиотека" }).click();
 
@@ -340,6 +366,15 @@ try {
   assert.equal(createdCharacter.stats.ХАР, 8);
   assert.equal(await page.locator("#charName").innerText(), "Тестовый странник");
 
+  const existingPage = await browser.newPage();
+  await existingPage.goto("http://127.0.0.1:4173");
+  await existingPage.evaluate(() => localStorage.setItem("tavern-state", JSON.stringify({
+    character:{name:"Сохранённый герой",class:"Следопыт",level:4,stats:{СИЛ:10,ЛОВ:16,ТЕЛ:12,ИНТ:10,МДР:14,ХАР:8}},
+    items:[],equipment:{},effects:[]
+  })));
+  await existingPage.reload();
+  assert.equal(await existingPage.locator("#charName").innerText(), "Сохранённый герой", "existing user saves must never be replaced by the starter");
+  await existingPage.close();
 
   assert.deepEqual(unexpectedDialogs, [], "browser should not emit unexpected validation dialogs");
   assert.deepEqual(pageErrors, [], "browser should not emit uncaught JavaScript errors");
