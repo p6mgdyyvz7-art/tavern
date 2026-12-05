@@ -627,6 +627,14 @@ render();
  const $=id=>document.getElementById(id);
  const state={loaded:false,loading:false,records:[],visible:40,selected:null};
  const labels={spells:"Заклинания",bestiary:"Бестиарий",classes:"Классы и особенности",origins:"Происхождения и виды",backgrounds:"Предыстории",feats:"Черты",equipment:"Снаряжение", "magic-items":"Магические предметы",mechanics:"Правила и механики",glossary:"Глоссарий",reference:"Другие материалы"};
+ const schoolNames={abjuration:"Ограждение",conjuration:"Вызов",divination:"Прорицание",enchantment:"Очарование",evocation:"Воплощение",illusion:"Иллюзия",necromancy:"Некромантия",transmutation:"Преобразование"};
+ const classNames={barbarian:"Варвар",bard:"Бард",cleric:"Жрец",druid:"Друид",fighter:"Воин",monk:"Монах",paladin:"Паладин",ranger:"Следопыт",rogue:"Плут",sorcerer:"Чародей",warlock:"Колдун",wizard:"Волшебник"};
+ const itemTypeNames={"armor":"Доспех","weapon":"Оружие","potion":"Зелье","ring":"Кольцо","rod":"Жезл","scroll":"Свиток","staff":"Посох","wand":"Волшебная палочка","wondrous item":"Чудесный предмет","adventuring gear":"Снаряжение","tool":"Инструмент","mount":"Транспорт","ammunition":"Боеприпасы"};
+ const rarityNames={common:"Обычный",uncommon:"Необычный",rare:"Редкий","very rare":"Очень редкий",legendary:"Легендарный",artifact:"Артефакт"};
+ const sizeNames={tiny:"Крошечный",small:"Маленький",medium:"Средний",large:"Большой",huge:"Огромный",gargantuan:"Громадный"};
+ const creatureTypeNames={aberration:"Аберрация",beast:"Зверь",celestial:"Небожитель",construct:"Конструкт",dragon:"Дракон",elemental:"Элементаль",fey:"Фея",fiend:"Исчадие",giant:"Великан",humanoid:"Гуманоид",monstrosity:"Чудовище",ooze:"Слизь",plant:"Растение",undead:"Нежить"};
+ const alignmentNames={"lawful good":"законно-добрый","neutral good":"нейтрально-добрый","chaotic good":"хаотично-добрый","lawful neutral":"законно-нейтральный","neutral":"нейтральный","chaotic neutral":"хаотично-нейтральный","lawful evil":"законно-злой","neutral evil":"нейтрально-злой","chaotic evil":"хаотично-злой","unaligned":"без мировоззрения","any alignment":"любое мировоззрение"};
+ const rarityLabel=value=>String(value||"—").split(",").map(part=>rarityNames[part.trim().toLowerCase()]||part.trim()).join(", ");
  const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
  const inlineMarkdown=value=>escapeHtml(value).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*([^*]+)\*/g,"<em>$1</em>").replace(/_([^_]+)_/g,"<em>$1</em>").replace(/\x60([^\x60]+)\x60/g,"<code>$1</code>");
@@ -667,13 +675,13 @@ render();
   const cost=c.cost?c.cost.quantity+" "+String(c.cost.denomination||"").toUpperCase():"—";
   const weight=c.weight!==undefined?c.weight+" lb.":"—";
   const facts=[
-   ["Категория",c.category||c.itemType||"—"],
-   ["Редкость",c.rarity||"—"],
+   ["Категория",itemTypeNames[String(c.category||c.itemType||"").toLowerCase()]||c.category||c.itemType||"—"],
+   ["Редкость",rarityLabel(c.rarity)],
    ["Вес",weight],
    ["Стоимость",cost]
   ];
   const attunement=c.requiresAttunement?"Требуется"+(c.attunementRequirements?" · "+c.attunementRequirements:""):"Не требуется";
-  return '<div class="item-card"><div class="tiny">'+escapeHtml(c.itemType||c.category||"Предмет")+'</div><div class="item-facts">'+facts.map(([label,value])=>'<div><span>'+label+'</span><b>'+escapeHtml(value)+'</b></div>').join("")+'</div>'+
+  return '<div class="item-card"><div class="tiny">'+escapeHtml(itemTypeNames[String(c.itemType||c.category||"").toLowerCase()]||c.itemType||c.category||"Предмет")+'</div><div class="item-facts">'+facts.map(([label,value])=>'<div><span>'+label+'</span><b>'+escapeHtml(value)+'</b></div>').join("")+'</div>'+
    (c.requiresAttunement!==undefined?'<div class="tiny">Настройка: '+escapeHtml(attunement)+'</div>':"")+
    (!sourceMarkdown&&c.description?'<div class="item-description">'+markdownHtml(c.description)+'</div>':"")+
    (c.sourceRow?'<details class="item-source"><summary>Исходная строка таблицы</summary><div class="tiny">'+escapeHtml(c.sourceRow.join(" · "))+'</div></details>':"")+
@@ -716,10 +724,10 @@ render();
   const componentNames=[components.verbal?"В":"",components.somatic?"С":"",components.material?"М":""].filter(Boolean).join(", ")||"Нет";
   const componentText=componentNames+(components.materialDescription?" · "+components.materialDescription:"")+(components.materialCost?" · стоимость от "+components.materialCost.quantity+" "+components.materialCost.denomination:"")+(components.materialConsumed?" · расходуется":"");
   const tags=[c.concentration?"Концентрация":null,c.ritual?"Ритуал":null].filter(Boolean);
-  return '<div class="spell-card"><div class="tiny">Уровень '+(c.level===0?"0 · заговор":escapeHtml(c.level))+' · '+escapeHtml(c.school)+'</div>'+
+  return '<div class="spell-card"><div class="tiny">Уровень '+(c.level===0?"0 · заговор":escapeHtml(c.level))+' · '+escapeHtml(schoolNames[String(c.school||"").toLowerCase()]||c.school)+'</div>'+
    '<div class="spell-overview"><div><span>Время накладывания</span><b>'+escapeHtml(castingText)+'</b></div><div><span>Дистанция</span><b>'+escapeHtml(rangeText)+'</b></div><div><span>Длительность</span><b>'+escapeHtml(durationText)+'</b></div></div>'+
    '<div class="tiny">Компоненты: '+escapeHtml(componentText)+'</div>'+
-   (c.classes?.length?'<div class="tiny">Классы: '+escapeHtml(c.classes.join(", "))+'</div>':"")+
+   (c.classes?.length?'<div class="tiny">Классы: '+escapeHtml(c.classes.map(name=>classNames[String(name).toLowerCase()]||name).join(", "))+'</div>':"")+
    (tags.length?'<div class="spell-tags">'+tags.map(tag=>'<span class="spell-tag">'+tag+'</span>').join("")+'</div>':"")+
    (!sourceMarkdown&&c.description?'<div class="spell-description">'+markdownHtml(c.description)+'</div>':"")+
    (!sourceMarkdown&&c.higherLevels?'<section class="spell-higher"><h4>На более высоких уровнях</h4><div class="spell-description">'+markdownHtml(c.higherLevels)+'</div></section>':"")+
@@ -736,14 +744,14 @@ render();
   const listObject=(obj)=>Object.entries(obj||{}).map(([key,value])=>escapeHtml(key)+": "+(Number(value)>0?"+":"")+escapeHtml(value)).join(", ");
   const section=(title,entries)=>entries?.length?'<section class="monster-section"><h4>'+title+'</h4>'+entries.map(entry=>'<div class="monster-entry"><b>'+escapeHtml(entry.name)+'.</b> '+escapeHtml(entry.description)+'</div>').join("")+'</section>':"";
   const hp=c.hitPoints||{}, ac=(c.armorClass||[]).map(x=>x.value).filter(x=>x!==undefined).join(" / ");
-  return '<div class="monster-card"><div class="tiny">'+escapeHtml(c.size)+' · '+escapeHtml(c.creatureType)+' · '+escapeHtml(c.alignment)+'</div>'+
+  return '<div class="monster-card"><div class="tiny">'+escapeHtml(sizeNames[String(c.size||"").toLowerCase()]||c.size)+' · '+escapeHtml(creatureTypeNames[String(c.creatureType||"").toLowerCase()]||c.creatureType)+' · '+escapeHtml(alignmentNames[String(c.alignment||"").toLowerCase()]||c.alignment)+'</div>'+
    '<div class="monster-overview"><div><span>Класс брони</span><b>'+escapeHtml(ac||"—")+'</b></div><div><span>Хиты</span><b>'+escapeHtml(hp.average??"—")+'</b><span>'+escapeHtml(hp.formula||"")+'</span></div><div><span>Опасность</span><b>'+escapeHtml(c.challengeRating?.rating||"—")+'</b></div></div>'+
    '<div class="tiny">Скорость: '+escapeHtml(speeds||"не указана")+'</div>'+
    '<div class="monster-stat-grid">'+abilitiesHtml+'</div>'+
-   (c.savingThrows?'<div class="tiny">Спасброски: '+listObject(c.savingThrows)+'</div>':"")+
-   (c.skills?'<div class="tiny">Навыки: '+listObject(c.skills)+'</div>':"")+
-   (c.senses?.text?'<div class="tiny">Чувства: '+escapeHtml(c.senses.text)+'</div>':"")+
-   (c.languages?.length?'<div class="tiny">Языки: '+escapeHtml(c.languages.join(", "))+'</div>':"")+
+   (!sourceMarkdown&&c.savingThrows?'<div class="tiny">Спасброски: '+listObject(c.savingThrows)+'</div>':"")+
+   (!sourceMarkdown&&c.skills?'<div class="tiny">Навыки: '+listObject(c.skills)+'</div>':"")+
+   (!sourceMarkdown&&c.senses?.text?'<div class="tiny">Чувства: '+escapeHtml(c.senses.text)+'</div>':"")+
+   (!sourceMarkdown&&c.languages?.length?'<div class="tiny">Языки: '+escapeHtml(c.languages.join(", "))+'</div>':"")+
    (sourceMarkdown?'<div class="knowledge-markdown">'+markdownHtml(sourceMarkdown)+'</div>':section("Особенности",c.traits)+section("Действия",c.actions)+section("Бонусные действия",c.bonusActions)+section("Реакции",c.reactions)+section("Легендарные действия",c.legendaryActions))+
    '</div>';
  }
