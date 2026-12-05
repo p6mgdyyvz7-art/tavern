@@ -119,7 +119,21 @@ try {
   await page.getByRole("button", { name: "Персонаж" }).click();
   assert.equal(await page.locator("#ac").innerText(), "18");
 
-  console.log("Browser smoke tests passed: weapon and armor creation, inventory snapshots, medium armor Dexterity cap, equip flow, shield bonus stacking, and AC calculation.");
+  // Standard templates can be copied into the personal library without changing the source entry.
+  await page.getByRole("button", { name: "Библиотека" }).click();
+  await page.locator("#librarySearch").fill("Короткий меч");
+  const standardSword = page.locator(".library-item").filter({ hasText: "Короткий меч" }).first();
+  await standardSword.getByRole("button", { name: "Скопировать" }).click();
+  const copied = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
+  const personalSword = copied.library.templates.find(item => item.basedOnId === "standard:short-sword");
+  assert.ok(personalSword, "copied standard template should appear in personal library");
+  assert.equal(personalSword.weapon.damage.dice, "1d6");
+  assert.deepEqual(personalSword.weapon.properties.map(property => property.id), ["finesse", "light"]);
+  const personalCard = page.locator(".library-item").filter({ hasText: "Короткий меч" }).filter({ has: page.locator('[data-library-edit]') });
+  await personalCard.getByRole("button", { name: "Подробнее" }).click();
+  await page.getByText("Оружие", { exact: true }).last().waitFor();
+
+  console.log("Browser smoke tests passed: weapon and armor creation, inventory snapshots, medium armor Dexterity cap, equip flow, shield bonus stacking, AC calculation, standard-template copying, and library details.");
 } finally {
   if (browser) await browser.close();
   await new Promise((resolve) => server.close(resolve));
