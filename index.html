@@ -41,7 +41,8 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 @media(min-width:650px){.modalback{align-items:center}.modal{border-radius:18px}.inventory{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:390px){.stats{grid-template-columns:repeat(3,1fr)}.inventory{grid-template-columns:repeat(3,minmax(0,1fr))}.brand{font-size:24px}}
 .knowledge-markdown{font-size:14px;line-height:1.6;overflow-wrap:anywhere}.knowledge-markdown p{margin:9px 0}.knowledge-markdown h3,.knowledge-markdown h4,.knowledge-markdown h5{color:var(--gold);margin:16px 0 7px}.knowledge-markdown ul{padding-left:22px}.knowledge-markdown li{margin:4px 0}.knowledge-markdown blockquote{margin:10px 0;padding:8px 12px;border-left:3px solid var(--gold);background:#191c17;color:var(--muted)}.knowledge-markdown table{width:100%;border-collapse:collapse;display:block;overflow-x:auto;margin:12px 0;font-size:12px}.knowledge-markdown th,.knowledge-markdown td{border:1px solid var(--line);padding:7px;text-align:left}.knowledge-markdown th{color:var(--gold);background:#191c17}.knowledge-markdown code{background:#191c17;border:1px solid var(--line);border-radius:4px;padding:1px 4px}.knowledge-markdown hr{border:0;border-top:1px solid var(--line);margin:14px 0}
-.monster-stat-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:12px 0}.monster-stat{background:#191c17;border:1px solid var(--line);border-radius:9px;padding:8px 3px;text-align:center}.monster-stat b{display:block;color:var(--gold);font-size:18px}.monster-stat span{display:block;color:var(--muted);font-size:10px;text-transform:uppercase}.monster-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.monster-overview>div{background:#191c17;border:1px solid var(--line);border-radius:9px;padding:9px}.monster-overview b{display:block;color:var(--gold);font-size:17px}.monster-overview span{color:var(--muted);font-size:11px}.monster-section{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}.monster-section h4{color:var(--gold);margin:0 0 7px}.monster-entry{margin:7px 0;font-size:13px}.monster-entry b{color:var(--text)}.monster-source{margin-top:14px}.monster-source summary{color:var(--muted);cursor:pointer;font-size:12px}@media(max-width:420px){.monster-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.monster-stat-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:12px 0}.monster-stat{background:#191c17;border:1px solid var(--line);border-radius:9px;padding:8px 3px;text-align:center}.monster-stat b{display:block;color:var(--gold);font-size:18px}.monster-stat span{display:block;color:var(--muted);font-size:10px;text-transform:uppercase}.monster-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.monster-overview>div{background:#191c17;border:1px solid var(--line);border-radius:9px;padding:9px}.monster-overview b{display:block;color:var(--gold);font-size:17px}.monster-overview span{color:var(--muted);font-size:11px}.monster-section{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}.monster-section h4{color:var(--gold);margin:0 0 7px}.monster-entry{margin:7px 0;font-size:13px}.monster-entry b{color:var(--text)}.monster-source{margin-top:14px}.monster-source summary{color:var(--muted);cursor:pointer;font-size:12px}
+.spell-card{border:1px solid var(--line);border-radius:11px;padding:12px;background:#191c17}.spell-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.spell-overview>div{border:1px solid var(--line);border-radius:9px;padding:9px}.spell-overview span{display:block;color:var(--muted);font-size:11px}.spell-overview b{display:block;color:var(--gold);font-size:15px;margin-top:3px}.spell-tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.spell-tag{border:1px solid var(--line);border-radius:999px;padding:4px 8px;font-size:11px;color:var(--muted)}.spell-description{font-size:14px;line-height:1.55}.spell-description h3,.spell-description h4{color:var(--gold)}.spell-higher{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.spell-higher h4{color:var(--gold);margin:0 0 7px}.spell-source{margin-top:14px}.spell-source summary{color:var(--muted);cursor:pointer;font-size:12px}@media(max-width:420px){.monster-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -661,6 +662,33 @@ render();
 
  const categoryOf=r=>r.tags?.find(t=>Object.hasOwn(labels,t))||r.content?.documentType||"reference";
  const categoryLabel=k=>labels[k]||k;
+ function spellHtml(c, sourceMarkdown){
+  const rangeNames={self:"На себя",touch:"Касание",sight:"Видимость",unlimited:"Без ограничений",special:"Особая дистанция"};
+  const areaNames={cone:"конус",cube:"куб",cylinder:"цилиндр",emanation:"эманация",line:"линия",sphere:"сфера",other:"область"};
+  const range=c.range||{};
+  let rangeText=range.type==="distance"?(range.distance+" "+(range.unit==="feet"?"футов":range.unit==="miles"?"миль":range.unit)):rangeNames[range.type]||range.type||"—";
+  if(range.area)rangeText+=" · "+range.area.size+" "+(range.area.unit==="feet"?"футов":range.area.unit)+" "+(areaNames[range.area.shape]||range.area.shape);
+  if(range.notes)rangeText+=" · "+range.notes;
+  const casting=c.castingTime||{};
+  const castingNames={"action":"Действие","bonus-action":"Бонусное действие","reaction":"Реакция","minute":"Минута","hour":"Час","special":"Особое"};
+  const castingText=(casting.value?casting.value+" ":"")+(castingNames[casting.unit]||casting.unit||"—")+(casting.trigger?" · "+casting.trigger:"")+(casting.condition?" · "+casting.condition:"");
+  const duration=c.duration||{};
+  const durationNames={"instantaneous":"Мгновенно","until-dispelled":"Пока не рассеяно","until-dispelled-or-triggered":"Пока не рассеяно или не сработает","permanent":"Постоянно","special":"Особая"};
+  const durationText=duration.type==="timed"?(duration.value+" "+duration.unit):durationNames[duration.type]||duration.type||"—";
+  const components=c.components||{};
+  const componentNames=[components.verbal?"В":"",components.somatic?"С":"",components.material?"М":""].filter(Boolean).join(", ")||"Нет";
+  const componentText=componentNames+(components.materialDescription?" · "+components.materialDescription:"")+(components.materialCost?" · стоимость от "+components.materialCost.quantity+" "+components.materialCost.denomination:"")+(components.materialConsumed?" · расходуется":"");
+  const tags=[c.concentration?"Концентрация":null,c.ritual?"Ритуал":null].filter(Boolean);
+  return '<div class="spell-card"><div class="tiny">Уровень '+(c.level===0?"0 · заговор":escapeHtml(c.level))+' · '+escapeHtml(c.school)+'</div>'+
+   '<div class="spell-overview"><div><span>Время накладывания</span><b>'+escapeHtml(castingText)+'</b></div><div><span>Дистанция</span><b>'+escapeHtml(rangeText)+'</b></div><div><span>Длительность</span><b>'+escapeHtml(durationText)+'</b></div></div>'+
+   '<div class="tiny">Компоненты: '+escapeHtml(componentText)+'</div>'+
+   (c.classes?.length?'<div class="tiny">Классы: '+escapeHtml(c.classes.join(", "))+'</div>':"")+
+   (tags.length?'<div class="spell-tags">'+tags.map(tag=>'<span class="spell-tag">'+tag+'</span>').join("")+'</div>':"")+
+   (c.description?'<div class="spell-description">'+markdownHtml(c.description)+'</div>':"")+
+   (c.higherLevels?'<section class="spell-higher"><h4>На более высоких уровнях</h4><div class="spell-description">'+markdownHtml(c.higherLevels)+'</div></section>':"")+
+   (sourceMarkdown?'<details class="spell-source"><summary>Открыть исходный текст SRD</summary><div class="knowledge-markdown">'+markdownHtml(sourceMarkdown)+'</div></details>':"")+
+   '</div>';
+ }
  function monsterHtml(c, sourceMarkdown){
   const abilityLabels={strength:"СИЛ",dexterity:"ЛОВ",constitution:"ТЕЛ",intelligence:"ИНТ",wisdom:"МДР",charisma:"ХАР"};
   const abilitiesHtml=Object.entries(c.abilityScores||{}).map(([key,value])=>{
@@ -721,7 +749,7 @@ render();
    const categories=[...new Set(state.records.map(categoryOf))].sort((a,b)=>categoryLabel(a).localeCompare(categoryLabel(b),"ru"));
    $("knowledgeCategory").innerHTML='<option value="all">Все разделы</option>'+categories.map(c=>'<option value="'+escapeHtml(c)+'">'+escapeHtml(categoryLabel(c))+'</option>').join("");
    $("knowledgeCount").textContent=state.records.length.toLocaleString("ru-RU")+" записей";
-   $("knowledgeStatus").textContent="Загружено "+state.records.length.toLocaleString("ru-RU")+" справочных записей; структурировано "+typedById.size.toLocaleString("ru-RU")+" карточек существ. Выбери раздел или ищи по всей базе.";
+   $("knowledgeStatus").textContent="Загружено "+state.records.length.toLocaleString("ru-RU")+" справочных записей; структурировано "+typedById.size.toLocaleString("ru-RU")+" игровых записей. Выбери раздел или ищи по всей базе.";
    render();
   }catch(error){$("knowledgeStatus").textContent="Ошибка загрузки каталога: "+error.message+". Обнови страницу после публикации данных."; }
   finally{state.loading=false;}
@@ -732,7 +760,7 @@ render();
   const edition=$("knowledgeEdition").value,category=$("knowledgeCategory").value;
   const filtered=state.records.filter(r=>(edition==="all"||r.rulesetId==="dnd5e-"+edition)&&(category==="all"||categoryOf(r)===category)&&(!query||r._searchText.includes(query)));
   const visible=filtered.slice(0,state.visible);
-  $("knowledgeResults").innerHTML=visible.length?visible.map((r,i)=>'<article class="library-item"><div class="library-item-head"><div class="library-item-icon">'+(r.isTyped?"🐉":"📜")+'</div><div style="min-width:0;flex:1"><b>'+escapeHtml(r.name)+'</b><div class="library-item-meta">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"2014":"2024")+(r.isTyped?' · Структурированная карточка':'')+'</div><div class="library-item-description">'+escapeHtml(r.summary||"")+'</div><button class="small" data-knowledge-open="'+i+'">Открыть запись</button></div></div></article>').join(""):'<div class="library-empty">Ничего не найдено. Попробуй изменить запрос или фильтры.</div>';
+  $("knowledgeResults").innerHTML=visible.length?visible.map((r,i)=>'<article class="library-item"><div class="library-item-head"><div class="library-item-icon">'+(r.type==="monster"?"🐉":r.type==="spell"?"✨":"📜")+'</div><div style="min-width:0;flex:1"><b>'+escapeHtml(r.name)+'</b><div class="library-item-meta">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"2014":"2024")+(r.isTyped?' · Структурированная карточка':'')+'</div><div class="library-item-description">'+escapeHtml(r.summary||"")+'</div><button class="small" data-knowledge-open="'+i+'">Открыть запись</button></div></div></article>').join(""):'<div class="library-empty">Ничего не найдено. Попробуй изменить запрос или фильтры.</div>';
   $("knowledgeMore").classList.toggle("hidden",filtered.length<=state.visible);
   $("knowledgeMore").textContent="Показать ещё ("+(filtered.length-state.visible).toLocaleString("ru-RU")+")";
   $("knowledgeResults").dataset.filtered=JSON.stringify(filtered.slice(0,state.visible).map(r=>r.id));
@@ -740,7 +768,7 @@ render();
   $("knowledgeResults").querySelectorAll("[data-knowledge-open]").forEach(btn=>btn.addEventListener("click",()=>{
    const r=visible[Number(btn.dataset.knowledgeOpen)];if(!r)return;
    const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";
-   const entryBody=r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>';
+   const entryBody=r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>';
    $("knowledgeResults").innerHTML='<div class="panel"><button class="small" id="knowledgeBack">← К результатам</button><h3 style="margin-top:12px">'+escapeHtml(r.name)+'</h3><div class="tiny">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"D&D 5e 2014":"D&D 5e 2024")+(r.isTyped?' · Структурированная карточка':'')+'</div><p class="muted">'+escapeHtml(r.summary||"")+'</p>'+entryBody+'<div class="tiny">Источник: '+escapeHtml(r.sourceId)+' · '+escapeHtml(r.licenseId)+' · '+escapeHtml(r.content?.sourcePath||"")+'</div></div>';
    $("knowledgeBack").onclick=render;
   }));
