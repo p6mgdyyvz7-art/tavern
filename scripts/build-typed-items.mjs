@@ -259,8 +259,14 @@ for (const edition of editions) {
     if (!unique.has(key)) unique.set(key, record);
     else {
       const current = unique.get(key);
-      current.content = { ...current.content, ...Object.fromEntries(Object.entries(record.content).filter(([field, value]) => value !== undefined && value !== "")) };
-      if (!current.content.description && record.content.description) current.content.description = record.content.description;
+      const primary = current.content.sourceMarkdown ? current.content : null;
+      const merged = { ...current.content, ...Object.fromEntries(Object.entries(record.content).filter(([field, value]) => value !== undefined && value !== "")) };
+      if (primary) {
+        for (const field of ["category", "itemType", "rarity", "requiresAttunement", "attunementRequirements", "description", "sourceMarkdown"]) {
+          if (primary[field] !== undefined) merged[field] = primary[field];
+        }
+      }
+      current.content = merged;
     }
   }
   const records = [...unique.values()];
