@@ -67,7 +67,7 @@ function sectionsFor(file, markdown, year) {
     }).filter((entry) => entry.markdown.length > 30);
   }
   if (year === "2024" && file.toLowerCase() === "monsters-a-z.md") {
-    const creatureTypeLine = /^(?:_)?[^\\n]*(?:Aberration|Beast|Celestial|Construct|Dragon|Elemental|Fey|Fiend|Giant|Humanoid|Monstrosity|Ooze|Plant|Undead|Swarm)[^\\n]*(?:_)?$/i;
+    const creatureTypeLine = /^(?:_)?[^\n]*(?:Aberration|Beast|Celestial|Construct|Dragon|Elemental|Fey|Fiend|Giant|Humanoid|Monstrosity|Ooze|Plant|Undead|Swarm)[^\n]*(?:_)?$/i;
     const selected = headings.filter((h) => h.level === 2 &&
       lines.slice(h.line + 1, h.line + 8).some((line) => creatureTypeLine.test(line.trim())));
     return selected.map((heading, index) => {
