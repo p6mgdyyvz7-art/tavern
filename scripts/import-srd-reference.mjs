@@ -69,6 +69,8 @@ function collectMarkdown(directory, prefix = "") {
   return found;
 }
 
+fs.mkdirSync(outputDir, { recursive: true });
+
 for (const source of sources) {
   const checkout = path.join("/tmp", "tavern-srd-" + source.year);
   fs.rmSync(checkout, { recursive: true, force: true });
