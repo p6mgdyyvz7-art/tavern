@@ -10,13 +10,13 @@ const server = createServer((request, response) => {
     response.end(html);
     return;
   }
-  const knowledgeMatch = /^\/data\/knowledge\/reference\/(2014|2024)\.json$/.exec(request.url || "");
+  const knowledgeMatch = /^\/data\/knowledge\/(manifest\.json|reference\/(2014|2024)\.json)$/.exec(request.url || "");
   if (knowledgeMatch) {
-    const file = new URL("../data/knowledge/reference/" + knowledgeMatch[1] + ".json", import.meta.url);
+    const file = new URL("../data/knowledge/" + knowledgeMatch[1], import.meta.url);
     readFile(file).then(data => {
       response.writeHead(200, { "content-type": "application/json; charset=utf-8" });
       response.end(data);
-    }).catch(() => { response.writeHead(404); response.end("Catalog not generated"); });
+    }).catch(() => { response.writeHead(404); response.end("Knowledge data not generated"); });
     return;
   }
   response.writeHead(404);
