@@ -125,6 +125,7 @@ function parseMagicItem(record, year) {
   const rarityStart = parentheticalComma >= 0 ? parentheticalComma + 2 : meta.indexOf(",") + 1;
   const rarityText = meta.slice(rarityStart).trim();
   const rarityMatches = [...new Set(rarityText.match(/very rare|uncommon|common|rare|legendary|artifact|varies/gi) || [])].map(value => value.toLowerCase());
+  if (/rarity by figurine/i.test(rarityText) && !rarityMatches.includes("varies")) rarityMatches.push("varies");
   const attunement = /requires attunement/i.exec(meta);
   const requirements = /requires attunement(?:\s+by\s+([^)]*))?/i.exec(meta)?.[1]?.trim() || "";
   const description = lines.slice(metaIndex + 1).join("\n").trim();
