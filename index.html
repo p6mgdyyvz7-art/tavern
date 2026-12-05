@@ -279,7 +279,7 @@ function classFeaturesAtLevel(choice,level){
  const lines=choiceMarkdown(choice).split(/\r?\n/),headerIndex=lines.findIndex(line=>{const cells=line.split("|").map(x=>x.trim());return /Уровень/i.test(cells[1]||"")&&cells.some(x=>/Умения|Классовые умения/i.test(x))});
  if(headerIndex<0)return [];
  const header=lines[headerIndex].split("|").map(x=>x.trim()),featureIndex=header.findIndex(x=>/Умения|Классовые умения/i.test(x)),out=[];
- for(let i=headerIndex+1;i<lines.length;i++){const cells=lines[i].split("|").map(x=>x.trim()).filter((x,j,a)=>!(j===0&&x==="")&&!(j===a.length-1&&x===""));if(!cells.length||!/^\d+$/.test(cells[0]))continue;const lvl=Number(cells[0]);if(lvl>level)continue;const feature=cells[featureIndex]||"";if(feature&&feature!=="—"&&feature!=="-")out.push({level:lvl,text:feature});}
+ for(let i=headerIndex+1;i<lines.length;i++){const cells=lines[i].split("|").map(x=>x.trim()),lvl=Number(cells[1]);if(!Number.isInteger(lvl)||lvl<1||lvl>level)continue;const feature=cells[featureIndex]||"";if(feature&&feature!=="—"&&feature!=="-")out.push({level:lvl,text:feature});}
  return out;
 }
 function derivedCharacter(ch){
