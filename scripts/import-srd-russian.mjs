@@ -34,9 +34,16 @@ const categoryFor = (file, year) => {
   if (p.includes("condition") || p.includes("combat") || p.includes("adventur") || p.includes("ability") || p.includes("gameplay") || p.includes("gamemaster") || p.includes("multiclass") || p.includes("playingthegame")) return "mechanics";
   return year === "2014" ? "reference" : "mechanics";
 };
+const headingTranslations = new Map([
+  ["Magic Items", "Магические предметы"],
+  ["Spells", "Заклинания"],
+  ["Monsters", "Бестиарий"],
+  ["Animals", "Животные"],
+]);
 const titleFrom = (markdown, file) => {
   const match = /^#{1,6}\s+(.+)$/m.exec(markdown);
-  return match ? match[1].trim() : path.basename(file, ".md").replace(/^\d+_/, "").replace(/([a-z])([A-Z])/g, "$1 $2");
+  const title = match ? match[1].trim() : path.basename(file, ".md").replace(/^\d+_/, "").replace(/([a-z])([A-Z])/g, "$1 $2");
+  return headingTranslations.get(title) || title;
 };
 const summaryFrom = (markdown, fallback) => {
   const text = markdown.split(/\r?\n/).map(line => line.trim()).filter(line => line && !/^#{1,6}\s/.test(line) && !/^\|/.test(line) && !/^(?:Table:|Таблица:)/i.test(line) && !/^[-*+]\s/.test(line) && !/^>/.test(line)).join(" ").replace(/[*_>#\[\]()]/g, "").replace(/\s+/g, " ").trim();

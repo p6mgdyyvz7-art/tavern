@@ -16,6 +16,7 @@ for (const [year, spec] of Object.entries(specs)) {
   const ids = new Set();
   for (const record of catalog.records) {
     if (!record.id || !record.name || !record.content?.markdown?.trim()) throw new Error("Incomplete Russian record in " + year);
+    if (!/[А-Яа-яЁё]/.test(record.name)) throw new Error("Record title is not localized into Russian: " + record.name + " (" + record.content.sourcePath + ")");
     if (record.rulesetId !== spec.rulesetId || record.content.language !== "ru") throw new Error("Mixed edition or locale in " + record.id);
     if (record.translationSourceId !== "omnisgm-russian-srd" || record.translationLicenseId !== "cc-by-4.0") throw new Error("Missing translation provenance in " + record.id);
     if (ids.has(record.id)) throw new Error("Duplicate localized ID in " + year + ": " + record.id);
