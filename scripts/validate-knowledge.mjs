@@ -75,10 +75,21 @@ for (const ruleset of manifest.rulesets ?? []) {
     if (record.type === "spell") {
       requireFields(["level", "school", "castingTime", "range", "components", "duration", "concentration", "ritual"]);
       if (!Number.isInteger(content.level) || content.level < 0 || content.level > 9) fail(`spell ${record.id} has an invalid level`);
-      if (!isObject(content.castingTime) || !content.castingTime.unit || !(content.castingTime.value > 0)) fail(`spell ${record.id} has an invalid castingTime`);
+      const time = content.castingTime;
+      const validTimeUnits = ["action", "bonus-action", "reaction", "minute", "hour", "special"];
+      if (!isObject(time) || !validTimeUnits.includes(time.unit)) {
+        fail(`spell ${record.id} has an invalid castingTime`);
+      } else {
+        if (["minute", "hour"].includes(time.unit) && !(time.value > 0)) fail(`spell ${record.id} castingTime must define a positive value for minute/hour`);
+        if (time.unit === "reaction" && typeof time.trigger !== "string") fail(`spell ${record.id} reaction castingTime must define its trigger`);
+        if (time.unit === "special" && typeof time.condition !== "string") fail(`spell ${record.id} special castingTime must define its condition`);
+      }
       if (!isObject(content.range) || !content.range.type) fail(`spell ${record.id} has an invalid range`);
+      if (content.range?.type === "distance" && (!(content.range.distance >= 0) || !content.range.unit)) fail(`spell ${record.id} distance range must define distance and unit`);
+      if (content.range?.area && (!isObject(content.range.area) || !content.range.area.shape || !(content.range.area.size >= 0) || !content.range.area.unit)) fail(`spell ${record.id} has invalid area data`);
       if (!isObject(content.components) || ["verbal", "somatic", "material"].some((key) => typeof content.components[key] !== "boolean")) fail(`spell ${record.id} has invalid components`);
       if (!isObject(content.duration) || !content.duration.type) fail(`spell ${record.id} has an invalid duration`);
+      if (content.duration?.type === "timed" && (!(content.duration.value > 0) || !content.duration.unit)) fail(`spell ${record.id} timed duration must define a positive value and unit`);
       if (typeof content.concentration !== "boolean" || typeof content.ritual !== "boolean") fail(`spell ${record.id} must define concentration and ritual flags`);
     }
     if (record.type === "item" && typeof content.category !== "string") {
