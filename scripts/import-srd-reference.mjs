@@ -80,3 +80,38 @@ for (const source of sources) {
   const documents = files.map((file) => ({
     file, markdown: cleanMarkdown(fs.readFileSync(file.absolute, "utf8")),
   }));
+  const records = [];
+  for (const document of documents) {
+    for (const section of sectionsFor(document.file.path, document.markdown, source.year)) {
+      const category = categoryFor(document.file.path);
+      const sourcePath = document.file.path;
+      const id = source.rulesetId + ".reference." +
+        slugify(sourcePath.replace(/\.md$/i, "")) + "." + slugify(section.title) + "." + (section.anchor ?? 0);
+      const firstParagraph = section.markdown.split(/\n\s*\n/).find((part) =>
+        part.trim() && !/^(?:#|\||[-*]\s|>)/.test(part.trim())
+      ) || section.title;
+      const summary = firstParagraph.replace(/[\`*_>#\[\]()]/g, "").replace(/\s+/g, " ").trim().slice(0, 280) || section.title;
+      records.push({
+        id, type: "rule", rulesetId: source.rulesetId, name: section.title,
+        aliases: [], summary, tags: ["reference", category, source.year],
+        relations: [], sourceId: source.sourceId, licenseId: source.licenseId,
+        content: {
+          documentType: category, sourcePath, sourceRepository: source.repository,
+          sourceCommit: source.commit, markdown: section.markdown,
+        },
+      });
+    }
+  }
+  const unique = new Set();
+  for (const record of records) {
+    if (unique.has(record.id)) throw new Error("Duplicate generated ID: " + record.id);
+    unique.add(record.id);
+  }
+  const destination = path.join(outputDir, source.year + ".json");
+  fs.writeFileSync(destination, JSON.stringify({
+    rulesetId: source.rulesetId, sourceRepository: source.repository,
+    sourceCommit: source.commit, documentCount: documents.length,
+    recordCount: records.length, records,
+  }, null, 2) + "\n");
+  console.log("SRD " + source.year + ": " + documents.length + " source documents -> " + records.length + " searchable reference records.");
+}
