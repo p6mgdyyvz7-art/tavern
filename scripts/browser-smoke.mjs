@@ -89,6 +89,7 @@ try {
   await page.locator("#librarySearch").fill("Тестовый кольчужный доспех");
   const armorCard = page.locator(".library-item").filter({ hasText: "Тестовый кольчужный доспех" });
   await armorCard.getByRole("button", { name: "В сумку" }).click();
+  await page.locator("#librarySearch").fill("");
 
   // Verify snapshots, not just the visible catalogue cards.
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
