@@ -175,7 +175,7 @@ try {
   assert.match(catalogCount, /[0-9]/, "reference catalog should report loaded records");
   const statusText = await page.locator("#knowledgeStatus").innerText();
   assert.match(statusText, /Загружено/, "reference catalog should load both editions");
-  assert.match(statusText, /структурировано 1246 игровых записей/, "typed monster catalogs should load alongside reference records");
+  assert.ok(statusText.replace(/\\s/g, "").includes("структурировано1246игровыхзаписей"), "typed monster and spell catalogs should load alongside reference records");
   await page.locator("#knowledgeEdition").selectOption("2014");
   await page.locator("#knowledgeSearch").fill("Acid Arrow");
   const acidArrow2014 = page.locator("#knowledgeResults .library-item").filter({ hasText: "Acid Arrow" }).filter({ hasText: "Структурированная карточка" }).first();
