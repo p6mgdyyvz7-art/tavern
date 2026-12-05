@@ -11,7 +11,7 @@ self.addEventListener("install",event=>{
 self.addEventListener("activate",event=>{
   event.waitUntil((async()=>{
     const keys=await caches.keys();
-    await Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)));
+    await Promise.all(keys.filter(key=>key.startsWith("tavern-")&&key!==CACHE).map(key=>caches.delete(key)));
     await self.clients.claim();
   })());
 });
@@ -25,12 +25,12 @@ self.addEventListener("fetch",event=>{
       try{
         const response=await fetch(event.request,{cache:"no-cache"});
         if(response.ok){
-          const cache=await caches.open(CACHE);
           await cache.put(event.request,response.clone());
         }
         return response;
       }catch(error){
-        const cached=await caches.match(event.request);
+        const cache=await caches.open(CACHE);
+        const cached=await cache.match(event.request);
         if(cached)return cached;
         throw error;
       }
@@ -38,11 +38,11 @@ self.addEventListener("fetch",event=>{
     return;
   }
   event.respondWith((async()=>{
-    const cached=await caches.match(event.request);
+    const cache=await caches.open(CACHE);
+    const cached=await cache.match(event.request);
     if(cached)return cached;
     const response=await fetch(event.request);
     if(response.ok&&url.pathname.includes("/data/knowledge/")){
-      const cache=await caches.open(CACHE);
       await cache.put(event.request,response.clone());
     }
     return response;
