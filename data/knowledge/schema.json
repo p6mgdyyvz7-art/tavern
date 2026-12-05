@@ -179,8 +179,61 @@
         },
         "unit": {
           "type": "string"
+        },
+        "area": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "shape",
+            "size",
+            "unit"
+          ],
+          "properties": {
+            "shape": {
+              "enum": [
+                "cone",
+                "cube",
+                "cylinder",
+                "emanation",
+                "line",
+                "sphere",
+                "other"
+              ]
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "notes": {
+          "type": "string"
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "distance"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "distance",
+              "unit"
+            ]
+          }
+        }
+      ]
     },
     "spellDuration": {
       "type": "object",
@@ -194,6 +247,7 @@
             "instantaneous",
             "timed",
             "until-dispelled",
+            "until-dispelled-or-triggered",
             "special",
             "permanent"
           ]
@@ -204,8 +258,31 @@
         },
         "unit": {
           "type": "string"
+        },
+        "condition": {
+          "type": "string"
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "timed"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "value",
+              "unit"
+            ]
+          }
+        }
+      ]
     },
     "spellComponents": {
       "type": "object",
@@ -227,6 +304,12 @@
         },
         "materialDescription": {
           "type": "string"
+        },
+        "materialCost": {
+          "$ref": "#/$defs/itemCost"
+        },
+        "materialConsumed": {
+          "type": "boolean"
         }
       }
     },
@@ -285,7 +368,7 @@
           "$ref": "#/$defs/nonEmptyString"
         },
         "castingTime": {
-          "$ref": "#/$defs/timedValue"
+          "$ref": "#/$defs/spellCastingTime"
         },
         "range": {
           "$ref": "#/$defs/spellRange"
@@ -688,6 +771,93 @@
           }
         }
       }
+    },
+    "spellCastingTime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit"
+      ],
+      "properties": {
+        "unit": {
+          "enum": [
+            "action",
+            "bonus-action",
+            "reaction",
+            "minute",
+            "hour",
+            "special"
+          ]
+        },
+        "value": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "trigger": {
+          "type": "string",
+          "minLength": 1
+        },
+        "condition": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "unit": {
+                "enum": [
+                  "minute",
+                  "hour"
+                ]
+              }
+            },
+            "required": [
+              "unit"
+            ]
+          },
+          "then": {
+            "required": [
+              "value"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "unit": {
+                "const": "reaction"
+              }
+            },
+            "required": [
+              "unit"
+            ]
+          },
+          "then": {
+            "required": [
+              "trigger"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "unit": {
+                "const": "special"
+              }
+            },
+            "required": [
+              "unit"
+            ]
+          },
+          "then": {
+            "required": [
+              "condition"
+            ]
+          }
+        }
+      ]
     }
   },
   "allOf": [
