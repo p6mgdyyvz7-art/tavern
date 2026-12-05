@@ -41,6 +41,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 @media(min-width:650px){.modalback{align-items:center}.modal{border-radius:18px}.inventory{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:390px){.stats{grid-template-columns:repeat(3,1fr)}.inventory{grid-template-columns:repeat(3,minmax(0,1fr))}.brand{font-size:24px}}
 .knowledge-markdown{font-size:14px;line-height:1.6;overflow-wrap:anywhere}.knowledge-markdown p{margin:9px 0}.knowledge-markdown h3,.knowledge-markdown h4,.knowledge-markdown h5{color:var(--gold);margin:16px 0 7px}.knowledge-markdown ul{padding-left:22px}.knowledge-markdown li{margin:4px 0}.knowledge-markdown blockquote{margin:10px 0;padding:8px 12px;border-left:3px solid var(--gold);background:#191c17;color:var(--muted)}.knowledge-markdown table{width:100%;border-collapse:collapse;display:block;overflow-x:auto;margin:12px 0;font-size:12px}.knowledge-markdown th,.knowledge-markdown td{border:1px solid var(--line);padding:7px;text-align:left}.knowledge-markdown th{color:var(--gold);background:#191c17}.knowledge-markdown code{background:#191c17;border:1px solid var(--line);border-radius:4px;padding:1px 4px}.knowledge-markdown hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.monster-stat-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:12px 0}.monster-stat{background:#191c17;border:1px solid var(--line);border-radius:9px;padding:8px 3px;text-align:center}.monster-stat b{display:block;color:var(--gold);font-size:18px}.monster-stat span{display:block;color:var(--muted);font-size:10px;text-transform:uppercase}.monster-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.monster-overview>div{background:#191c17;border:1px solid var(--line);border-radius:9px;padding:9px}.monster-overview b{display:block;color:var(--gold);font-size:17px}.monster-overview span{color:var(--muted);font-size:11px}.monster-section{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}.monster-section h4{color:var(--gold);margin:0 0 7px}.monster-entry{margin:7px 0;font-size:13px}.monster-entry b{color:var(--text)}.monster-source{margin-top:14px}.monster-source summary{color:var(--muted);cursor:pointer;font-size:12px}@media(max-width:420px){.monster-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -660,6 +661,28 @@ render();
 
  const categoryOf=r=>r.tags?.find(t=>Object.hasOwn(labels,t))||r.content?.documentType||"reference";
  const categoryLabel=k=>labels[k]||k;
+ function monsterHtml(c, sourceMarkdown){
+  const abilityLabels={strength:"СИЛ",dexterity:"ЛОВ",constitution:"ТЕЛ",intelligence:"ИНТ",wisdom:"МДР",charisma:"ХАР"};
+  const abilitiesHtml=Object.entries(c.abilityScores||{}).map(([key,value])=>{
+   const modifier=Math.floor((Number(value)-10)/2),signed=modifier>0?"+"+modifier:String(modifier);
+   return '<div class="monster-stat"><b>'+escapeHtml(value)+'</b><span>'+escapeHtml(abilityLabels[key]||key)+' · '+signed+'</span></div>';
+  }).join("");
+  const speeds=Object.entries(c.speed||{}).map(([key,value])=>(key==="walk"?"Ходьба":key==="fly"?"Полёт":key==="swim"?"Плавание":key==="climb"?"Лазание":key==="burrow"?"Копание":key)+": "+value+" фт.").join(" · ");
+  const listObject=(obj)=>Object.entries(obj||{}).map(([key,value])=>escapeHtml(key)+": "+(Number(value)>0?"+":"")+escapeHtml(value)).join(", ");
+  const section=(title,entries)=>entries?.length?'<section class="monster-section"><h4>'+title+'</h4>'+entries.map(entry=>'<div class="monster-entry"><b>'+escapeHtml(entry.name)+'.</b> '+escapeHtml(entry.description)+'</div>').join("")+'</section>':"";
+  const hp=c.hitPoints||{}, ac=(c.armorClass||[]).map(x=>x.value).filter(x=>x!==undefined).join(" / ");
+  return '<div class="monster-card"><div class="tiny">'+escapeHtml(c.size)+' · '+escapeHtml(c.creatureType)+' · '+escapeHtml(c.alignment)+'</div>'+
+   '<div class="monster-overview"><div><span>Класс брони</span><b>'+escapeHtml(ac||"—")+'</b></div><div><span>Хиты</span><b>'+escapeHtml(hp.average??"—")+'</b><span>'+escapeHtml(hp.formula||"")+'</span></div><div><span>Опасность</span><b>'+escapeHtml(c.challengeRating?.rating||"—")+'</b></div></div>'+
+   '<div class="tiny">Скорость: '+escapeHtml(speeds||"не указана")+'</div>'+
+   '<div class="monster-stat-grid">'+abilitiesHtml+'</div>'+
+   (c.savingThrows?'<div class="tiny">Спасброски: '+listObject(c.savingThrows)+'</div>':"")+
+   (c.skills?'<div class="tiny">Навыки: '+listObject(c.skills)+'</div>':"")+
+   (c.senses?.text?'<div class="tiny">Чувства: '+escapeHtml(c.senses.text)+'</div>':"")+
+   (c.languages?.length?'<div class="tiny">Языки: '+escapeHtml(c.languages.join(", "))+'</div>':"")+
+   section("Особенности",c.traits)+section("Действия",c.actions)+section("Бонусные действия",c.bonusActions)+section("Реакции",c.reactions)+section("Легендарные действия",c.legendaryActions)+
+   (sourceMarkdown?'<details class="monster-source"><summary>Открыть исходный текст SRD</summary><div class="knowledge-markdown">'+markdownHtml(sourceMarkdown)+'</div></details>':"")+
+   '</div>';
+ }
  async function load(){
   if(state.loaded||state.loading)return;
   state.loading=true;$("knowledgeStatus").textContent="Загружаем каталоги двух редакций…";
@@ -677,13 +700,28 @@ render();
     if(Number.isInteger(ruleset.referenceRecordCount)&&data.records?.length!==ruleset.referenceRecordCount)throw new Error("Количество записей не совпадает с манифестом: "+ruleset.id);
     return data;
    }));
-   state.records=files.flatMap(data=>data.records||[]).map(record=>({...record,_searchText:(record.name+" "+(record.aliases||[]).join(" ")+" "+(record.summary||"")+" "+(record.content?.markdown||"")).toLocaleLowerCase("ru")}));
+   const typedDeclarations=sources.flatMap(ruleset=>(ruleset.typedCatalogs||[]).map(item=>({...item,rulesetId:ruleset.id})));
+   const typedFiles=await Promise.all(typedDeclarations.map(async declaration=>{
+    const response=await fetch("./data/knowledge/"+declaration.file);
+    if(!response.ok)throw new Error("Не удалось загрузить типизированный каталог "+declaration.file+" (HTTP "+response.status+")");
+    const data=await response.json();
+    if(data.rulesetId!==declaration.rulesetId||data.entityType!==declaration.entityType)throw new Error("Типизированный каталог не совпадает с манифестом: "+declaration.file);
+    if(Number.isInteger(declaration.recordCount)&&data.records?.length!==declaration.recordCount)throw new Error("Количество типизированных записей не совпадает с манифестом: "+declaration.file);
+    return data;
+   }));
+   const typedById=new Map(typedFiles.flatMap(data=>data.records||[]).map(record=>[record.id,record]));
+   state.records=files.flatMap(data=>data.records||[]).map(record=>{
+    const typed=typedById.get(record.id);
+    const typedContent=typed?.content||null;
+    const searchText=[record.name,(record.aliases||[]).join(" "),record.summary||"",record.content?.markdown||"",typedContent?JSON.stringify(typedContent):""].join(" ");
+    return {...record,type:typed?.type||record.type,typedContent,isTyped:!!typed,_searchText:searchText.toLocaleLowerCase("ru")};
+   });
    state.records.sort((a,b)=>a.name.localeCompare(b.name,"ru"));
    state.loaded=true;
    const categories=[...new Set(state.records.map(categoryOf))].sort((a,b)=>categoryLabel(a).localeCompare(categoryLabel(b),"ru"));
    $("knowledgeCategory").innerHTML='<option value="all">Все разделы</option>'+categories.map(c=>'<option value="'+escapeHtml(c)+'">'+escapeHtml(categoryLabel(c))+'</option>').join("");
    $("knowledgeCount").textContent=state.records.length.toLocaleString("ru-RU")+" записей";
-   $("knowledgeStatus").textContent="Загружено "+state.records.length.toLocaleString("ru-RU")+" справочных записей из "+sources.length+" наборов правил. Выбери раздел или ищи по всей базе.";
+   $("knowledgeStatus").textContent="Загружено "+state.records.length.toLocaleString("ru-RU")+" справочных записей; структурировано "+typedById.size.toLocaleString("ru-RU")+" карточек существ. Выбери раздел или ищи по всей базе.";
    render();
   }catch(error){$("knowledgeStatus").textContent="Ошибка загрузки каталога: "+error.message+". Обнови страницу после публикации данных."; }
   finally{state.loading=false;}
@@ -694,7 +732,7 @@ render();
   const edition=$("knowledgeEdition").value,category=$("knowledgeCategory").value;
   const filtered=state.records.filter(r=>(edition==="all"||r.rulesetId==="dnd5e-"+edition)&&(category==="all"||categoryOf(r)===category)&&(!query||r._searchText.includes(query)));
   const visible=filtered.slice(0,state.visible);
-  $("knowledgeResults").innerHTML=visible.length?visible.map((r,i)=>'<article class="library-item"><div class="library-item-head"><div class="library-item-icon">📜</div><div style="min-width:0;flex:1"><b>'+escapeHtml(r.name)+'</b><div class="library-item-meta">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"2014":"2024")+'</div><div class="library-item-description">'+escapeHtml(r.summary||"")+'</div><button class="small" data-knowledge-open="'+i+'">Открыть запись</button></div></div></article>').join(""):'<div class="library-empty">Ничего не найдено. Попробуй изменить запрос или фильтры.</div>';
+  $("knowledgeResults").innerHTML=visible.length?visible.map((r,i)=>'<article class="library-item"><div class="library-item-head"><div class="library-item-icon">'+(r.isTyped?"🐉":"📜")+'</div><div style="min-width:0;flex:1"><b>'+escapeHtml(r.name)+'</b><div class="library-item-meta">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"2014":"2024")+(r.isTyped?' · Структурированная карточка':'')+'</div><div class="library-item-description">'+escapeHtml(r.summary||"")+'</div><button class="small" data-knowledge-open="'+i+'">Открыть запись</button></div></div></article>').join(""):'<div class="library-empty">Ничего не найдено. Попробуй изменить запрос или фильтры.</div>';
   $("knowledgeMore").classList.toggle("hidden",filtered.length<=state.visible);
   $("knowledgeMore").textContent="Показать ещё ("+(filtered.length-state.visible).toLocaleString("ru-RU")+")";
   $("knowledgeResults").dataset.filtered=JSON.stringify(filtered.slice(0,state.visible).map(r=>r.id));
@@ -702,7 +740,8 @@ render();
   $("knowledgeResults").querySelectorAll("[data-knowledge-open]").forEach(btn=>btn.addEventListener("click",()=>{
    const r=visible[Number(btn.dataset.knowledgeOpen)];if(!r)return;
    const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";
-   $("knowledgeResults").innerHTML='<div class="panel"><button class="small" id="knowledgeBack">← К результатам</button><h3 style="margin-top:12px">'+escapeHtml(r.name)+'</h3><div class="tiny">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"D&D 5e 2014":"D&D 5e 2024")+'</div><p class="muted">'+escapeHtml(r.summary||"")+'</p><div class="knowledge-markdown">'+markdownHtml(body)+'</div><div class="tiny">Источник: '+escapeHtml(r.sourceId)+' · '+escapeHtml(r.licenseId)+' · '+escapeHtml(r.content?.sourcePath||"")+'</div></div>';
+   const entryBody=r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>';
+   $("knowledgeResults").innerHTML='<div class="panel"><button class="small" id="knowledgeBack">← К результатам</button><h3 style="margin-top:12px">'+escapeHtml(r.name)+'</h3><div class="tiny">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"D&D 5e 2014":"D&D 5e 2024")+(r.isTyped?' · Структурированная карточка':'')+'</div><p class="muted">'+escapeHtml(r.summary||"")+'</p>'+entryBody+'<div class="tiny">Источник: '+escapeHtml(r.sourceId)+' · '+escapeHtml(r.licenseId)+' · '+escapeHtml(r.content?.sourcePath||"")+'</div></div>';
    $("knowledgeBack").onclick=render;
   }));
  }

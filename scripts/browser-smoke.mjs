@@ -10,7 +10,7 @@ const server = createServer((request, response) => {
     response.end(html);
     return;
   }
-  const knowledgeMatch = /^\/data\/knowledge\/(manifest\.json|reference\/(2014|2024)\.json)$/.exec(request.url || "");
+  const knowledgeMatch = /^\/data\/knowledge\/(manifest\.json|reference\/(2014|2024)\.json|typed\/(2014|2024)-monsters\.json)$/.exec(request.url || "");
   if (knowledgeMatch) {
     const file = new URL("../data/knowledge/" + knowledgeMatch[1], import.meta.url);
     readFile(file).then(data => {
@@ -175,12 +175,27 @@ try {
   assert.match(catalogCount, /[0-9]/, "reference catalog should report loaded records");
   const statusText = await page.locator("#knowledgeStatus").innerText();
   assert.match(statusText, /Загружено/, "reference catalog should load both editions");
+  assert.match(statusText, /структурировано 588 карточек существ/, "typed monster catalogs should load alongside reference records");
   await page.locator("#knowledgeEdition").selectOption("2014");
+  await page.locator("#knowledgeSearch").fill("Aboleth");
+  const abolethCard = page.locator("#knowledgeResults .library-item").filter({ hasText: "Aboleth" }).filter({ hasText: "Структурированная карточка" }).first();
+  await abolethCard.getByRole("button", { name: "Открыть запись" }).click();
+  assert.equal(await page.locator(".monster-stat-grid").count(), 1, "2014 monster should render a structured ability-score block");
+  const abolethDetails = await page.locator("#knowledgeResults").innerText();
+  assert.match(abolethDetails, /135/, "2014 monster card should show parsed hit points");
+  assert.match(abolethDetails, /Класс брони/, "2014 monster card should show parsed armor class");
+  await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
   await page.locator("#knowledgeSearch").fill("Fireball");
   await page.locator("#knowledgeResults").getByRole("button", { name: "Открыть запись" }).first().click();
   assert.match(await page.locator("#knowledgeResults").innerText(), /Fireball/i, "reference entry should open");
   await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
   await page.locator("#knowledgeEdition").selectOption("2024");
+  await page.locator("#knowledgeSearch").fill("Allosaurus");
+  const allosaurusCard = page.locator("#knowledgeResults .library-item").filter({ hasText: "Allosaurus" }).filter({ hasText: "Структурированная карточка" }).first();
+  await allosaurusCard.getByRole("button", { name: "Открыть запись" }).click();
+  assert.equal(await page.locator(".monster-stat-grid").count(), 1, "2024 monster should render a structured ability-score block");
+  assert.match(await page.locator("#knowledgeResults").innerText(), /Скорость/, "2024 monster card should show parsed movement speeds");
+  await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
   await page.locator("#knowledgeSearch").fill("Fireball");
   await page.locator("#knowledgeResults").getByRole("button", { name: "Открыть запись" }).first().click();
   assert.match(await page.locator("#knowledgeResults").innerText(), /Fireball/i, "2024 edition entry should open independently");
