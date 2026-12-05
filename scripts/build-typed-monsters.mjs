@@ -93,7 +93,7 @@ function parseActions(markdown, heading) {
 function parseMonster(record, year) {
   const markdown = record.content?.markdown || "";
   const firstLine = markdown.split(/\r?\n/).map(line => line.trim()).find(Boolean) || "";
-  const statLine = markdown.split(/\r?\n/).map(line => line.trim()).find(line => /^_(?:[^_]+)_$/.test(line) || /^\*(?:[^*]+)\*$/.test(line)) || "";
+  const statLine = markdown.split(/\r?\n/).map(line => line.trim()).find(line => /^_(?:[^_]+)_$/.test(line) || /^\*(?:[^*]+)\*$/.test(line) || new RegExp("^(" + sizes.join("|") + ")\\s+.+,\\s+.+$", "i").test(line)) || "";
   const statText = statLine.replace(/^[_*]+|[_*]+$/g, "").trim();
   const identity = new RegExp("^(" + sizes.join("|") + ")\\s+(.+?),\\s*(.+)$", "i").exec(statText);
   if (!identity) return null;
@@ -169,7 +169,11 @@ for (const edition of editions) {
   const sourcePath = path.join(root, "reference", edition.year + ".json");
   if (!fs.existsSync(sourcePath)) throw new Error("Missing reference catalog: " + sourcePath);
   const source = JSON.parse(fs.readFileSync(sourcePath, "utf8"));
-  const candidates = source.records.filter(record => record.tags?.includes("bestiary") || record.content?.documentType === "bestiary");
+  const candidates = source.records.filter(record => {
+    const sourcePath = record.content?.sourcePath || "";
+    if (edition.year === "2014") return /^10_Monsters\\/Monsters_Each\\//i.test(sourcePath) && !/Customizing_NPCs/i.test(sourcePath);
+    return /^(animals|monsters-a-z)\\.md$/i.test(sourcePath);
+  });
   const typed = [];
   const rejected = [];
   for (const record of candidates) {
@@ -180,7 +184,7 @@ for (const edition of editions) {
   const catalog = {
     rulesetId: edition.rulesetId,
     sourceCommit: source.sourceCommit,
-    parserVersion: "1.1.0",
+    parserVersion: "1.2.0",
     entityType: "monster",
     candidateCount: candidates.length,
     typedCount: typed.length,
