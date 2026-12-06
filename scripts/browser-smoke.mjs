@@ -94,6 +94,22 @@ try {
   assert.equal(await page.locator("#charName").innerText(), "Безымянный искатель", "dismissed Eiren must not return after reload");
   assert.equal(await page.locator("#starterStoryPanel").isVisible(), false);
 
+  // Tavern's original background presets must be selectable and saved as functional background snapshots.
+  await page.locator("#editChar").click();
+  for (let step = 0; step < 3; step++) await page.locator("#builderNext").click();
+  const backgroundPreset = page.locator("#bdBackgroundPreset");
+  assert.equal(await backgroundPreset.locator("option").count(), 19, "the builder should offer at least 15 original Tavern backgrounds");
+  await backgroundPreset.selectOption("tavern-bg-02");
+  assert.equal(await page.locator("#bdBackground").inputValue(), "Охотник на чудовищ");
+  assert.match(await page.locator("#builderBody").innerText(), /Охотник на чудовищ/);
+  for (let step = 0; step < 3; step++) await page.locator("#builderNext").click();
+  const backgroundState = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
+  const chosenBackground = backgroundState.character.build.backgroundChoice;
+  assert.equal(chosenBackground.name, "Охотник на чудовищ");
+  assert.match(chosenBackground.content.markdown, /Владение навыками:\*\* Выживание, Внимательность/);
+  assert.match(chosenBackground.content.markdown, /Особенность:/);
+
+
   await page.getByRole("button", { name: "Библиотека" }).click();
 
   // Create a weapon through the actual editor.
