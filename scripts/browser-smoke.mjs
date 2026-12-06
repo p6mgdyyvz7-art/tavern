@@ -387,6 +387,11 @@ try {
   await page.locator("#saveAbilityChanges").click();
   assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")).character.stats.СИЛ)), 17, "manual ability changes should persist");
 
+  await page.locator("#editSkills").click();
+  await page.locator("#skill_Акробатика").fill("7");
+  await page.locator("#saveSkillChanges").click();
+  assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")).character.manualSkills["Акробатика"])), 7, "manual skill bonuses should persist independently");
+
   await page.locator('[data-tab="characters"]').click();
   await page.locator(".character-slot").filter({ hasText: "Тестовый странник" }).locator("[data-open-character]").click();
   assert.equal(await page.locator("#charName").innerText(), "Тестовый странник", "switching characters should restore the selected character");
