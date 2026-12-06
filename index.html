@@ -56,6 +56,15 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 .character-slot button{font-size:12px;padding:7px 9px}
 @media(max-width:390px){.character-slots{grid-template-columns:1fr}}
 @media(min-width:650px){.reference-overlay{align-items:center}.reference-drawer{max-height:88vh}}
+
+/* Compact character sheet: tighten panel rhythm and force compact skill tiles. */
+#character>.panel{padding:10px;margin-bottom:8px}
+#character>.panel h2{margin-bottom:8px}
+#character .skills-grid{gap:4px}
+#character .skills-grid .stat.skill-cell{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:30px;height:30px;padding:3px 6px;border-radius:7px;text-align:left}
+#character .skills-grid .stat.skill-cell span{font-size:11px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#character .skills-grid .stat.skill-cell b{display:block;font-size:13px;line-height:1;flex-shrink:0}
+#character .skills-grid .stat.skill-cell small{display:none}
 </style>
 </head>
 <body>
