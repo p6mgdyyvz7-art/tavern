@@ -359,7 +359,7 @@ function render(){
  renderCharacterSlots();
 }
 function renderCombat(){
- const c=state.character,combat=c.combat||(c.combat=defaultCombatState()),derived=derivedCharacter(c),maxHp=Number.isFinite(Number(derived.hp))?Math.max(1,Number(derived.hp)):null;
+ const c=state.character,combat=c.combat||(c.combat=defaultCombatState()),derived=derivedCharacter(c),maxHp=derived.hp!==null&&derived.hp!==undefined&&Number.isFinite(Number(derived.hp))?Math.max(1,Number(derived.hp)):null;
  if(combat.currentHp===null&&maxHp!==null)combat.currentHp=maxHp;
  if(maxHp!==null&&combat.currentHp!==null&&combat.currentHp>maxHp)combat.currentHp=maxHp;
  const current=combat.currentHp===null?null:Math.max(0,Number(combat.currentHp)||0);
@@ -938,7 +938,7 @@ document.getElementById("combat").addEventListener("click",event=>{
  const combat=state.character.combat||(state.character.combat=defaultCombatState());
  const hpAction=button.dataset.combatHp;
  if(hpAction){const amount=Number(document.getElementById("combatHpAmount").value);if(!Number.isSafeInteger(amount)||amount<1||amount>9999)return alert("Укажи целое число от 1 до 9999.");const maxHp=derivedCharacter(state.character).hp;if(combat.currentHp===null)combat.currentHp=maxHp===null?0:maxHp;if(hpAction==="damage"){const absorbed=Math.min(combat.tempHp,amount);combat.tempHp-=absorbed;combat.currentHp=Math.max(0,combat.currentHp-(amount-absorbed));}else{const wasDown=combat.currentHp<=0;combat.currentHp=Math.min(maxHp===null?Number.MAX_SAFE_INTEGER:maxHp,combat.currentHp+amount);if(wasDown&&combat.currentHp>0){combat.deathSuccesses=0;combat.deathFailures=0;}}save();return;}
- if(button.id==="setCombatTempHp"){const amount=Number(document.getElementById("combatTempHpAmount").value);if(!Number.isSafeInteger(amount)||amount<0||amount>9999)return alert("Укажи целое число от 0 до 9999.");if(amount>combat.tempHp)combat.tempHp=amount;save();return;}
+ if(button.id==="setCombatTempHp"){const amount=Number(document.getElementById("combatTempHpAmount").value);if(!Number.isSafeInteger(amount)||amount<0||amount>9999)return alert("Укажи целое число от 0 до 9999.");if(amount===0)combat.tempHp=0;else if(amount>combat.tempHp)combat.tempHp=amount;save();return;}
  if(button.id==="rollCombatInitiative"){const bonus=derivedCharacter(state.character).mod("ЛОВ")+(Number(state.character.initiative)||0)+effectBonus("initiative"),d20=1+Math.floor(Math.random()*20);combat.initiativeRoll={d20,bonus,total:d20+bonus};save();return;}
  if(button.id==="resetCombatInitiative"){combat.initiativeRoll=null;save();return;}
  if(button.dataset.turnResource){const key=button.dataset.turnResource;combat.turnResources[key]=!combat.turnResources[key];save();return;}
