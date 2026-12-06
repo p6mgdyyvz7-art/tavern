@@ -154,7 +154,7 @@ try {
   assert.equal(afterTemplateEdit.items.find(item => item.name === "Тестовый длинный меч").weapon.damage.dice, "1d8");
 
   // Dexterity 16 gives +3, capped to +2 by medium armor: AC 14 + 2 = 16.
-  await page.getByRole("button", { name: "Персонаж" }).click();
+  await page.getByRole("button", { name: "Персонаж", exact: true }).click();
   await page.locator("#editChar").click();
   for (let step = 0; step < 4; step++) await page.locator("#builderNext").click();
   await page.locator("#bdStat_ЛОВ").fill("16");
@@ -365,6 +365,32 @@ try {
   assert.equal(createdCharacter.stats.СИЛ, 15);
   assert.equal(createdCharacter.stats.ХАР, 8);
   assert.equal(await page.locator("#charName").innerText(), "Тестовый странник");
+
+  // Five independent character slots, character switching, level-up and manual scores.
+  await page.locator('[data-tab="characters"]').click();
+  assert.equal(await page.locator("#characterSlots .character-slot").count(), 5, "the character section should show exactly five slots");
+  await page.locator('[data-create-character="1"]').click();
+  await page.locator("#bdName").fill("Второй странник");
+  for (let step = 0; step < 5; step++) await page.locator("#builderNext").click();
+  await page.locator("#builderNext").click();
+  assert.equal(await page.locator("#charName").innerText(), "Второй странник");
+  let savedCharacters = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
+  assert.equal(savedCharacters.characters.length, 2, "creating a second character should not overwrite the first");
+  assert.ok(savedCharacters.characters.some(entry => entry.character.name === "Тестовый странник"));
+  assert.ok(savedCharacters.characters.some(entry => entry.character.name === "Второй странник"));
+
+  await page.locator("#levelUpChar").click();
+  await page.locator("#saveAbilityChanges").click();
+  assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")).character.level)), 2, "level-up should increment the active character by one");
+  await page.locator("#editAbilityScores").click();
+  await page.locator("#ability_СИЛ").fill("17");
+  await page.locator("#saveAbilityChanges").click();
+  assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")).character.stats.СИЛ)), 17, "manual ability changes should persist");
+
+  await page.locator('[data-tab="characters"]').click();
+  await page.locator('[data-open-character]').filter({ hasText: "Тестовый странник" }).click();
+  assert.equal(await page.locator("#charName").innerText(), "Тестовый странник", "switching characters should restore the selected character");
+  assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")).character.level)), 1, "level changes must stay with their own character");
 
   const existingPage = await browser.newPage();
   await existingPage.goto("http://127.0.0.1:4173");
