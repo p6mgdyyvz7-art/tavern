@@ -419,7 +419,7 @@ function classCombatResourceDefinitions(ch){
  if(has("воин","fighter")){add("secondWind","Второе дыхание",is24?(level<4?2:level<10?3:4):(level<10?1:level<17?2:3),is24?"long":"short","Восстановление хитов: 1к10 + уровень воина","❤️");if(is24)out.at(-1).shortRestore=1;add("actionSurge","Всплеск действий",level>=2?(level>=17?2:1):0,"short","Получить дополнительное действие","⚡");add("indomitable","Несгибаемость",level>=9?(level>=17?3:level>=13?2:1):0,"long","Переброс проваленного спасброска","🛡️")}
  if(has("монах","monk"))add("focus","Очки фокуса / ки",level>=2?level:0,"short",is24?"Топливо для Прилива ударов, Терпеливой защиты и Шага ветра":"Топливо для Шквала ударов, Терпеливой защиты и Шага ветра","☯️");
  if(has("жрец","cleric")){add("channel","Божественный канал",level<2?0:is24?(level<6?2:level<18?3:4):(level<6?1:level<18?2:3),"short","Число применений зависит от редакции и уровня","✨");if(is24)out.at(-1).shortRestore=1;}
- if(has("паладин","paladin")){add("layHands","Запас «Наложения рук»",5*level,"long","Очки лечения · расходуется при исцелении","💚");add("divineSense","Божественное чувство",Math.max(1,1+cha),"long","Обнаружение небожителей, исчадий и нежити","👁️");if(level>=3){add("channel","Божественный канал",is24?(level<11?1:2):1,"short","Способности определяются выбранной клятвой","✨");if(is24)out.at(-1).shortRestore=1;}}
+ if(has("паладин","paladin")){add("layHands","Запас «Наложения рук»",5*level,"long","Очки лечения · расходуется при исцелении","💚");if(!is24)add("divineSense","Божественное чувство",Math.max(1,1+cha),"long","Обнаружение небожителей, исчадий и нежити","👁️");if(is24&&level>=2)add("paladinSmite","Божественная кара · бесплатное применение",1,"long","Один раз за продолжительный отдых можно сотворить Божественную кару без ячейки","☀️");if(level>=3){add("channel","Божественный канал",is24?(level<11?2:3):1,"short","Способности определяются выбранной клятвой","✨");if(is24)out.at(-1).shortRestore=1;}}
  if(has("друид","druid")){add("wildShape","Дикий облик",is24?(level<2?0:level<6?2:level<17?3:4):level>=2?2:0,is24?"long":"short","Превращение в зверя · формы зависят от уровня и редакции","🐾");if(is24)out.at(-1).shortRestore=1;}
  if(has("чародей","sorcerer"))add("sorcery","Очки чародейства",level>=2?level:0,"long","Метамагия и преобразование магической энергии","🔮");
  if(has("колдун","warlock")){const slots=level<2?1:level<11?2:level<17?3:4,slotLevel=level<3?1:level<5?2:level<7?3:level<9?4:5;add("pactSlots","Ячейки договора",slots,"short","Ячейки уровня "+slotLevel+" · восстанавливаются на коротком отдыхе","🌑")}
@@ -444,13 +444,18 @@ function combatAttackProfiles(ch,combat){
  return [...weapons,unarmed];
 }
 function spellCastingAvailability(ch,combat,spell){
- const level=Math.max(0,Number(spell?.level)||0);
- if((combat.featureStates?.rage?.active)&&(combatClassName(ch).includes("варвар")||combatClassName(ch).includes("barbar")))return {available:false,label:"Во время ярости нельзя сотворять заклинания"};
+ const level=Math.max(0,Number(spell?.level)||0),name=combatClassName(ch),spellName=String(spell?.name||"").toLowerCase(),is24=ch.build?.rulesetId==="dnd5e-2024";
+ if((combat.featureStates?.rage?.active)&&(name.includes("варвар")||name.includes("barbar")))return {available:false,label:"Во время ярости нельзя сотворять заклинания"};
+ if(is24&&name.includes("паладин")&&/божественн.{0,8}кар|divine smite/.test(spellName)){
+  const def=classCombatResourceDefinitions(ch).find(x=>x.id==="paladinSmite");if(def&&combatResourceState(combat,def).current>0)return {available:true,type:"resource",resourceId:"paladinSmite",label:"Бесплатное применение · Божественная кара"};
+ }
+ if(is24&&name.includes("следопыт")&&/метка охотника|hunter.?s mark/.test(spellName)){
+  const def=classCombatResourceDefinitions(ch).find(x=>x.id==="huntersMark");if(def&&combatResourceState(combat,def).current>0)return {available:true,type:"resource",resourceId:"huntersMark",label:"Бесплатное применение · Метка охотника"};
+ }
  if(level===0)return {available:true,type:"cantrip",label:"Заговор · без ячейки"};
- const name=combatClassName(ch);
  if(name.includes("колдун")||name.includes("warlock")){
   const def=classCombatResourceDefinitions(ch).find(x=>x.id==="pactSlots");if(!def)return {available:false,label:"Нет ячеек договора"};
-  const resource=combatResourceState(combat,def),slotLevel=Math.min(5,Math.max(1,Math.floor((Number(ch.level)||1)<3?1:(Number(ch.level)||1)<5?2:(Number(ch.level)||1)<7?3:(Number(ch.level)||1)<9?4:5)));
+  const resource=combatResourceState(combat,def),slotLevel=Math.min(5,Math.max(1,(Number(ch.level)||1)<3?1:(Number(ch.level)||1)<5?2:(Number(ch.level)||1)<7?3:(Number(ch.level)||1)<9?4:5));
   return {available:level<=slotLevel&&resource.current>0,type:"pact",slotLevel,label:"Ячейка договора · "+slotLevel+" уровень"};
  }
  const slots=ch.spellcasting?.spellSlots||{},used=combat.spellSlotsUsed||(combat.spellSlotsUsed={});
@@ -477,7 +482,7 @@ function renderCombatBuildFeatures(ch){
 }
 function renderClassCombatResources(c,combat){
  const rules=c.build?.rulesetId||"dnd5e-2014",label=rules==="dnd5e-2024"?"D&D 5e · 2024":"D&D 5e · 2014";document.getElementById("combatRulesetLabel").textContent=label;
- const labels={rage:["🔥","Войти в ярость","Завершить ярость"],bardic:["🎵","Передать вдохновение",""],secondWind:["❤️","Использовать Второе дыхание",""],actionSurge:["⚡","Использовать Всплеск действий",""],wildShape:["🐾","Принять Дикий облик","Завершить Дикий облик"],channel:["✨","Использовать Божественный канал",""],divineSense:["👁️","Использовать Божественное чувство",""],huntersMark:["🏹","Сотворить Метку охотника",""],tireless:["🌿","Использовать Неутомимость",""],naturesVeil:["🍃","Скрыться Покровом природы",""],uncannyMetabolism:["💠","Активировать метаболизм",""]};
+ const labels={rage:["🔥","Войти в ярость","Завершить ярость"],bardic:["🎵","Передать вдохновение",""],secondWind:["❤️","Использовать Второе дыхание",""],actionSurge:["⚡","Использовать Всплеск действий",""],wildShape:["🐾","Принять Дикий облик","Завершить Дикий облик"],channel:["✨","Использовать Божественный канал",""],divineSense:["👁️","Использовать Божественное чувство",""],tireless:["🌿","Использовать Неутомимость",""],naturesVeil:["🍃","Скрыться Покровом природы",""],uncannyMetabolism:["💠","Активировать метаболизм",""]};
  const defs=classCombatResourceDefinitions(c);combat.featureStates=combat.featureStates&&typeof combat.featureStates==="object"?combat.featureStates:{};
  document.getElementById("classCombatResources").innerHTML=defs.length?defs.map(d=>{const r=combatResourceState(combat,d),meta=labels[d.id],f=combat.featureStates[d.id]||{},active=!!f.active,action=meta?.[1],end=meta?.[2],pips=Array.from({length:Math.min(12,d.max)},(_,i)=>'<i class="'+(i<r.current?"ready":"")+'"></i>').join(""),status=active?(d.id==="wildShape"?"🐾 Дикий облик активен"+(f.form?" · "+esc(f.form):" · форма зверя пока не выбрана"):"Активно"):(combat.lastFeatureAction&&combat.lastFeatureAction.startsWith(d.id+"|")?esc(combat.lastFeatureAction.split("|").slice(1).join("|")):"Готово к использованию"),button=active&&end?'<button class="small feature-action" data-end-feature="'+d.id+'">'+end+'</button>':action?'<button class="small primary feature-action" data-activate-resource="'+d.id+'" '+(r.current<=0?"disabled":"")+'>'+action+'</button>':'<div class="tiny">Расходуется при применении соответствующей особенности</div>';return '<article class="combat-attack combat-feature-card '+(active?"feature-active":"")+'"><div class="feature-top"><span class="feature-icon">'+(d.icon||meta?.[0]||"✦")+'</span><span class="feature-count">'+r.current+' / '+d.max+'</span></div><div class="combat-attack-title">'+esc(d.label)+'</div><div class="feature-meter">'+pips+'</div><div class="combat-attack-meta">'+esc(d.detail)+'</div><div class="feature-status '+(active?"active":"")+'">'+status+'</div>'+button+'</article>'}).join(""):'<span class="muted">У этого класса нет отдельного ограниченного ресурса. Его особенности показаны ниже.</span>';
  const slots=c.spellcasting?.spellSlots||{},levels=Object.keys(slots).filter(k=>Number(slots[k])>0).sort((a,b)=>Number(a)-Number(b)),used=combat.spellSlotsUsed||(combat.spellSlotsUsed={});document.getElementById("spellSlotRuleset").textContent=label;document.getElementById("spellSlotPanel").hidden=!levels.length;
@@ -1114,7 +1119,8 @@ document.getElementById("combat").addEventListener("click",event=>{
  if(button.dataset.castSpell!==undefined){
   const i=Number(button.dataset.castSpell),sp=[...(state.character.spellcasting?.cantrips||[]),...(state.character.spellcasting?.knownSpells||[])][i];if(!sp)return;
   const cost=spellCastingAvailability(state.character,combat,sp);if(!cost.available)return alert("Нет доступной ячейки для этого заклинания.");
-  if(cost.type==="pact"){const def=classCombatResourceDefinitions(state.character).find(x=>x.id==="pactSlots");if(!def)return;const resource=combatResourceState(combat,def);if(resource.current<=0)return alert("Ячейки договора закончились.");resource.current--;}
+  if(cost.type==="resource"){const def=classCombatResourceDefinitions(state.character).find(x=>x.id===cost.resourceId);if(!def)return;const resource=combatResourceState(combat,def);if(resource.current<=0)return alert("Бесплатные применения закончились.");resource.current--;}
+  else if(cost.type==="pact"){const def=classCombatResourceDefinitions(state.character).find(x=>x.id==="pactSlots");if(!def)return;const resource=combatResourceState(combat,def);if(resource.current<=0)return alert("Ячейки договора закончились.");resource.current--;}
   else if(cost.type==="slot"){combat.spellSlotsUsed=combat.spellSlotsUsed||{};combat.spellSlotsUsed[String(cost.slotLevel)]=(Number(combat.spellSlotsUsed[String(cost.slotLevel)])||0)+1;}
   save();const result=document.getElementById("spellResult-"+i);if(result)result.textContent=cost.type==="cantrip"?"Заговор сотворён. Ячейка не расходуется.":cost.type==="free"?"Бесплатное применение использовано.": "Заклинание сотворено. Потрачено: "+cost.label+".";return;
  }
