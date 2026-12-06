@@ -95,7 +95,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 <section id="character" class="screen">
  <div class="panel">
   <div class="row between"><h2>Карточка персонажа</h2><button class="small" id="editChar">Изменить</button></div>
-  <div class="actions"><button class="primary" id="levelUpChar">Повысить уровень</button><button class="small" id="editAbilityScores">Изменить характеристики</button></div>
+  <div class="actions"><button class="small" id="editAbilityScores">Изменить характеристики</button></div>
   <h3 id="charName">Безымянный искатель</h3><div class="muted" id="charMeta">Персонаж · Уровень 1</div><div class="tiny" id="characterBuildMeta" style="margin-top:5px"></div><div class="language-summary" id="characterLanguages" style="margin-top:8px"></div>
   <div class="character-metrics-grid" id="characterMetrics" style="margin-top:12px">
    <div class="stat"><span>Класс брони</span><b id="ac">10</b></div>
@@ -105,6 +105,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
    <div class="stat"><span>Кость хитов</span><b id="metricHitDie">—</b></div>
    <div class="stat"><span>Пасс. внимательность</span><b id="metricPassive">10</b></div>
    <div class="stat"><span>Скорость</span><b id="metricSpeed">9 м</b><button class="small" id="editSpeed">Изменить</button></div>
+   <div class="stat experience-stat"><span>Опыт</span><b id="characterExperience">0 / 1000</b><button class="small" id="addExperience">＋ Добавить</button></div>
   </div>
  </div>
  <div class="panel"><h2>Характеристики</h2><div class="stats" id="stats"></div></div>
@@ -160,7 +161,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 <div id="modalRoot"></div>
 <script>
 const defaultState={
- character:{name:"Безымянный искатель",class:"Приключенец",level:1,notes:"",baseAC:10,initiative:0,stats:{СИЛ:10,ЛОВ:10,ТЕЛ:10,ИНТ:10,МДР:10,ХАР:10}},
+ character:{name:"Безымянный искатель",class:"Приключенец",level:1,experience:0,notes:"",baseAC:10,initiative:0,stats:{СИЛ:10,ЛОВ:10,ТЕЛ:10,ИНТ:10,МДР:10,ХАР:10}},
  capacity:12,stacking:true,items:[],
  equipment:{Голова:null,Броня:null,Плащ:null,Перчатки:null,Правая:null,Левая:null,Кольцо1:null,Кольцо2:null,Пояс:null,Обувь:null},effects:[]
 };
@@ -192,9 +193,9 @@ const normalizeState=raw=>{
  items.forEach(ensureUniqueId);Object.values(equipment).filter(Boolean).forEach(ensureUniqueId);
  const number=(value,fallback)=>{const n=Number(value);return Number.isFinite(n)?n:fallback};
  const capacity=Math.max(items.reduce((m,x)=>Math.max(m,x.slot+1),0),Math.min(100,Math.max(1,Math.floor(number(source.capacity,base.capacity)))));
- const normalized={...base,...source,character:{...base.character,...character,name:String(character.name||base.character.name),class:String(character.class||base.character.class),level:Math.max(1,number(character.level,1)),notes:String(character.notes||""),baseAC:number(character.baseAC,10),initiative:number(character.initiative,0),stats},capacity,stacking:true,items,equipment,effects:Array.isArray(source.effects)?source.effects:[]};
+ const normalized={...base,...source,character:{...base.character,...character,name:String(character.name||base.character.name),class:String(character.class||base.character.class),level:Math.max(1,number(character.level,1)),experience:Math.max(0,Math.floor(number(character.experience,0))),notes:String(character.notes||""),baseAC:number(character.baseAC,10),initiative:number(character.initiative,0),stats},capacity,stacking:true,items,equipment,effects:Array.isArray(source.effects)?source.effects:[]};
  const rawSlots=Array.isArray(source.characters)?source.characters:[];
- const slots=rawSlots.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).slice(0,5).map((slot,index)=>({id:String(slot.id||"character-"+(index+1)),slot:Number.isInteger(Number(slot.slot))?Math.max(0,Math.min(4,Number(slot.slot))):index,character:slot.character&&typeof slot.character==="object"?slot.character:{},capacity:Math.max(1,Math.min(100,number(slot.capacity,12))),items:Array.isArray(slot.items)?slot.items:[],equipment:slot.equipment&&typeof slot.equipment==="object"?slot.equipment:structuredClone(base.equipment),effects:Array.isArray(slot.effects)?slot.effects:[]}));
+ const slots=rawSlots.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).slice(0,5).map((slot,index)=>({id:String(slot.id||"character-"+(index+1)),slot:Number.isInteger(Number(slot.slot))?Math.max(0,Math.min(4,Number(slot.slot))):index,character:slot.character&&typeof slot.character==="object"?{...slot.character,level:Math.max(1,number(slot.character.level,1)),experience:Math.max(0,Math.floor(number(slot.character.experience,0)))}:{...base.character},capacity:Math.max(1,Math.min(100,number(slot.capacity,12))),items:Array.isArray(slot.items)?slot.items:[],equipment:slot.equipment&&typeof slot.equipment==="object"?slot.equipment:structuredClone(base.equipment),effects:Array.isArray(slot.effects)?slot.effects:[]}));
  if(!slots.length)slots.push({id:String(source.activeCharacterId||character.starterCharacterId||"character-1"),slot:0,character:normalized.character,capacity,items,equipment,effects:normalized.effects});
  normalized.characters=slots;
  normalized.activeCharacterId=String(source.activeCharacterId||slots[0].id);
@@ -266,12 +267,14 @@ function openLanguageEditor(character){
  const root=document.getElementById("characterSlots");if(!root)return;
  const slots=Array.from({length:5},(_,index)=>state.characters.find(x=>x.slot===index)||null);
  document.getElementById("characterSlotsCount").textContent=state.characters.length+" / 5";
- root.innerHTML=slots.map((entry,index)=>entry?'<article class="character-slot '+(entry.id===state.activeCharacterId?"active":"")+'"><div class="row between"><span class="tiny">Ячейка '+(index+1)+'</span>'+(entry.id===state.activeCharacterId?'<span class="builder-pill">Активен</span>':'')+'</div><div class="slot-title">'+esc(entry.character?.name||"Безымянный искатель")+'</div><div class="slot-meta">'+esc(entry.character?.class||"Приключенец")+' · Уровень '+(Number(entry.character?.level)||1)+'</div><div class="actions"><button data-open-character="'+esc(entry.id)+'" class="primary">Открыть</button><button data-level-character="'+esc(entry.id)+'">Повысить уровень</button><button data-stats-character="'+esc(entry.id)+'">Характеристики</button></div></article>':'<article class="character-slot"><div class="tiny">Ячейка '+(index+1)+'</div><div class="slot-title muted">Свободна</div><div class="slot-meta">Здесь может появиться новый герой</div><button class="primary" data-create-character="'+index+'">＋ Создать персонажа</button></article>').join("");
+ root.innerHTML=slots.map((entry,index)=>entry?'<article class="character-slot '+(entry.id===state.activeCharacterId?"active":"")+'"><div class="row between"><span class="tiny">Ячейка '+(index+1)+'</span>'+(entry.id===state.activeCharacterId?'<span class="builder-pill">Активен</span>':'')+'</div><div class="slot-title">'+esc(entry.character?.name||"Безымянный искатель")+'</div><div class="slot-meta">'+esc(entry.character?.class||"Приключенец")+' · Уровень '+(Number(entry.character?.level)||1)+'</div><div class="actions"><button data-open-character="'+esc(entry.id)+'" class="primary">Открыть</button><button data-stats-character="'+esc(entry.id)+'">Характеристики</button></div></article>':'<article class="character-slot"><div class="tiny">Ячейка '+(index+1)+'</div><div class="slot-title muted">Свободна</div><div class="slot-meta">Здесь может появиться новый герой</div><button class="primary" data-create-character="'+index+'">＋ Создать персонажа</button></article>').join("");
 }
 function render(){
  let c=state.character;
  document.getElementById("charName").textContent=c.name;
  document.getElementById("charMeta").textContent=`${c.class} · Уровень ${c.level}`;
+ const currentExperience=Math.max(0,Math.floor(Number(c.experience)||0));
+ document.getElementById("characterExperience").textContent=Number(c.level)>=20?currentExperience.toLocaleString("ru-RU")+" XP · макс.":currentExperience.toLocaleString("ru-RU")+" / 1000";
   const build=c.build||{},species=build.speciesChoice?.name||c.species||"",background=build.backgroundChoice?.name||c.background||"",subclass=build.subclassChoice?.name||"",feats=Array.isArray(build.feats)?build.feats.map(x=>x.name).filter(Boolean):[];
   document.getElementById("characterBuildMeta").textContent=[species,background,subclass,feats.length?"Черты: "+feats.join(", "):""].filter(Boolean).join(" · ");
  renderCharacterLanguages(c);
@@ -347,7 +350,7 @@ const openLibraryDetails=(item,categoryName)=>{
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".screen").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab))});
 
 let builderDraft=null,builderStep=0,builderTargetId=null,builderTargetSlotIndex=0;
-const emptyCharacter=()=>({name:"Безымянный искатель",class:"Приключенец",level:1,notes:"",baseAC:10,initiative:0,stats:{СИЛ:10,ЛОВ:10,ТЕЛ:10,ИНТ:10,МДР:10,ХАР:10}});
+const emptyCharacter=()=>({name:"Безымянный искатель",class:"Приключенец",level:1,experience:0,notes:"",baseAC:10,initiative:0,stats:{СИЛ:10,ЛОВ:10,ТЕЛ:10,ИНТ:10,МДР:10,ХАР:10}});
 function activateCharacter(id){
  snapshotActiveCharacter();
  const entry=state.characters.find(x=>x.id===id);if(!entry)return;
@@ -808,12 +811,25 @@ function openSkillEditor(){
  };
 }
 document.getElementById("editSkills").onclick=openSkillEditor;
-document.getElementById("levelUpChar").onclick=()=>openAbilityEditor(true);
 document.getElementById("editAbilityScores").onclick=()=>openAbilityEditor(false);
+document.getElementById("addExperience").onclick=()=>{
+ const currentLevel=Math.max(1,Number(state.character.level)||1);
+ const currentXP=Math.max(0,Math.floor(Number(state.character.experience)||0));
+ modal("Начислить опыт",'<p class="tiny">Каждые 1000 очков опыта автоматически повышают уровень на один. Остаток переносится дальше.</p><div class="field"><label for="experienceAmount">Сколько опыта добавить?</label><input id="experienceAmount" type="number" min="1" max="1000000000" step="1" value="100"></div><div class="tiny">Сейчас: уровень '+currentLevel+' · '+currentXP+' опыта</div><div class="actions"><button class="primary" id="saveExperience">Начислить</button></div>');
+ document.getElementById("saveExperience").onclick=()=>{
+  const amount=Number(document.getElementById("experienceAmount").value);
+  if(!Number.isSafeInteger(amount)||amount<1||amount>1000000000)return alert("Укажи целое число опыта от 1 до 1 000 000 000.");
+  const total=currentXP+amount,levelsGained=Math.min(Math.max(0,20-currentLevel),Math.floor(total/1000));
+  state.character.experience=total-levelsGained*1000;
+  state.character.level=currentLevel+levelsGained;
+  closeModal();save();
+  if(levelsGained>0)alert("Получено опыта: "+amount+". Новый уровень: "+state.character.level+". Остаток опыта: "+state.character.experience+".");
+  else if(state.character.level>=20)alert("Персонаж уже достиг 20-го уровня. Опыт сохранён, но уровень больше не повышается.");
+ };
+};
 document.getElementById("characterSlots").onclick=e=>{
  const create=e.target.closest("[data-create-character]");if(create){openCharacterBuilderForSlot(Number(create.dataset.createCharacter));return}
  const open=e.target.closest("[data-open-character]");if(open){activateCharacter(open.dataset.openCharacter);document.querySelector('[data-tab="character"]').click();return}
- const level=e.target.closest("[data-level-character]");if(level){if(state.activeCharacterId!==level.dataset.levelCharacter)activateCharacter(level.dataset.levelCharacter);openAbilityEditor(true);return}
  const stats=e.target.closest("[data-stats-character]");if(stats){if(state.activeCharacterId!==stats.dataset.statsCharacter)activateCharacter(stats.dataset.statsCharacter);openAbilityEditor(false)}
 };
 document.getElementById("addItem").onclick=()=>{selectedBagId=null;modal("Новый предмет",`<div class="field"><label>Название</label><input id="iName" placeholder="Например, факел"></div><div class="grid2"><div class="field"><label>Эмодзи</label><input id="iEmoji" value="🎒"></div><div class="field"><label>Количество</label><input id="iQty" type="number" min="1" value="1"></div><div class="field"><label>Вес, кг</label><input id="iWeight" type="number" min="0" step=".1" value="0"></div><div class="field"><label>Бонус к КД</label><input id="iAC" type="number" value="0"></div></div><div class="field"><label>Описание</label><textarea id="iDesc"></textarea></div><div class="field"><label>Ячейка сумки</label><select id="iSlot">${Array.from({length:state.capacity},(_,i)=>{const current=state.items.find(x=>x.slot===i);return `<option value="${i}" ${i===(Number.isInteger(pendingBagSlot)?pendingBagSlot:freeBagSlot())?"selected":""}>${i+1}. ${current?esc(current.name)+" × "+current.qty:"Пустая ячейка"}</option>`}).join("")}</select></div><div class="actions"><button class="primary" id="saveItem">Добавить в сумку</button></div>`);document.getElementById("saveItem").onclick=()=>{let name=document.getElementById("iName").value.trim();if(!name)return alert("Введи название предмета.");const item={id:nextItemId(),name,emoji:document.getElementById("iEmoji").value||"🎒",qty:safeQty(document.getElementById("iQty").value),weight:Math.max(0,safeNumber(document.getElementById("iWeight").value)),ac:safeNumber(document.getElementById("iAC").value),description:document.getElementById("iDesc").value};const slot=Number(document.getElementById("iSlot").value);if(!Number.isInteger(slot)||slot<0||slot>=state.capacity)return alert("Выбери ячейку сумки.");if(!addToBag(item,slot))return alert("Выбранная ячейка занята или свободного места нет.");pendingBagSlot=null;closeModal();save()}};
