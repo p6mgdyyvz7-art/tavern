@@ -20,7 +20,9 @@ final class CharacterStore: ObservableObject {
     }
 
     func delete(at offsets: IndexSet) {
-        characters.remove(atOffsets: offsets)
+        for index in offsets.sorted(by: >) {
+            characters.remove(at: index)
+        }
         save()
     }
 
