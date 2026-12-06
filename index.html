@@ -65,6 +65,13 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 #character .skills-grid .stat.skill-cell span{font-size:11px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #character .skills-grid .stat.skill-cell b{display:block;font-size:13px;line-height:1;flex-shrink:0}
 #character .skills-grid .stat.skill-cell small{display:none}
+
+.character-metrics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.character-metrics-grid>.stat{min-width:0;min-height:62px;padding:7px 8px;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.character-metrics-grid>.stat>span{font-size:11px;line-height:1.15;color:var(--muted)}
+.character-metrics-grid>.stat>b{font-size:19px;line-height:1.1}
+.character-metrics-grid #editSpeed{align-self:flex-start;padding:2px 6px;font-size:10px;min-height:22px}
+@media(max-width:420px){.character-metrics-grid{gap:5px}.character-metrics-grid>.stat{padding:6px;min-height:58px}.character-metrics-grid>.stat>b{font-size:17px}}
 </style>
 </head>
 <body>
@@ -90,11 +97,15 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
   <div class="row between"><h2>Карточка персонажа</h2><button class="small" id="editChar">Изменить</button></div>
   <div class="actions"><button class="primary" id="levelUpChar">Повысить уровень</button><button class="small" id="editAbilityScores">Изменить характеристики</button></div>
   <h3 id="charName">Безымянный искатель</h3><div class="muted" id="charMeta">Персонаж · Уровень 1</div><div class="tiny" id="characterBuildMeta" style="margin-top:5px"></div>
-  <div class="grid2" style="margin-top:12px">
+  <div class="character-metrics-grid" id="characterMetrics" style="margin-top:12px">
    <div class="stat"><span>Класс брони</span><b id="ac">10</b></div>
    <div class="stat"><span>Инициатива</span><b id="initiative">+0</b></div>
+   <div class="stat"><span>Максимум хитов</span><b id="metricHp">—</b></div>
+   <div class="stat"><span>Бонус мастерства</span><b id="metricProf">+2</b></div>
+   <div class="stat"><span>Кость хитов</span><b id="metricHitDie">—</b></div>
+   <div class="stat"><span>Пасс. внимательность</span><b id="metricPassive">10</b></div>
+   <div class="stat"><span>Скорость</span><b id="metricSpeed">9 м</b><button class="small" id="editSpeed">Изменить</button></div>
   </div>
-  <div class="builder-summary" id="derivedStats" style="margin-top:12px"></div>
  </div>
  <div class="panel"><h2>Характеристики</h2><div class="stats" id="stats"></div></div>
  <div class="panel"><div class="row between"><h2>Навыки</h2><button class="small" id="editSkills">Изменить навыки</button></div><p class="tiny">Все 18 навыков персонажа. Значения можно менять независимо от характеристик и уровня.</p><div class="skills-grid" id="skillsList"></div></div>
@@ -243,8 +254,18 @@ function render(){
  document.getElementById("charMeta").textContent=`${c.class} · Уровень ${c.level}`;
   const build=c.build||{},species=build.speciesChoice?.name||c.species||"",background=build.backgroundChoice?.name||c.background||"",subclass=build.subclassChoice?.name||"",feats=Array.isArray(build.feats)?build.feats.map(x=>x.name).filter(Boolean):[];
   document.getElementById("characterBuildMeta").textContent=[species,background,subclass,feats.length?"Черты: "+feats.join(", "):""].filter(Boolean).join(" · ");
- const derived=derivedCharacter(c),target=document.getElementById("derivedStats");
- if(target)target.innerHTML='<div class="row between"><b>Расчётные параметры</b><span class="builder-pill">SRD '+(build.rulesetId==="dnd5e-2024"?"2024":"2014")+'</span></div><div class="grid2"><div><span class="tiny">Максимум хитов</span><div><b>'+(derived.hp??"—")+'</b></div></div><div><span class="tiny">Бонус мастерства</span><div><b>+'+derived.prof+'</b></div></div><div><span class="tiny">Кость хитов</span><div><b>'+(derived.die?"d"+derived.die:"—")+'</b></div></div><div><span class="tiny">Пассивная внимательность</span><div><b>'+(10+(derived.skills.find(x=>x.name==="Внимательность")?.value??derived.mod("МДР")))+'</b></div></div></div><div class="tiny" style="margin-top:8px"><b>Спасброски:</b> '+(derived.saves.length?derived.saves.map(x=>esc(x.name)+" "+(x.value>=0?"+":"")+x.value).join(" · "):"Выбери класс")+'</div><div class="tiny"><b>Навыки:</b> '+derived.skills.filter(x=>x.manual).length+' значений изменено вручную. Полный список ниже.</div><div class="tiny"><b>Классовые умения:</b> '+(derived.classFeatures.length?derived.classFeatures.map(x=>"Ур. "+x.level+": "+esc(x.text)).join(" · "):"Нет распознанных умений для этого уровня")+'</div><div class="tiny"><b>Характеристики с бонусами:</b> '+Object.entries(derived.stats).map(([k,v])=>k+" "+v+" ("+(derived.mod(k)>=0?"+":"")+derived.mod(k)+")").join(" · ")+'</div>';
+ const derived=derivedCharacter(c);
+ const speedSetting=c.speedSetting&&typeof c.speedSetting==="object"?c.speedSetting:{value:9,unit:"м"};
+ const speedValue=Math.max(0,Number(speedSetting.value)||0),speedUnit=speedSetting.unit==="клеток"?"клеток":"м";
+ document.getElementById("metricHp").textContent=derived.hp??"—";
+ document.getElementById("metricProf").textContent="+"+derived.prof;
+ document.getElementById("metricHitDie").textContent=derived.die?"d"+derived.die:"—";
+ document.getElementById("metricPassive").textContent=10+(derived.skills.find(x=>x.name==="Внимательность")?.value??derived.mod("МДР"));
+ document.getElementById("metricSpeed").textContent=speedValue+" "+speedUnit;
+ document.getElementById("editSpeed").onclick=()=>{
+  modal("Настройка скорости",'<div class="field"><label for="speedValue">Значение</label><input id="speedValue" type="number" min="0" max="999" step="any" value="'+speedValue+'"></div><div class="field"><label for="speedUnit">Единицы измерения</label><select id="speedUnit"><option value="м"'+(speedUnit==="м"?" selected":"")+'>Метры</option><option value="клеток"'+(speedUnit==="клеток"?" selected":"")+'>Клетки</option></select></div><div class="actions"><button class="primary" id="saveSpeed">Сохранить</button></div>');
+  document.getElementById("saveSpeed").onclick=()=>{const value=Number(document.getElementById("speedValue").value),unit=document.getElementById("speedUnit").value;if(!Number.isFinite(value)||value<0||value>999)return alert("Укажи скорость от 0 до 999.");state.character.speedSetting={value,unit};closeModal();save()};
+ };
 
  const initiative=derivedCharacter(c).mod("ЛОВ")+(Number(c.initiative)||0)+effectBonus("initiative");
  const armorClass=armorClassValue();
