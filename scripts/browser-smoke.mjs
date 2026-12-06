@@ -357,6 +357,22 @@ try {
   assert.equal(secondCombat.spentHitDice, 0, "combat resources should remain independent between characters");
   assert.equal(secondCombat.attacks.length, 0, "custom attacks should not leak to another character");
 
+  // The initial character-selection screen must work with real touch input, not only desktop mouse clicks.
+  const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const mobilePage = await mobileContext.newPage();
+  const mobileErrors = [];
+  mobilePage.on("pageerror", error => mobileErrors.push(error.message));
+  await mobilePage.goto("http://127.0.0.1:4173");
+  await mobilePage.locator("#characterSlots [data-open-character]").first().waitFor();
+  const mobileOpen = mobilePage.locator("#characterSlots [data-open-character]").first();
+  const mobileBox = await mobileOpen.boundingBox();
+  assert.ok(mobileBox && mobileBox.width > 0 && mobileBox.height > 0, "mobile character entry button must have a tappable area");
+  await mobilePage.touchscreen.tap(mobileBox.x + mobileBox.width / 2, mobileBox.y + mobileBox.height / 2);
+  await mobilePage.locator("#appWorkspace:not(.hidden)").waitFor();
+  assert.equal(await mobilePage.locator("#charName").innerText(), "Эйрен Междузвёздный", "a touch tap on the initial character menu must enter the selected character");
+  assert.deepEqual(mobileErrors, [], "mobile character selection must not produce JavaScript errors");
+  await mobileContext.close();
+
   const existingPage = await browser.newPage();
   await existingPage.goto("http://127.0.0.1:4173");
   await existingPage.evaluate(() => localStorage.setItem("tavern-state", JSON.stringify({
