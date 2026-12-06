@@ -47,6 +47,14 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 
 /* Character builder and always-available reference browser */
 .builder-modal{max-width:760px!important;max-height:92vh!important}.builder-steps{display:flex;gap:6px;overflow:auto;padding:8px 0}.builder-step{white-space:nowrap;font-size:12px;padding:7px 9px}.builder-step.active{border-color:var(--gold);color:var(--gold)}.builder-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.builder-summary{padding:10px;border:1px solid var(--line);border-radius:10px;background:#191c17;margin:8px 0}.reference-overlay{position:fixed;inset:0;background:#10120fee;z-index:40;display:flex;align-items:flex-end;justify-content:center;padding:10px}.reference-drawer{width:100%;max-width:760px;max-height:94vh;overflow:auto;background:var(--panel);border:1px solid var(--gold);border-radius:16px;padding:14px}.reference-list{max-height:42vh;overflow:auto;margin-top:8px}.reference-result{padding:10px;border:1px solid var(--line);border-radius:9px;margin:6px 0;background:#191c17}.reference-detail{max-height:55vh;overflow:auto}.builder-help{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}#starterStory{white-space:pre-line}.builder-pill{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:4px 8px}
+.character-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.character-slot{border:1px solid var(--line);border-radius:12px;background:#191c17;padding:11px;min-width:0}
+.character-slot.active{border-color:var(--gold);background:#292d24}
+.character-slot .slot-title{font-weight:700;overflow-wrap:anywhere}
+.character-slot .slot-meta{font-size:12px;color:var(--muted);margin:4px 0 9px}
+.character-slot .actions{margin-top:8px}
+.character-slot button{font-size:12px;padding:7px 9px}
+@media(max-width:390px){.character-slots{grid-template-columns:1fr}}
 @media(min-width:650px){.reference-overlay{align-items:center}.reference-drawer{max-height:88vh}}
 </style>
 </head>
@@ -55,14 +63,23 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 <main>
 <nav class="tabs">
 <button class="tab active" data-tab="character">Персонаж</button>
+<button class="tab" data-tab="characters">Персонажи</button>
 <button class="tab" data-tab="bag">Инвентарь</button>
 <button class="tab" data-tab="gear">Экипировка</button>
 <button class="tab" data-tab="effects">Эффекты</button>
 <button class="tab" data-tab="library">Библиотека предметов</button><button class="tab" data-tab="knowledge">Справочник</button>
 </nav>
+<section id="characters" class="screen hidden">
+ <div class="panel">
+  <div class="row between"><h2>Персонажи</h2><span class="builder-pill" id="characterSlotsCount">0 / 5</span></div>
+  <p class="tiny">До пяти персонажей на этом устройстве. Каждый хранит собственные характеристики, инвентарь, экипировку и эффекты.</p>
+  <div id="characterSlots" class="character-slots"></div>
+ </div>
+</section>
 <section id="character" class="screen">
  <div class="panel">
-  <div class="row between"><h2>Карточка персонажа</h2><button class="small" id="editChar">Создать / изменить</button></div>
+  <div class="row between"><h2>Карточка персонажа</h2><button class="small" id="editChar">Изменить</button></div>
+  <div class="actions"><button class="primary" id="levelUpChar">Повысить уровень</button><button class="small" id="editAbilityScores">Изменить характеристики</button></div>
   <h3 id="charName">Безымянный искатель</h3><div class="muted" id="charMeta">Персонаж · Уровень 1</div><div class="tiny" id="characterBuildMeta" style="margin-top:5px"></div>
   <div class="grid2" style="margin-top:12px">
    <div class="stat"><span>Класс брони</span><b id="ac">10</b></div>
@@ -166,10 +183,24 @@ const normalizeState=raw=>{
  items.forEach(ensureUniqueId);Object.values(equipment).filter(Boolean).forEach(ensureUniqueId);
  const number=(value,fallback)=>{const n=Number(value);return Number.isFinite(n)?n:fallback};
  const capacity=Math.max(items.reduce((m,x)=>Math.max(m,x.slot+1),0),Math.min(100,Math.max(1,Math.floor(number(source.capacity,base.capacity)))));
- return {...base,...source,character:{...base.character,...character,name:String(character.name||base.character.name),class:String(character.class||base.character.class),level:Math.max(1,number(character.level,1)),notes:String(character.notes||""),baseAC:number(character.baseAC,10),initiative:number(character.initiative,0),stats},capacity,stacking:true,items,equipment,effects:Array.isArray(source.effects)?source.effects:[]};
+ const normalized={...base,...source,character:{...base.character,...character,name:String(character.name||base.character.name),class:String(character.class||base.character.class),level:Math.max(1,number(character.level,1)),notes:String(character.notes||""),baseAC:number(character.baseAC,10),initiative:number(character.initiative,0),stats},capacity,stacking:true,items,equipment,effects:Array.isArray(source.effects)?source.effects:[]};
+ const rawSlots=Array.isArray(source.characters)?source.characters:[];
+ const slots=rawSlots.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).slice(0,5).map((slot,index)=>({id:String(slot.id||"character-"+(index+1)),slot:Number.isInteger(Number(slot.slot))?Math.max(0,Math.min(4,Number(slot.slot))):index,character:slot.character&&typeof slot.character==="object"?slot.character:{},capacity:Math.max(1,Math.min(100,number(slot.capacity,12))),items:Array.isArray(slot.items)?slot.items:[],equipment:slot.equipment&&typeof slot.equipment==="object"?slot.equipment:structuredClone(base.equipment),effects:Array.isArray(slot.effects)?slot.effects:[]}));
+ if(!slots.length)slots.push({id:String(source.activeCharacterId||character.starterCharacterId||"character-1"),slot:0,character:normalized.character,capacity,items,equipment,effects:normalized.effects});
+ normalized.characters=slots;
+ normalized.activeCharacterId=String(source.activeCharacterId||slots[0].id);
+ if(!slots.some(slot=>slot.id===normalized.activeCharacterId))normalized.activeCharacterId=slots[0].id;
+ return normalized;
 };
 state=normalizeState(state);
-const save=()=>{hasSavedDuringSession=true;localStorage.setItem("tavern-state",JSON.stringify(state));render()};
+const cloneData=value=>JSON.parse(JSON.stringify(value??{}));
+const snapshotActiveCharacter=()=>{
+ const id=String(state.activeCharacterId||"character-1");
+ const existing=state.characters.find(x=>x.id===id);
+ const slot={id,slot:existing?.slot??Math.max(0,...state.characters.map(x=>Number(x.slot)||0))+1,character:cloneData(state.character),capacity:state.capacity,items:cloneData(state.items),equipment:cloneData(state.equipment),effects:cloneData(state.effects)};
+ if(existing)Object.assign(existing,slot);else if(state.characters.length<5)state.characters.push(slot);
+};
+const save=()=>{hasSavedDuringSession=true;snapshotActiveCharacter();localStorage.setItem("tavern-state",JSON.stringify(state));render()};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const weight=()=>state.items.reduce((s,i)=>s+(+i.weight||0)*(+i.qty||1),0);
 const nextItemId=()=>{const used=new Set(state.items.concat(Object.values(state.equipment).filter(Boolean)).map(item=>Number(item.id)));let id=1;while(used.has(id)&&id<Number.MAX_SAFE_INTEGER)id++;return id};
@@ -190,6 +221,12 @@ state.effects=(Array.isArray(state.effects)?state.effects:[]).filter(e=>e&&typeo
 const modifierTargetLabel=key=>modifierTargets.find(x=>x[0]===key)?.[1]||modifierTargets.find(x=>x[0]==="ac"&&key==="ac")?.[1]||key;
 const effectKindLabel=kind=>({info:"Информационный",mechanical:"Механический",mixed:"Смешанный"}[kind]||"Информационный");
 function modifierRowsHtml(modifiers){return modifiers.map((m,i)=>`<div class="modifier-row"><select data-mod-target="${i}">${modifierTargets.map(([key,label])=>`<option value="${key}" ${m.target===key?"selected":""}>${label}</option>`).join("")}</select><input data-mod-amount="${i}" type="number" step="any" value="${Number(m.amount)||0}" aria-label="Величина модификатора"><button type="button" class="small danger" data-remove-mod="${i}" aria-label="Удалить модификатор">×</button></div>`).join("")}
+function renderCharacterSlots(){
+ const root=document.getElementById("characterSlots");if(!root)return;
+ const slots=Array.from({length:5},(_,index)=>state.characters.find(x=>x.slot===index)||null);
+ document.getElementById("characterSlotsCount").textContent=state.characters.length+" / 5";
+ root.innerHTML=slots.map((entry,index)=>entry?'<article class="character-slot '+(entry.id===state.activeCharacterId?"active":"")+'"><div class="row between"><span class="tiny">Ячейка '+(index+1)+'</span>'+(entry.id===state.activeCharacterId?'<span class="builder-pill">Активен</span>':'')+'</div><div class="slot-title">'+esc(entry.character?.name||"Безымянный искатель")+'</div><div class="slot-meta">'+esc(entry.character?.class||"Приключенец")+' · Уровень '+(Number(entry.character?.level)||1)+'</div><div class="actions"><button data-open-character="'+esc(entry.id)+'" class="primary">Открыть</button><button data-level-character="'+esc(entry.id)+'">Повысить уровень</button><button data-stats-character="'+esc(entry.id)+'">Характеристики</button></div></article>':'<article class="character-slot"><div class="tiny">Ячейка '+(index+1)+'</div><div class="slot-title muted">Свободна</div><div class="slot-meta">Здесь может появиться новый герой</div><button class="primary" data-create-character="'+index+'">＋ Создать персонажа</button></article>').join("");
+}
 function render(){
  let c=state.character;
  document.getElementById("charName").textContent=c.name;
@@ -216,6 +253,7 @@ function render(){
  document.getElementById("characterEffects").innerHTML=state.effects.length?state.effects.map(e=>`<div class="effect"><div class="row between"><b>${esc(e.name)}</b><span class="effect-kind">${effectKindLabel(e.kind)}</span></div>${e.description?`<p>${esc(e.description)}</p>`:""}<div class="tiny">Осталось: ${Number(e.remaining)||0} ${esc(e.unit||"ходов")}</div>${(e.modifiers||[]).length?`<div class="tiny" style="margin-top:5px">${e.modifiers.map(m=>`${esc(modifierTargetLabel(m.target))}: ${Number(m.amount)>0?"+":""}${Number(m.amount)||0}`).join(" · ")}</div>`:""}</div>`).join(""):'<span class="muted">Нет действующих эффектов.</span>';
  document.getElementById("equipment").innerHTML=Object.entries(state.equipment).map(([slot,it])=>{return `<div class="equip" data-slot="${esc(slot)}"><span class="name">${esc(slot)}</span><span class="item">${it?esc(it.emoji+" "+it.name):"<span class='muted'>Пусто · нажать</span>"}</span></div>`}).join("");
  document.getElementById("effectsList").innerHTML=state.effects.length?state.effects.map(e=>`<div class="effect"><div class="row between"><div><b>${esc(e.name)}</b><div class="effect-kind">${effectKindLabel(e.kind)}</div></div><button class="small danger" data-end="${e.id}">Завершить</button></div><p>${esc(e.description||"Без описания")}</p>${(e.modifiers||[]).length?`<div class="tiny">Изменения: ${e.modifiers.map(m=>`${esc(modifierTargetLabel(m.target))} ${Number(m.amount)>0?"+":""}${Number(m.amount)||0}`).join(" · ")}</div>`:""}<div class="row between"><span class="tiny">Осталось: ${e.remaining} ${esc(e.unit)}</span><div class="row"><button class="small" data-dec="${e.id}">−</button><button class="small" data-inc="${e.id}">＋</button></div></div></div>`).join(""):'<p class="muted">Пока нет активных эффектов.</p>';
+ renderCharacterSlots();
 }
 function modal(title,body){document.getElementById("modalRoot").innerHTML=`<div class="modalback" id="back"><div class="modal"><div class="row between"><h2>${title}</h2><button class="small" id="closeModal">✕</button></div>${body}</div></div>`;document.getElementById("closeModal").onclick=closeModal;document.getElementById("back").onclick=e=>{if(e.target.id==="back")closeModal()}}
 function closeModal(){document.getElementById("modalRoot").innerHTML="";pendingBagSlot=null}
@@ -254,10 +292,24 @@ const openLibraryDetails=(item,categoryName)=>{
 };
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".screen").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab))});
 
-let builderDraft=null,builderStep=0;
+let builderDraft=null,builderStep=0,builderTargetId=null,builderTargetSlotIndex=0;
+const emptyCharacter=()=>({name:"Безымянный искатель",class:"Приключенец",level:1,notes:"",baseAC:10,initiative:0,stats:{СИЛ:10,ЛОВ:10,ТЕЛ:10,ИНТ:10,МДР:10,ХАР:10}});
+function activateCharacter(id){
+ snapshotActiveCharacter();
+ const entry=state.characters.find(x=>x.id===id);if(!entry)return;
+ state.activeCharacterId=entry.id;state.character=cloneData(entry.character);state.capacity=entry.capacity||12;state.items=cloneData(entry.items||[]);state.equipment=cloneData(entry.equipment||defaultState.equipment);state.effects=cloneData(entry.effects||[]);
+ selectedBagId=null;save();
+}
+function openCharacterBuilderForSlot(index){
+ if(state.characters.length>=5)return alert("Все пять ячеек заняты.");
+ builderTargetId=null;builderTargetSlotIndex=Number(index);
+ builderDraft=emptyCharacter();builderDraft.build={rulesetId:"dnd5e-2014",speciesChoice:null,classChoice:null,backgroundChoice:null,feats:[],references:[]};
+ builderStep=0;renderCharacterBuilder();
+}
 const builderStepNames=["Основное","Раса","Класс","Предыстория","Характеристики и черты","Проверка"];
 const builderClone=value=>JSON.parse(JSON.stringify(value??{}));
 function openCharacterBuilder(){
+ builderTargetId=state.activeCharacterId;builderTargetSlotIndex=state.characters.find(x=>x.id===state.activeCharacterId)?.slot??0;
  builderDraft=builderClone(state.character);
  builderDraft.build=builderDraft.build&&typeof builderDraft.build==="object"?builderDraft.build:{rulesetId:"dnd5e-2014",speciesChoice:null,classChoice:null,backgroundChoice:null,feats:[],references:[]};
  builderDraft.build.feats=Array.isArray(builderDraft.build.feats)?builderDraft.build.feats:[];
@@ -308,12 +360,20 @@ function renderCharacterBuilder(){
  if(builderStep===4)body='<h3>Характеристики</h3><div class="builder-grid">'+Object.entries(d.stats||{}).map(([k,v])=>field(esc(k),"bdStat_"+k,v,"number")).join("")+'</div><div class="builder-summary"><b>Черты (Feats)</b><div>'+ (b.feats.length?b.feats.map((f,i)=>'<div class="row between reference-result"><span>'+esc(f.name)+'</span><button class="small danger" data-remove-feat="'+i+'">Убрать</button></div>').join(""):"Пока не выбраны")+'</div><div class="tiny">Черты D&D являются отдельным каталогом, не расовыми или классовыми особенностями.</div></div><button class="small" id="bdBrowseFeat">Найти черту в справочнике</button>'+field("Базовый КД","bdAC",d.baseAC||10,"number")+field("Инициатива","bdInit",d.initiative||0,"number");
  if(builderStep===5)body='<div class="builder-summary"><b>'+esc(d.name||"Безымянный искатель")+'</b><div>'+esc(b.speciesChoice?.name||d.species||"Раса не выбрана")+' · '+esc(b.classChoice?.name||d.class||"Класс не выбран")+' · '+esc(b.backgroundChoice?.name||d.background||"Предыстория не выбрана")+'</div><div class="tiny">Уровень '+(Number(d.level)||1)+' · редакция '+(b.rulesetId==="dnd5e-2024"?"2024":"2014")+'</div></div><div class="builder-summary"><b>Расчёт персонажа</b><div>Максимум хитов: <b>'+(derived.hp??"не определён")+'</b> · Бонус мастерства: <b>+'+derived.prof+'</b> · Кость хитов: <b>'+(derived.die?"d"+derived.die:"не определена")+'</b></div><div class="tiny">Спасброски: '+(derived.saves.length?derived.saves.map(x=>esc(x.name)+" "+(x.value>=0?"+":"")+x.value).join(" · "):"Не рассчитаны") +'</div><div class="tiny">Классовые умения: '+(derived.classFeatures.length?derived.classFeatures.map(x=>"Ур. "+x.level+": "+esc(x.text)).join(" · "):"Нет данных") +'</div></div><h3>Черты</h3>'+(b.feats.length?b.feats.map(f=>'<div class="reference-result"><b>'+esc(f.name)+'</b><div class="tiny">'+esc(f.summary||"")+'</div></div>').join(""):'<p class="muted">Черты пока не выбраны.</p>')+'<p class="tiny">Сохранено снимков записей справочника: '+b.references.length+'.</p><div class="field"><label>Заметки</label><textarea id="bdNotesFinal">'+esc(d.notes||"")+'</textarea></div>';
  const steps=builderStepNames.map((name,i)=>'<button class="builder-step '+(i===builderStep?"active":"")+'" data-builder-step="'+i+'">'+(i+1)+'. '+name+'</button>').join("");
- document.getElementById("modalRoot").innerHTML='<div class="modalback" id="builderBack"><div class="modal builder-modal"><div class="row between"><h2>Создание персонажа</h2><button class="small" id="builderClose">✕</button></div><div class="builder-steps">'+steps+'</div><div class="builder-help"><span class="builder-pill">Шаг '+(builderStep+1)+' из 6</span><button class="small" id="openReference">📖 Открыть весь справочник</button></div><div id="builderBody" style="margin-top:12px">'+body+'</div><div class="actions"><button id="builderPrev" '+(builderStep===0?"disabled":"")+'>← Назад</button><button class="primary" id="builderNext">'+(builderStep===5?"Сохранить персонажа":"Далее →")+'</button></div></div></div>';
+ document.getElementById("modalRoot").innerHTML='<div class="modalback" id="builderBack"><div class="modal builder-modal"><div class="row between"><h2>'+(builderTargetId?"Изменение персонажа":"Создание персонажа")+'</h2><button class="small" id="builderClose">✕</button></div><div class="builder-steps">'+steps+'</div><div class="builder-help"><span class="builder-pill">Шаг '+(builderStep+1)+' из 6</span><button class="small" id="openReference">📖 Открыть весь справочник</button></div><div id="builderBody" style="margin-top:12px">'+body+'</div><div class="actions"><button id="builderPrev" '+(builderStep===0?"disabled":"")+'>← Назад</button><button class="primary" id="builderNext">'+(builderStep===5?"Сохранить персонажа":"Далее →")+'</button></div></div></div>';
  document.getElementById("builderClose").onclick=()=>{document.getElementById("modalRoot").innerHTML="";builderDraft=null};
  document.getElementById("builderBack").onclick=e=>{if(e.target.id==="builderBack"){document.getElementById("modalRoot").innerHTML="";builderDraft=null}};
  document.querySelectorAll("[data-builder-step]").forEach(btn=>btn.onclick=()=>{captureBuilderStep();builderStep=Number(btn.dataset.builderStep);renderCharacterBuilder()});
  document.getElementById("builderPrev").onclick=()=>{captureBuilderStep();builderStep=Math.max(0,builderStep-1);renderCharacterBuilder()};
- document.getElementById("builderNext").onclick=()=>{captureBuilderStep();if(builderStep===2&&builderDraft.build.classChoice){const required=classRuleData(builderDraft.build.classChoice).count,selected=(builderDraft.build.classSkillChoices||[]).length;if(required&&selected!==required)return alert("Выбери ровно "+required+" навыка класса. Сейчас выбрано: "+selected+".")}if(builderStep<5){builderStep++;renderCharacterBuilder();return}state.character={...state.character,...builderDraft,class:builderDraft.build.classChoice?.name||builderDraft.class||"Приключенец",level:Math.max(1,Math.min(20,Number(builderDraft.level)||1))};save();builderDraft=null;document.getElementById("modalRoot").innerHTML=""};
+ document.getElementById("builderNext").onclick=()=>{captureBuilderStep();if(builderStep===2&&builderDraft.build.classChoice){const required=classRuleData(builderDraft.build.classChoice).count,selected=(builderDraft.build.classSkillChoices||[]).length;if(required&&selected!==required)return alert("Выбери ровно "+required+" навыка класса. Сейчас выбрано: "+selected+".")}if(builderStep<5){builderStep++;renderCharacterBuilder();return}const completed={...builderDraft,class:builderDraft.build.classChoice?.name||builderDraft.class||"Приключенец",level:Math.max(1,Math.min(20,Number(builderDraft.level)||1))};
+if(builderTargetId){state.character={...state.character,...completed}}
+else{
+ const id="character-"+Date.now(),slotIndex=Number.isInteger(builderTargetSlotIndex)?builderTargetSlotIndex:state.characters.length;
+ if(state.characters.length>=5||state.characters.some(x=>x.slot===slotIndex))return alert("Эта ячейка уже занята. Выбери свободную.");
+ state.character=completed;state.activeCharacterId=id;state.capacity=12;state.items=[];state.equipment=cloneData(defaultState.equipment);state.effects=[];
+ state.characters.push({id,slot:slotIndex,character:cloneData(completed),capacity:12,items:[],equipment:cloneData(defaultState.equipment),effects:[]});
+}
+save();builderDraft=null;builderTargetId=null;document.getElementById("modalRoot").innerHTML=""};
  document.getElementById("openReference").onclick=()=>openBuilderReference();
  const bind=(id,target)=>{const button=document.getElementById(id);if(button)button.onclick=()=>openBuilderReference(target)};
  bind("bdBrowseSpecies","species");bind("bdBrowseClass","class");bind("bdBrowseBackground","background");bind("bdBrowseFeat","feat");
@@ -391,6 +451,23 @@ function showBuilderReferenceRecord(record,target){
  };
 }
 document.getElementById("editChar").onclick=openCharacterBuilder;
+function openAbilityEditor(levelUp=false){
+ const current=state.character,keys=["СИЛ","ЛОВ","ТЕЛ","ИНТ","МДР","ХАР"],nextLevel=Math.min(20,(Number(current.level)||1)+(levelUp?1:0));
+ if(levelUp&&(Number(current.level)||1)>=20)return alert("Персонаж уже достиг 20-го уровня.");
+ modal(levelUp?"Повышение уровня":"Изменение характеристик",'<div class="notice">'+(levelUp?'Уровень '+(Number(current.level)||1)+' → '+nextLevel+'.':'Измени базовые значения характеристик.')+' Все расчётные параметры обновятся автоматически.</div><div class="grid2">'+keys.map(key=>'<div class="field"><label>'+key+'</label><input id="ability_'+key+'" type="number" min="1" max="30" value="'+Number(current.stats?.[key]??10)+'"></div>').join("")+'</div><div class="actions"><button class="primary" id="saveAbilityChanges">'+(levelUp?"Сохранить повышение":"Сохранить характеристики")+'</button></div>');
+ document.getElementById("saveAbilityChanges").onclick=()=>{
+  const values={};for(const key of keys){const value=Number(document.getElementById("ability_"+key).value);if(!Number.isInteger(value)||value<1||value>30)return alert("Значения характеристик должны быть целыми числами от 1 до 30.");values[key]=value}
+  state.character.stats={...state.character.stats,...values};if(levelUp)state.character.level=nextLevel;closeModal();save();
+ };
+}
+document.getElementById("levelUpChar").onclick=()=>openAbilityEditor(true);
+document.getElementById("editAbilityScores").onclick=()=>openAbilityEditor(false);
+document.getElementById("characterSlots").onclick=e=>{
+ const create=e.target.closest("[data-create-character]");if(create){openCharacterBuilderForSlot(Number(create.dataset.createCharacter));return}
+ const open=e.target.closest("[data-open-character]");if(open){activateCharacter(open.dataset.openCharacter);document.querySelector('[data-tab="character"]').click();return}
+ const level=e.target.closest("[data-level-character]");if(level){if(state.activeCharacterId!==level.dataset.levelCharacter)activateCharacter(level.dataset.levelCharacter);openAbilityEditor(true);return}
+ const stats=e.target.closest("[data-stats-character]");if(stats){if(state.activeCharacterId!==stats.dataset.statsCharacter)activateCharacter(stats.dataset.statsCharacter);openAbilityEditor(false)}
+};
 document.getElementById("addItem").onclick=()=>{selectedBagId=null;modal("Новый предмет",`<div class="field"><label>Название</label><input id="iName" placeholder="Например, факел"></div><div class="grid2"><div class="field"><label>Эмодзи</label><input id="iEmoji" value="🎒"></div><div class="field"><label>Количество</label><input id="iQty" type="number" min="1" value="1"></div><div class="field"><label>Вес, кг</label><input id="iWeight" type="number" min="0" step=".1" value="0"></div><div class="field"><label>Бонус к КД</label><input id="iAC" type="number" value="0"></div></div><div class="field"><label>Описание</label><textarea id="iDesc"></textarea></div><div class="field"><label>Ячейка сумки</label><select id="iSlot">${Array.from({length:state.capacity},(_,i)=>{const current=state.items.find(x=>x.slot===i);return `<option value="${i}" ${i===(Number.isInteger(pendingBagSlot)?pendingBagSlot:freeBagSlot())?"selected":""}>${i+1}. ${current?esc(current.name)+" × "+current.qty:"Пустая ячейка"}</option>`}).join("")}</select></div><div class="actions"><button class="primary" id="saveItem">Добавить в сумку</button></div>`);document.getElementById("saveItem").onclick=()=>{let name=document.getElementById("iName").value.trim();if(!name)return alert("Введи название предмета.");const item={id:nextItemId(),name,emoji:document.getElementById("iEmoji").value||"🎒",qty:safeQty(document.getElementById("iQty").value),weight:Math.max(0,safeNumber(document.getElementById("iWeight").value)),ac:safeNumber(document.getElementById("iAC").value),description:document.getElementById("iDesc").value};const slot=Number(document.getElementById("iSlot").value);if(!Number.isInteger(slot)||slot<0||slot>=state.capacity)return alert("Выбери ячейку сумки.");if(!addToBag(item,slot))return alert("Выбранная ячейка занята или свободного места нет.");pendingBagSlot=null;closeModal();save()}};
 const openBagItem=id=>{const it=state.items.find(x=>x.id===id);if(!it)return;modal(esc(it.name),`<div class="row"><span style="font-size:40px">${esc(it.emoji)}</span><div><b>${esc(it.name)}</b><div class="tiny">Количество: ${it.qty} · Вес: ${it.weight} кг</div></div></div><p class="muted">${esc(it.description||"Нет описания.")}</p>${itemRulesDetails(it)}<div class="actions"><button id="minusQty" ${it.qty<=1?"disabled":""}>− 1</button><button id="plusQty" ${it.qty>=Number.MAX_SAFE_INTEGER?"disabled":""}>＋ 1</button><button id="equipItem" class="primary">Надеть</button><button id="removeItem" class="danger">Удалить</button></div>`);document.getElementById("minusQty").onclick=()=>{if(it.qty<=1)return;it.qty--;closeModal();save()};document.getElementById("plusQty").onclick=()=>{if(it.qty>=Number.MAX_SAFE_INTEGER)return;it.qty++;closeModal();save()};document.getElementById("removeItem").onclick=()=>{state.items=state.items.filter(x=>x.id!==id);selectedBagId=null;closeModal();save()};document.getElementById("equipItem").onclick=()=>{closeModal();modal("Выбрать слот",Object.keys(state.equipment).map(k=>`<button class="slotpick" data-pick="${esc(k)}" style="margin:4px">${esc(k)}</button>`).join(""));document.querySelectorAll("[data-pick]").forEach(btn=>btn.onclick=()=>{const slot=btn.dataset.pick,backup=state.items.map(x=>({...x})),equipped=takeOneFromBag(id);if(!equipped)return;if(state.equipment[slot]&&!addToBag(state.equipment[slot])){state.items=backup;return alert("В сумке нет свободной ячейки.")}state.equipment[slot]=equipped;selectedBagId=null;closeModal();save()})}};
 document.getElementById("inventory").onclick=e=>{const cell=e.target.closest(".slot");if(!cell)return;const slot=Number(cell.dataset.slot),id=Number(cell.dataset.id);if(selectedBagId!==null){if(id===selectedBagId){selectedBagId=null;render();openBagItem(id);return}const source=state.items.find(x=>x.id===selectedBagId),target=state.items.find(x=>x.slot===slot);if(source&&target&&sameStack(source,target)){let amount=source.qty;if(source.qty>1){const entered=prompt("Сколько предметов перенести? (1–"+source.qty+")",String(source.qty));if(entered===null)return;amount=Math.floor(Number(entered));if(!Number.isFinite(amount)||amount<1||amount>source.qty)return alert("Укажи количество от 1 до "+source.qty)}if(!moveBagItem(source.id,slot,amount))return alert("Не удалось объединить стопки.")}else if(!moveBagItem(selectedBagId,slot))return;selectedBagId=null;save();return}if(!id){pendingBagSlot=slot;document.getElementById("addItem").click();return}selectedBagId=id;render()};
@@ -767,16 +844,24 @@ render();
   if(removeStarterButton)removeStarterButton.onclick=()=>{
     if(!state.character?.starterCharacterId)return;
     if(!confirm("Убрать Эйрена? Его история и предметы будут удалены с этого устройства. Это действие нельзя отменить."))return;
-    state.character={name:"Безымянный искатель",class:"Приключенец",level:1,notes:"",baseAC:10,initiative:0,stats:{СИЛ:10,ЛОВ:10,ТЕЛ:10,ИНТ:10,МДР:10,ХАР:10}};
-    state.items=[];state.equipment={Голова:null,Броня:null,Плащ:null,Перчатки:null,Правая:null,Левая:null,Кольцо1:null,Кольцо2:null,Пояс:null,Обувь:null};state.effects=[];state.starterCharacterDismissed=true;save();
+    state.characters=state.characters.filter(x=>x.id!==state.activeCharacterId);
+    state.starterCharacterDismissed=true;
+    const next=state.characters[0];
+    if(next){state.activeCharacterId=next.id;state.character=cloneData(next.character);state.capacity=next.capacity||12;state.items=cloneData(next.items||[]);state.equipment=cloneData(next.equipment||defaultState.equipment);state.effects=cloneData(next.effects||[])}
+    else{state.character=emptyCharacter();state.activeCharacterId="character-1";state.capacity=12;state.items=[];state.equipment=cloneData(defaultState.equipment);state.effects=[];state.characters=[{id:state.activeCharacterId,slot:0,character:cloneData(state.character),capacity:12,items:[],equipment:cloneData(defaultState.equipment),effects:[]}]}
+    save();
   };
   render();
-  if(!hasExistingSave){
-    fetch("./data/characters/eiren.json").then(response=>{if(!response.ok)throw new Error("HTTP "+response.status);return response.json()}).then(starter=>{
-      if(hasSavedDuringSession||builderDraft||state.starterCharacterDismissed||state.character?.starterCharacterId)return;
-      state.character=starter.character;state.capacity=starter.capacity||12;state.items=starter.items||[];state.equipment=starter.equipment||defaultState.equipment;state.effects=[];save();
-    }).catch(error=>console.warn("Tavern starter character could not be loaded:",error));
-  }
+  fetch("./data/characters/eiren.json").then(response=>{if(!response.ok)throw new Error("HTTP "+response.status);return response.json()}).then(starter=>{
+    if(state.starterCharacterDismissed||state.characters.some(x=>x.character?.starterCharacterId==="eiren-betweenstars"))return;
+    const occupied=new Set(state.characters.map(x=>x.slot)),free=[0,1,2,3,4].find(index=>!occupied.has(index));
+    if(free===undefined)return;
+    const id="eiren-betweenstars",entry={id,slot:free,character:starter.character,capacity:starter.capacity||12,items:starter.items||[],equipment:starter.equipment||defaultState.equipment,effects:[]};
+    if(!hasExistingSave&&!hasSavedDuringSession&&state.character?.name==="Безымянный искатель"){
+      state.characters=[];state.character=cloneData(starter.character);state.activeCharacterId=id;state.capacity=entry.capacity;state.items=cloneData(entry.items);state.equipment=cloneData(entry.equipment);state.effects=[];state.characters.push(entry);
+    }else state.characters.push(entry);
+    save();
+  }).catch(error=>console.warn("Tavern starter character could not be loaded:",error));
 })();
 </script>
 
