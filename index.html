@@ -364,8 +364,7 @@ function renderCharacterSlots(){
  const slots=Array.from({length:5},(_,index)=>state.characters.find(x=>x.slot===index)||null);
  document.getElementById("characterSlotsCount").textContent=state.characters.length+" / 5";
  root.innerHTML=slots.map((entry,index)=>entry?'<article class="character-slot '+(entry.id===state.activeCharacterId?"active":"")+'"><div class="row between"><span class="tiny">Ячейка '+(index+1)+'</span>'+(entry.id===state.activeCharacterId?'<span class="builder-pill">Активен</span>':'')+'</div><div class="slot-title">'+esc(entry.character?.name||"Безымянный искатель")+'</div><div class="slot-meta">'+esc(entry.character?.class||"Приключенец")+' · Уровень '+(Number(entry.character?.level)||1)+'</div><div class="actions"><button data-open-character="'+esc(entry.id)+'" class="primary">Войти в Таверну</button></div></article>':'<article class="character-slot"><div class="tiny">Ячейка '+(index+1)+'</div><div class="slot-title muted">Свободна</div><div class="slot-meta">Здесь может появиться новый герой</div><button class="primary" data-create-character="'+index+'">＋ Создать персонажа</button></article>').join("");
- root.querySelectorAll("[data-open-character]").forEach(button=>button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();activateCharacter(button.dataset.openCharacter)}));
- root.querySelectorAll("[data-create-character]").forEach(button=>button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();openCharacterBuilderForSlot(Number(button.dataset.createCharacter))}));
+
 }
 function render(){
  let c=state.character;
@@ -603,6 +602,15 @@ function activateCharacter(id){
  state.activeCharacterId=entry.id;state.character=cloneData(entry.character);state.capacity=entry.capacity||12;state.items=cloneData(entry.items||[]);state.equipment=cloneData(entry.equipment||defaultState.equipment);state.effects=cloneData(entry.effects||[]);
  selectedBagId=null;save();document.getElementById("characterSelect").classList.add("hidden");document.getElementById("appWorkspace").classList.remove("hidden");document.getElementById("workspaceCharacterName").textContent=state.character.name||"Таверна";document.querySelector('[data-tab="character"]').click();
 }
+// Capture selection clicks at the document level, including after the grid is re-rendered.
+document.addEventListener("click",event=>{
+ const target=event.target instanceof Element?event.target:null;
+ if(!target)return;
+ const open=target.closest("#characterSlots [data-open-character]");
+ if(open){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();activateCharacter(open.dataset.openCharacter);return}
+ const create=target.closest("#characterSlots [data-create-character]");
+ if(create){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();openCharacterBuilderForSlot(Number(create.dataset.createCharacter));return}
+},true);
 function openCharacterBuilderForSlot(index){
  if(state.characters.length>=5)return alert("Все пять ячеек заняты.");
  builderTargetId=null;builderTargetSlotIndex=Number(index);
