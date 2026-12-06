@@ -1,0 +1,23 @@
+name: Tavern
+options:
+  bundleIdPrefix: com.tavern
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: ru
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  Tavern:
+    type: application
+    platform: iOS
+    sources:
+      - path: TavernApp/Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tavern.ios
+        INFOPLIST_KEY_CFBundleDisplayName: Tavern
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
