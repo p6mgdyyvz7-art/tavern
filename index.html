@@ -83,7 +83,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 <button class="tab" data-tab="bag">Инвентарь</button>
 <button class="tab" data-tab="gear">Экипировка</button>
 <button class="tab" data-tab="effects">Эффекты</button>
-<button class="tab" data-tab="library">Библиотека предметов</button><button class="tab" data-tab="knowledge">Справочник</button>
+<button class="tab" data-tab="knowledge">Справочник</button>
 </nav>
 <section id="characters" class="screen hidden">
  <div class="panel">
@@ -110,7 +110,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
  <div class="panel"><h2>Характеристики</h2><div class="stats" id="stats"></div></div>
  <div class="panel"><div class="row between"><h2>Навыки</h2><button class="small" id="editSkills">Изменить навыки</button></div><p class="tiny">Все 18 навыков персонажа. Значения можно менять независимо от характеристик и уровня.</p><div class="skills-grid" id="skillsList"></div></div>
  <div class="panel"><h2>Активные эффекты и состояния</h2><div id="characterEffects" class="muted">Нет действующих эффектов.</div></div>
- <div class="panel"><h2>Заметки</h2><div id="notesView" class="muted">Пока пусто.</div></div>
+ <div class="panel"><div class="row between"><h2>Журнал персонажа</h2><span class="tiny" id="notesSaveStatus">Сохраняется автоматически</span></div><div class="field"><label for="characterNotes">Текстовые записи</label><textarea id="characterNotes" rows="6" placeholder="Мы встретили торговца у северных ворот..."></textarea></div><div class="row between wrap"><b>Голосовые заметки</b><button class="primary" id="recordVoiceNote">● Записать голос</button></div><div class="tiny" id="voiceRecordStatus">Записи доступны только на этом устройстве.</div><div id="voiceNotesList" style="margin-top:10px"><span class="muted">Голосовых записей пока нет.</span></div></div>
  <div class="panel hidden" id="starterStoryPanel"><div class="row between"><h2>История Эйрена</h2><span class="builder-pill">Первый хранитель Таверны</span></div><div id="starterStory" class="knowledge-markdown"></div><div id="starterCompanion" class="builder-summary"></div><div id="starterSpellbook" class="builder-summary"></div><div class="actions"><button class="small danger" id="removeStarterCharacter">Убрать Эйрена из персонажей</button></div><p class="tiny">Его можно оставить, изменить или убрать. Удаление запоминается на этом устройстве.</p></div>
  <div class="panel"><h2>Сводка</h2><div class="row between"><span class="muted">Предметов в сумке</span><b id="bagCount">0</b></div><div class="row between"><span class="muted">Общий вес</span><b id="bagWeight">0 кг</b></div><div class="row between"><span class="muted">Эффектов активно</span><b id="effectCount">0</b></div></div>
 </section>
@@ -132,19 +132,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
   <div class="row between"><span class="muted">Итоговый класс брони</span><b id="gearAC" style="color:var(--gold);font-size:22px">10</b></div>
  </div>
 </section>
-<section id="library" class="screen hidden">
- <div class="panel">
-  <div class="row between wrap"><h2>Библиотека предметов</h2><button class="primary" id="createLibraryItem">＋ Создать предмет</button></div>
-  <p class="tiny">Общая библиотека шаблонов. Добавление предмета создаёт независимый экземпляр в сумке персонажа.</p>
-  <div class="field"><label for="librarySearch">Поиск по названию</label><input id="librarySearch" type="search" placeholder="Например, короткий меч"></div>
-  <div class="grid2">
-   <div class="field"><label for="libraryScope">Источник</label><select id="libraryScope"><option value="all">Все предметы</option><option value="standard">Каталог Tavern</option><option value="personal">Моя библиотека</option></select></div>
-   <div class="field"><label for="libraryCategory">Категория</label><select id="libraryCategory"><option value="all">Все категории</option></select></div>
-  </div>
-  <div id="libraryList" style="margin-top:12px"></div>
-  <div class="actions"><button id="manageLibraryCategories" class="small">Управление категориями</button></div>
- </div>
-</section>
+
 <section id="knowledge" class="screen hidden">
  <div class="panel">
   <div class="row between wrap"><h2>Справочник D&D</h2><span class="tiny" id="knowledgeCount">Каталог загружается при открытии</span></div>
@@ -272,7 +260,8 @@ function render(){
  document.getElementById("initiative").textContent=(initiative>=0?"+":"")+initiative;
  document.getElementById("ac").textContent=armorClass;
  document.getElementById("gearAC").textContent=armorClass;
- document.getElementById("notesView").textContent=c.notes||"Пока пусто.";
+ const notesInput=document.getElementById("characterNotes");if(notesInput&&notesInput!==document.activeElement)notesInput.value=c.notes||"";
+  if(typeof renderVoiceNotes==="function")renderVoiceNotes();
  const storyPanel=document.getElementById("starterStoryPanel");if(storyPanel){storyPanel.classList.toggle("hidden",!c.starterCharacterId);if(c.starterCharacterId){document.getElementById("starterStory").textContent=c.biography||"";const companion=c.companion||{};document.getElementById("starterCompanion").innerHTML='<b>Спутник: '+esc(companion.name||"")+'</b><div class="tiny">'+esc(companion.kind||"")+' · '+esc(companion.role||"")+'</div><p class="tiny">'+esc(companion.description||"")+'</p><div class="tiny">Статблок: '+esc(companion.statBlockId||"")+'</div>';const magic=(state.items||[]).find(x=>x.name==="Камертон последней ноты");const casting=c.spellcasting||{};document.getElementById("starterSpellbook").innerHTML='<b>Магия и особенности</b><div class="tiny">СЛ спасброска: '+esc(casting.saveDC??"—")+' · Атака заклинанием: +'+esc(casting.attackBonus??"—")+' · Ячейки: 1-й уровень '+esc(casting.spellSlots?.["1"]??0)+', 2-й уровень '+esc(casting.spellSlots?.["2"]??0)+'</div><div class="tiny"><b>Заговоры:</b> '+(casting.cantrips||[]).map(x=>esc(x.name)).join(", ")+'</div><div class="tiny"><b>Известные заклинания:</b> '+(casting.knownSpells||[]).map(x=>esc(x.name)).join(", ")+'</div><div class="tiny"><b>Особенности:</b> '+(c.features||[]).map(esc).join(" · ")+'</div>'+(magic?'<p class="tiny"><b>Авторский предмет:</b> '+esc(magic.name)+'. '+esc(magic.description)+'</p>':"");}}
  document.getElementById("stats").innerHTML=Object.entries(c.stats).map(([k])=>{let v=derivedCharacter(c).stats[k],bonus=effectBonus("stat:"+k),mod=Math.floor((v-10)/2);return `<div class="stat"><span>${k}</span><b>${v}</b><small>${mod>=0?"+":""}${mod}${bonus?` · ${bonus>0?"+":""}${bonus} эфф.`:""}</small></div>`}).join("");
  document.getElementById("skillsList").innerHTML=derived.skills.map(skill=>`<div class="stat skill-cell"><span>${esc(skill.name)}</span><b>${skill.value>=0?"+":""}${skill.value}</b><small>${skill.manual?"Изменён вручную":"По характеристике и владению"}</small></div>`).join("");
@@ -711,6 +700,59 @@ function showBuilderReferenceRecord(record,target){
   detail.remove();overlay.remove();renderCharacterBuilder()
  };
 }
+
+const voiceDbPromise=new Promise((resolve,reject)=>{
+ if(!("indexedDB" in window)){reject(new Error("Локальное хранилище голосовых заметок недоступно."));return}
+ const request=indexedDB.open("tavern-voice-notes",1);
+ request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("recordings")){const store=db.createObjectStore("recordings",{keyPath:"id"});store.createIndex("characterId","characterId",{unique:false})}};
+ request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error("Не удалось открыть хранилище записей."));
+});
+const activeVoiceCharacter=()=>String(state.activeCharacterId||"character-1");
+async function voiceStore(mode,operation){
+ const db=await voiceDbPromise;
+ return new Promise((resolve,reject)=>{const tx=db.transaction("recordings",mode),store=tx.objectStore("recordings");let request;try{request=operation(store)}catch(error){reject(error);return}if(request){request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)}else{tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error)}});
+}
+async function renderVoiceNotes(){
+ const root=document.getElementById("voiceNotesList");if(!root)return;
+ try{
+  const characterId=activeVoiceCharacter(),records=await voiceStore("readonly",store=>store.index("characterId").getAll(characterId));
+  if(characterId!==activeVoiceCharacter())return;
+  root.innerHTML=records.sort((a,b)=>a.createdAt-b.createdAt).map(record=>'<div class="effect" style="margin:7px 0"><div class="row between"><b>'+esc(record.name||"Голосовая заметка")+'</b><button class="small danger" data-delete-voice="'+esc(record.id)+'">Удалить</button></div><div class="tiny">'+new Date(record.createdAt).toLocaleString()+'</div><audio controls preload="metadata" style="width:100%;margin-top:7px" src="'+URL.createObjectURL(record.blob)+'"></audio></div>').join("")||'<span class="muted">Голосовых записей пока нет.</span>';
+ }catch(error){root.textContent="Не удалось загрузить голосовые записи: "+error.message}
+}
+document.getElementById("characterNotes").addEventListener("input",event=>{
+ state.character.notes=event.target.value;snapshotActiveCharacter();
+ try{localStorage.setItem("tavern-state",JSON.stringify(state));document.getElementById("notesSaveStatus").textContent="Сохранено"}
+ catch(error){document.getElementById("notesSaveStatus").textContent="Не удалось сохранить"}
+});
+let activeVoiceRecorder=null,activeVoiceChunks=[];
+document.getElementById("recordVoiceNote").onclick=async()=>{
+ const button=document.getElementById("recordVoiceNote"),status=document.getElementById("voiceRecordStatus");
+ if(activeVoiceRecorder&&activeVoiceRecorder.state==="recording"){activeVoiceRecorder.stop();button.textContent="● Записать голос";status.textContent="Сохраняю запись…";return}
+ if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"){status.textContent="Запись голоса не поддерживается этим браузером.";return}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const mimeType=["audio/webm;codecs=opus","audio/mp4","audio/webm"].find(type=>MediaRecorder.isTypeSupported?.(type));
+  activeVoiceRecorder=new MediaRecorder(stream,mimeType?{mimeType}:undefined);activeVoiceChunks=[];
+  activeVoiceRecorder.ondataavailable=event=>{if(event.data?.size)activeVoiceChunks.push(event.data)};
+  activeVoiceRecorder.onerror=()=>{stream.getTracks().forEach(track=>track.stop());button.textContent="● Записать голос";status.textContent="Ошибка записи голоса."};
+  activeVoiceRecorder.onstop=async()=>{
+   stream.getTracks().forEach(track=>track.stop());
+   const blob=new Blob(activeVoiceChunks,{type:activeVoiceRecorder.mimeType||"audio/webm"}),record={id:"voice-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),characterId:activeVoiceCharacter(),name:"Голосовая заметка",createdAt:Date.now(),blob};
+   try{await voiceStore("readwrite",store=>store.add(record));status.textContent="Запись сохранена.";await renderVoiceNotes()}
+   catch(error){status.textContent="Не удалось сохранить запись: "+error.message}
+   activeVoiceChunks=[];activeVoiceRecorder=null;
+  };
+  activeVoiceRecorder.start();button.textContent="■ Остановить запись";status.textContent="Идёт запись… Можно остановить в любой момент.";
+ }catch(error){status.textContent=error.name==="NotAllowedError"?"Нет доступа к микрофону. Разреши запись в настройках браузера.":"Не удалось начать запись: "+error.message}
+};
+document.getElementById("voiceNotesList").addEventListener("click",async event=>{
+ const button=event.target.closest("[data-delete-voice]");if(!button)return;
+ if(!confirm("Удалить эту голосовую заметку?"))return;
+ try{await voiceStore("readwrite",store=>store.delete(button.dataset.deleteVoice));await renderVoiceNotes()}
+ catch(error){alert("Не удалось удалить запись: "+error.message)}
+});
+
 document.getElementById("editChar").onclick=openCharacterBuilder;
 function openAbilityEditor(levelUp=false){
  const current=state.character,keys=["СИЛ","ЛОВ","ТЕЛ","ИНТ","МДР","ХАР"],nextLevel=Math.min(20,(Number(current.level)||1)+(levelUp?1:0));
@@ -1083,12 +1125,10 @@ render();
     modal("Добавить предмет", 
       '<div class="actions" style="display:grid;grid-template-columns:1fr;gap:8px">' +
       '<button class="primary" id="quickAddChoice">＋ Быстро добавить вручную</button>' +
-      '<button id="knowledgeAddChoice">Открыть справочник D&D</button>' +
-      '<button id="libraryAddChoice">Мои шаблоны библиотеки</button></div>' +
-      '<p class="tiny">Готовые предметы ищи в справочнике. Личная библиотека хранит твои собственные шаблоны.</p>');
+      '<button id="knowledgeAddChoice">Открыть справочник D&D</button></div>' +
+      '<p class="tiny">Готовые предметы ищи в справочнике. Свои предметы можно быстро добавить прямо сюда.</p>');
     el("quickAddChoice").onclick=()=>openQuickItemForm();
     el("knowledgeAddChoice").onclick=()=>{closeModal();switchTab("knowledge");};
-    el("libraryAddChoice").onclick=()=>{closeModal();el("libraryScope").value="personal";el("libraryCategory").value="all";el("librarySearch").value="";switchTab("library");renderLibrary();};
   };
   window.tavernAddKnowledgeItem = record => {
     if(!record||!["item","armor"].includes(record.type))return alert("Эту запись пока нельзя добавить в инвентарь как предмет.");
@@ -1098,53 +1138,6 @@ render();
     if(!addToBag(instance,slot))return alert(freeBagSlot()<0?"Сумка полна. Освободи ячейку или увеличь вместимость.":"Не удалось добавить предмет в выбранную ячейку.");
     pendingBagSlot=null;save();switchTab("bag");
   };
-  el("createLibraryItem").onclick = () => openTemplateForm(null);
-  el("manageLibraryCategories").onclick = openCategoryManager;
-  el("librarySearch").addEventListener("input", renderLibrary);
-  el("libraryScope").addEventListener("change", renderLibrary);
-  el("libraryCategory").addEventListener("change", renderLibrary);
-  el("libraryList").addEventListener("click", event => {
-    const add = event.target.closest("[data-library-add]");
-    if (add) {
-      const source = add.dataset.source;
-      const template = source === "standard"
-        ? STANDARD_ITEMS.find(x => x.id === add.dataset.libraryAdd)
-        : state.library.templates.find(x => x.id === add.dataset.libraryAdd);
-      if (template) addTemplateToBag(template, source);
-      return;
-    }
-    const details = event.target.closest("[data-library-details]");
-    if (details) {
-      const source = details.dataset.source;
-      const item = source === "standard"
-        ? STANDARD_ITEMS.find(x => x.id === details.dataset.libraryDetails)
-        : state.library.templates.find(x => x.id === details.dataset.libraryDetails);
-      if (item) openLibraryDetails(item,byId(item.categoryId).name);
-      return;
-    }
-    const copy = event.target.closest("[data-library-copy]");
-    if (copy) {
-      const original = STANDARD_ITEMS.find(x => x.id === copy.dataset.libraryCopy);
-      if (!original) return;
-      createTemplate({...original,basedOnId:"standard:"+original.id});
-      save();
-      return;
-    }
-    const edit = event.target.closest("[data-library-edit]");
-    if (edit) {
-      const template = state.library.templates.find(x => x.id === edit.dataset.libraryEdit);
-      if (template) openTemplateForm(template);
-      return;
-    }
-    const remove = event.target.closest("[data-library-delete]");
-    if (remove) {
-      const template = state.library.templates.find(x => x.id === remove.dataset.libraryDelete);
-      if (!template || !confirm('Удалить шаблон «' + template.name + '» из личной библиотеки? Уже добавленные предметы персонажей сохранятся.')) return;
-      state.library.templates = state.library.templates.filter(x => x.id !== template.id);
-      save();
-    }
-  });
-
   const removeStarterButton=document.getElementById("removeStarterCharacter");
   if(removeStarterButton)removeStarterButton.onclick=()=>{
     if(!state.character?.starterCharacterId)return;
