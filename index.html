@@ -88,6 +88,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
   <div class="builder-summary" id="derivedStats" style="margin-top:12px"></div>
  </div>
  <div class="panel"><h2>Характеристики</h2><div class="stats" id="stats"></div></div>
+ <div class="panel"><div class="row between"><h2>Навыки</h2><button class="small" id="editSkills">Изменить навыки</button></div><p class="tiny">Все 18 навыков персонажа. Значения можно менять независимо от характеристик и уровня.</p><div class="grid2" id="skillsList"></div></div>
  <div class="panel"><h2>Активные эффекты и состояния</h2><div id="characterEffects" class="muted">Нет действующих эффектов.</div></div>
  <div class="panel"><h2>Заметки</h2><div id="notesView" class="muted">Пока пусто.</div></div>
  <div class="panel hidden" id="starterStoryPanel"><div class="row between"><h2>История Эйрена</h2><span class="builder-pill">Первый хранитель Таверны</span></div><div id="starterStory" class="knowledge-markdown"></div><div id="starterCompanion" class="builder-summary"></div><div id="starterSpellbook" class="builder-summary"></div><div class="actions"><button class="small danger" id="removeStarterCharacter">Убрать Эйрена из персонажей</button></div><p class="tiny">Его можно оставить, изменить или убрать. Удаление запоминается на этом устройстве.</p></div>
@@ -244,6 +245,7 @@ function render(){
  document.getElementById("notesView").textContent=c.notes||"Пока пусто.";
  const storyPanel=document.getElementById("starterStoryPanel");if(storyPanel){storyPanel.classList.toggle("hidden",!c.starterCharacterId);if(c.starterCharacterId){document.getElementById("starterStory").textContent=c.biography||"";const companion=c.companion||{};document.getElementById("starterCompanion").innerHTML='<b>Спутник: '+esc(companion.name||"")+'</b><div class="tiny">'+esc(companion.kind||"")+' · '+esc(companion.role||"")+'</div><p class="tiny">'+esc(companion.description||"")+'</p><div class="tiny">Статблок: '+esc(companion.statBlockId||"")+'</div>';const magic=(state.items||[]).find(x=>x.name==="Камертон последней ноты");const casting=c.spellcasting||{};document.getElementById("starterSpellbook").innerHTML='<b>Магия и особенности</b><div class="tiny">СЛ спасброска: '+esc(casting.saveDC??"—")+' · Атака заклинанием: +'+esc(casting.attackBonus??"—")+' · Ячейки: 1-й уровень '+esc(casting.spellSlots?.["1"]??0)+', 2-й уровень '+esc(casting.spellSlots?.["2"]??0)+'</div><div class="tiny"><b>Заговоры:</b> '+(casting.cantrips||[]).map(x=>esc(x.name)).join(", ")+'</div><div class="tiny"><b>Известные заклинания:</b> '+(casting.knownSpells||[]).map(x=>esc(x.name)).join(", ")+'</div><div class="tiny"><b>Особенности:</b> '+(c.features||[]).map(esc).join(" · ")+'</div>'+(magic?'<p class="tiny"><b>Авторский предмет:</b> '+esc(magic.name)+'. '+esc(magic.description)+'</p>':"");}}
  document.getElementById("stats").innerHTML=Object.entries(c.stats).map(([k])=>{let v=derivedCharacter(c).stats[k],bonus=effectBonus("stat:"+k),mod=Math.floor((v-10)/2);return `<div class="stat"><span>${k}</span><b>${v}</b><small>${mod>=0?"+":""}${mod}${bonus?` · ${bonus>0?"+":""}${bonus} эфф.`:""}</small></div>`}).join("");
+ document.getElementById("skillsList").innerHTML=derived.skills.map(skill=>`<div class="stat"><span>${esc(skill.name)}</span><b>${skill.value>=0?"+":""}${skill.value}</b><small>${skill.manual?"Изменён вручную":"По характеристике и владению"}</small></div>`).join("");
  document.getElementById("inventory").innerHTML=Array.from({length:state.capacity},(_,i)=>{let it=state.items.find(x=>x.slot===i);return `<div class="slot ${it?"filled":""} ${selectedBagId===it?.id?"selected":""}" data-id="${it?it.id:""}" data-slot="${i}" draggable="${!!it}">${it?`<span class="emoji">${esc(it.emoji)}</span><strong>${esc(it.name)}</strong><small>× ${it.qty}</small>`:`<span class="muted">＋</span><small>Пусто</small>`}</div>`}).join("");
  document.getElementById("capacityLabel").textContent=state.capacity+" клеток";
  document.getElementById("weightLabel").textContent=weight().toFixed(2)+" кг";
@@ -317,6 +319,8 @@ function openCharacterBuilder(){
  builderStep=0;renderCharacterBuilder();
 }
 
+const skillAbilityMap={"Акробатика":"ЛОВ","Анализ":"ИНТ","Атлетика":"СИЛ","Внимательность":"МДР","Выживание":"МДР","Выступление":"ХАР","Запугивание":"ХАР","История":"ИНТ","Ловкость рук":"ЛОВ","Магия":"ИНТ","Медицина":"МДР","Обман":"ХАР","Природа":"ИНТ","Проницательность":"МДР","Религия":"ИНТ","Скрытность":"ЛОВ","Убеждение":"ХАР","Уход за животными":"МДР"};
+const skillNamesAll=Object.keys(skillAbilityMap);
 const abilityNamesRu={"Сила":"СИЛ","Силы":"СИЛ","Ловкость":"ЛОВ","Телосложение":"ТЕЛ","Телосложения":"ТЕЛ","Интеллект":"ИНТ","Интеллекта":"ИНТ","Мудрость":"МДР","Мудрости":"МДР","Харизма":"ХАР","Харизмы":"ХАР"};
 const choiceMarkdown=x=>String(x?.content?.markdown||"");
 function classRuleData(choice){
@@ -345,7 +349,7 @@ function derivedCharacter(ch){
  const stats={};Object.values(abilityNamesRu).forEach(k=>stats[k]=(Number(ch.stats?.[k])||10)+(racial[k]||0)+(bg[k]||0)+(typeof effectBonus==="function"?effectBonus("stat:"+k):0));
  const mod=k=>Math.floor((stats[k]-10)/2),level=Math.max(1,Math.min(20,Number(ch.level)||1)),prof=Math.ceil(level/4)+1,die=klass.die,con=mod("ТЕЛ"),hp=die?Math.max(1,die+con+(level-1)*(Math.floor(die/2)+1+con)+speciesHitPointBonus(b.speciesChoice,level)):null;
  const saveKey={"Сила":"СИЛ","Ловкость":"ЛОВ","Телосложение":"ТЕЛ","Интеллект":"ИНТ","Мудрость":"МДР","Харизма":"ХАР"},saves=klass.saves.map(x=>({name:x,value:mod(saveKey[x]||"СИЛ")+prof}));
- const skillsMap={"Акробатика":"ЛОВ","Ловкость рук":"ЛОВ","Скрытность":"ЛОВ","Атлетика":"СИЛ","Анализ":"ИНТ","История":"ИНТ","Магия":"ИНТ","Медицина":"МДР","Природа":"ИНТ","Религия":"ИНТ","Выживание":"МДР","Внимательность":"МДР","Проницательность":"МДР","Уход за животными":"МДР","Обман":"ХАР","Запугивание":"ХАР","Выступление":"ХАР","Убеждение":"ХАР"},skillNames=[...(b.classSkillChoices||[]),...backgroundRuleData(b.backgroundChoice).skills,...(b.speciesSkillChoices||[]),...(b.subclassSkillChoices||[])],expertise=new Set(b.expertiseChoices||[]),skills=[...new Set(skillNames)].map(name=>({name,value:mod(skillsMap[name]||"СИЛ")+prof+(expertise.has(name)?prof:0)}));
+ const skillNames=[...(b.classSkillChoices||[]),...backgroundRuleData(b.backgroundChoice).skills,...(b.speciesSkillChoices||[]),...(b.subclassSkillChoices||[])],proficient=new Set(skillNames),expertise=new Set(b.expertiseChoices||[]),manual=ch.manualSkills&&typeof ch.manualSkills==="object"?ch.manualSkills:{},skills=skillNamesAll.map(name=>({name,value:Object.prototype.hasOwnProperty.call(manual,name)?Number(manual[name]):mod(skillAbilityMap[name])+ (proficient.has(name)?prof:0)+(expertise.has(name)?prof:0),manual:Object.prototype.hasOwnProperty.call(manual,name)}));
  return {stats,mod,prof,die,hp,saves,skills,classFeatures:classFeaturesAtLevel(b.classChoice,level)};
 }
 function classSkillChoicesHtml(){const x=classRuleData(builderDraft.build.classChoice),chosen=builderDraft.build.classSkillChoices||[];if(!x.skills.length||!x.count)return '<div class="tiny">Навыки класса не распознаны автоматически.</div>';return '<div class="builder-summary"><b>Навыки класса</b><div class="tiny">Выбери '+x.count+'. Выбрано: <span id="classSkillCount">'+chosen.length+'</span></div><div class="builder-grid">'+x.skills.map(s=>'<label class="tiny"><input type="checkbox" data-class-skill="'+esc(s)+'" '+(chosen.includes(s)?"checked":"")+'>'+esc(s)+'</label>').join("")+'</div></div>';}
@@ -460,6 +464,18 @@ function openAbilityEditor(levelUp=false){
   state.character.stats={...state.character.stats,...values};if(levelUp)state.character.level=nextLevel;closeModal();save();
  };
 }
+function openSkillEditor(){
+ const current=derivedCharacter(state.character),skills=current.skills;
+ modal("Изменение навыков",'<div class="notice">Укажи бонус каждого навыка. Значения сохраняются отдельно от характеристик и не меняются при повышении уровня. Допустимый диапазон: −10…+30.</div><div class="grid2">'+skills.map(skill=>'<div class="field"><label>'+esc(skill.name)+'</label><input id="skill_'+esc(skill.name)+'" type="number" min="-10" max="30" step="1" value="'+skill.value+'"></div>').join("")+'</div><div class="actions"><button class="primary" id="saveSkillChanges">Сохранить навыки</button><button class="small" id="resetSkillChanges">Сбросить ручные значения</button></div>');
+ document.getElementById("saveSkillChanges").onclick=()=>{
+  const values={};for(const skill of skills){const input=document.getElementById("skill_"+skill.name),value=Number(input.value);if(!Number.isInteger(value)||value< -10||value>30)return alert("Значения навыков должны быть целыми числами от −10 до +30.");values[skill.name]=value}
+  state.character.manualSkills=values;closeModal();save();
+ };
+ document.getElementById("resetSkillChanges").onclick=()=>{
+  state.character.manualSkills={};closeModal();save();
+ };
+}
+document.getElementById("editSkills").onclick=openSkillEditor;
 document.getElementById("levelUpChar").onclick=()=>openAbilityEditor(true);
 document.getElementById("editAbilityScores").onclick=()=>openAbilityEditor(false);
 document.getElementById("characterSlots").onclick=e=>{
