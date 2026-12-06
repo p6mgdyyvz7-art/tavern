@@ -367,7 +367,7 @@ try {
 
   assert.deepEqual(unexpectedDialogs, [], "browser should not emit unexpected validation dialogs");
   assert.deepEqual(pageErrors, [], "browser should not emit uncaught JavaScript errors");
-  console.log("Browser smoke tests passed: character creation, XP progression, per-character combat state, HP, initiative, custom attacks, damage dice, hit dice, rests, equipment and both SRD editions.");
+  console.log("Browser smoke tests passed: character creation, XP progression, per-character combat state, HP, initiative, automatic unarmed attacks, damage dice, hit dice, rests, equipment and both SRD editions.");
 } finally {
   if (browser) await browser.close();
   await new Promise((resolve) => server.close(resolve));
