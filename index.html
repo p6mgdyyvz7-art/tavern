@@ -80,22 +80,22 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 <body>
 <header><div><div class="brand">Tavern</div><div class="sub">помощник игрока · тестовая версия</div></div><div class="tiny">v0.1</div></header>
 <main>
-<nav class="tabs">
-<button class="tab active" data-tab="character">Персонаж</button>
-<button class="tab" data-tab="combat">Бой</button>
-<button class="tab" data-tab="characters">Персонажи</button>
-<button class="tab" data-tab="bag">Инвентарь</button>
-<button class="tab" data-tab="gear">Экипировка</button>
-<button class="tab" data-tab="effects">Эффекты</button>
-<button class="tab" data-tab="knowledge">Справочник</button>
-</nav>
-<section id="characters" class="screen hidden">
+<section id="characterSelect" class="screen">
  <div class="panel">
-  <div class="row between"><h2>Персонажи</h2><span class="builder-pill" id="characterSlotsCount">0 / 5</span></div>
-  <p class="tiny">До пяти персонажей на этом устройстве. Каждый хранит собственные характеристики, инвентарь, экипировку и эффекты.</p>
+  <div class="row between"><h2>Мои персонажи</h2><span class="builder-pill" id="characterSlotsCount">0 / 5</span></div>
+  <p class="tiny">Выбери героя, чтобы войти в его игровое пространство, или создай нового.</p>
   <div id="characterSlots" class="character-slots"></div>
  </div>
 </section>
+<div id="appWorkspace" class="hidden">
+ <div class="workspace-topbar"><button class="small" id="backToCharacters">← Все персонажи</button><strong id="workspaceCharacterName">Таверна</strong></div>
+<nav class="tabs">
+<button class="tab active" data-tab="character">Персонаж</button>
+<button class="tab" data-tab="combat">Бой</button>
+<button class="tab" data-tab="bag">Инвентарь</button>
+<button class="tab" data-tab="gear">Экипировка</button>
+<button class="tab" data-tab="knowledge">Справочник</button>
+</nav>
 <section id="combat" class="screen hidden">
  <div class="panel">
   <div class="row between"><h2>Боевой режим</h2><span class="builder-pill" id="combatCharacterLabel">Персонаж</span></div>
@@ -144,7 +144,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
   <div class="tiny" id="combatDeathHint">10 и выше: успех. Ниже 10: провал. Натуральная 1: два провала. Натуральная 20: восстановление 1 хита.</div>
  </div>
  <div class="panel">
-  <div class="row between"><h2>Эффекты в бою</h2><button class="small" id="combatOpenEffects">Управление эффектами</button></div>
+  <div class="row between"><h2>Эффекты в бою</h2><button class="small primary" id="addCombatEffect">＋ Добавить эффект</button></div>
   <div id="combatEffects" class="combat-effects"></div>
  </div>
 </section>
@@ -164,6 +164,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
    <div class="stat experience-stat"><span>Опыт</span><b id="characterExperience">0 / 1000</b><button class="small" id="addExperience">＋ Добавить</button></div>
   </div>
  </div>
+ <div class="panel"><div class="row between"><h2>Эффекты персонажа</h2><button class="small primary" id="addEffect">＋ Добавить эффект</button></div><div class="tiny">Постоянные и внебоевые эффекты. Их длительность меняется вручную.</div><div id="characterEffectsList" class="effects-list"></div></div>
  <div class="panel"><h2>Характеристики</h2><div class="stats" id="stats"></div></div>
  <div class="panel"><div class="row between"><h2>Навыки</h2><button class="small" id="editSkills">Изменить навыки</button></div><p class="tiny">Все 18 навыков персонажа. Значения можно менять независимо от характеристик и уровня.</p><div class="skills-grid" id="skillsList"></div></div>
  <div class="panel"><h2>Активные эффекты и состояния</h2><div id="characterEffects" class="muted">Нет действующих эффектов.</div></div>
@@ -205,13 +206,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
  </div>
  <div class="panel"><h3>Источники и лицензия</h3><p class="tiny">Материалы основаны на System Reference Document 5.1 и 5.2.1 Wizards of the Coast (CC BY 4.0) и русских переводах OmnisGM (© Petr Radilov, CC BY 4.0). Перевод OmnisGM используется с указанием авторства. Tavern не является официальным продуктом Wizards of the Coast или OmnisGM. Изображения и авторские тексты dnd.su не используются.</p><div class="tiny"><a href="https://rules.omnisgm.com/ru/" target="_blank" rel="noopener">Русский источник OmnisGM</a> · <a href="https://github.com/OmnisGM-App/OmnisGM-Rules" target="_blank" rel="noopener">Исходные файлы перевода</a></div><div class="tiny"><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Текст лицензии CC BY 4.0</a> · <a href="https://www.dndbeyond.com/srd" target="_blank" rel="noopener">Официальные SRD</a></div></div>
 </section>
-<section id="effects" class="screen hidden">
- <div class="panel">
-  <div class="row between"><h2>Активные эффекты</h2><button class="primary" id="addEffect">＋ Эффект</button></div>
-  <div class="tiny">Эффекты добавляются и завершаются вручную. Счётчик можно менять после каждого хода.</div>
-  <div id="effectsList" style="margin-top:12px"></div>
- </div>
-</section>
+</div>
 <div class="footer">Tavern · ранний прототип. Правила и база предметов пока демонстрационные.</div>
 </main>
 <div id="modalRoot"></div>
@@ -251,9 +246,9 @@ const normalizeState=raw=>{
  items.forEach(ensureUniqueId);Object.values(equipment).filter(Boolean).forEach(ensureUniqueId);
  const number=(value,fallback)=>{const n=Number(value);return Number.isFinite(n)?n:fallback};
  const capacity=Math.max(items.reduce((m,x)=>Math.max(m,x.slot+1),0),Math.min(100,Math.max(1,Math.floor(number(source.capacity,base.capacity)))));
- const normalized={...base,...source,character:{...base.character,...character,name:String(character.name||base.character.name),class:String(character.class||base.character.class),level:Math.max(1,number(character.level,1)),experience:Math.max(0,Math.floor(number(character.experience,0))),combat:normalizeCombatState(character.combat),notes:String(character.notes||""),baseAC:number(character.baseAC,10),initiative:number(character.initiative,0),stats},capacity,stacking:true,items,equipment,effects:Array.isArray(source.effects)?source.effects:[]};
+ const normalized={...base,...source,character:{...base.character,...character,name:String(character.name||base.character.name),class:String(character.class||base.character.class),level:Math.max(1,number(character.level,1)),experience:Math.max(0,Math.floor(number(character.experience,0))),combat:normalizeCombatState(character.combat),notes:String(character.notes||""),baseAC:number(character.baseAC,10),initiative:number(character.initiative,0),stats},capacity,stacking:true,items,equipment,effects:Array.isArray(source.effects)?source.effects.map(e=>({...e,category:e.category==="combat"||(!e.category&&e.unit==="ходов")?"combat":"character"})):[]};
  const rawSlots=Array.isArray(source.characters)?source.characters:[];
- const slots=rawSlots.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).slice(0,5).map((slot,index)=>({id:String(slot.id||"character-"+(index+1)),slot:Number.isInteger(Number(slot.slot))?Math.max(0,Math.min(4,Number(slot.slot))):index,character:slot.character&&typeof slot.character==="object"?{...slot.character,level:Math.max(1,number(slot.character.level,1)),experience:Math.max(0,Math.floor(number(slot.character.experience,0))),combat:normalizeCombatState(slot.character.combat)}:{...base.character},capacity:Math.max(1,Math.min(100,number(slot.capacity,12))),items:Array.isArray(slot.items)?slot.items:[],equipment:slot.equipment&&typeof slot.equipment==="object"?slot.equipment:structuredClone(base.equipment),effects:Array.isArray(slot.effects)?slot.effects:[]}));
+ const slots=rawSlots.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).slice(0,5).map((slot,index)=>({id:String(slot.id||"character-"+(index+1)),slot:Number.isInteger(Number(slot.slot))?Math.max(0,Math.min(4,Number(slot.slot))):index,character:slot.character&&typeof slot.character==="object"?{...slot.character,level:Math.max(1,number(slot.character.level,1)),experience:Math.max(0,Math.floor(number(slot.character.experience,0))),combat:normalizeCombatState(slot.character.combat)}:{...base.character},capacity:Math.max(1,Math.min(100,number(slot.capacity,12))),items:Array.isArray(slot.items)?slot.items:[],equipment:slot.equipment&&typeof slot.equipment==="object"?slot.equipment:structuredClone(base.equipment),effects:Array.isArray(slot.effects)?slot.effects.map(e=>({...e,category:e.category==="combat"||(!e.category&&e.unit==="ходов")?"combat":"character"})):[]}));
  if(!slots.length)slots.push({id:String(source.activeCharacterId||character.starterCharacterId||"character-1"),slot:0,character:normalized.character,capacity,items,equipment,effects:normalized.effects});
  normalized.characters=slots;
  normalized.activeCharacterId=String(source.activeCharacterId||slots[0].id);
@@ -325,10 +320,11 @@ function renderCharacterSlots(){
  const root=document.getElementById("characterSlots");if(!root)return;
  const slots=Array.from({length:5},(_,index)=>state.characters.find(x=>x.slot===index)||null);
  document.getElementById("characterSlotsCount").textContent=state.characters.length+" / 5";
- root.innerHTML=slots.map((entry,index)=>entry?'<article class="character-slot '+(entry.id===state.activeCharacterId?"active":"")+'"><div class="row between"><span class="tiny">Ячейка '+(index+1)+'</span>'+(entry.id===state.activeCharacterId?'<span class="builder-pill">Активен</span>':'')+'</div><div class="slot-title">'+esc(entry.character?.name||"Безымянный искатель")+'</div><div class="slot-meta">'+esc(entry.character?.class||"Приключенец")+' · Уровень '+(Number(entry.character?.level)||1)+'</div><div class="actions"><button data-open-character="'+esc(entry.id)+'" class="primary">Открыть</button><button data-stats-character="'+esc(entry.id)+'">Характеристики</button></div></article>':'<article class="character-slot"><div class="tiny">Ячейка '+(index+1)+'</div><div class="slot-title muted">Свободна</div><div class="slot-meta">Здесь может появиться новый герой</div><button class="primary" data-create-character="'+index+'">＋ Создать персонажа</button></article>').join("");
+ root.innerHTML=slots.map((entry,index)=>entry?'<article class="character-slot '+(entry.id===state.activeCharacterId?"active":"")+'"><div class="row between"><span class="tiny">Ячейка '+(index+1)+'</span>'+(entry.id===state.activeCharacterId?'<span class="builder-pill">Активен</span>':'')+'</div><div class="slot-title">'+esc(entry.character?.name||"Безымянный искатель")+'</div><div class="slot-meta">'+esc(entry.character?.class||"Приключенец")+' · Уровень '+(Number(entry.character?.level)||1)+'</div><div class="actions"><button data-open-character="'+esc(entry.id)+'" class="primary">Войти в Таверну</button></div></article>':'<article class="character-slot"><div class="tiny">Ячейка '+(index+1)+'</div><div class="slot-title muted">Свободна</div><div class="slot-meta">Здесь может появиться новый герой</div><button class="primary" data-create-character="'+index+'">＋ Создать персонажа</button></article>').join("");
 }
 function render(){
  let c=state.character;
+ document.getElementById("workspaceCharacterName").textContent=c.name||"Таверна";
  document.getElementById("charName").textContent=c.name;
  document.getElementById("charMeta").textContent=`${c.class} · Уровень ${c.level}`;
  const currentExperience=Math.max(0,Math.floor(Number(c.experience)||0));
@@ -367,7 +363,7 @@ function render(){
  document.getElementById("effectCount").textContent=state.effects.length;
  document.getElementById("characterEffects").innerHTML=state.effects.length?state.effects.map(e=>`<div class="effect"><div class="row between"><b>${esc(e.name)}</b><span class="effect-kind">${effectKindLabel(e.kind)}</span></div>${e.description?`<p>${esc(e.description)}</p>`:""}<div class="tiny">Осталось: ${Number(e.remaining)||0} ${esc(e.unit||"ходов")}</div>${(e.modifiers||[]).length?`<div class="tiny" style="margin-top:5px">${e.modifiers.map(m=>`${esc(modifierTargetLabel(m.target))}: ${Number(m.amount)>0?"+":""}${Number(m.amount)||0}`).join(" · ")}</div>`:""}</div>`).join(""):'<span class="muted">Нет действующих эффектов.</span>';
  document.getElementById("equipment").innerHTML=Object.entries(state.equipment).map(([slot,it])=>{return `<div class="equip" data-slot="${esc(slot)}"><span class="name">${esc(slot)}</span><span class="item">${it?esc(it.emoji+" "+it.name):"<span class='muted'>Пусто · нажать</span>"}</span></div>`}).join("");
- document.getElementById("effectsList").innerHTML=state.effects.length?state.effects.map(e=>`<div class="effect"><div class="row between"><div><b>${esc(e.name)}</b><div class="effect-kind">${effectKindLabel(e.kind)}</div></div><button class="small danger" data-end="${e.id}">Завершить</button></div><p>${esc(e.description||"Без описания")}</p>${(e.modifiers||[]).length?`<div class="tiny">Изменения: ${e.modifiers.map(m=>`${esc(modifierTargetLabel(m.target))} ${Number(m.amount)>0?"+":""}${Number(m.amount)||0}`).join(" · ")}</div>`:""}<div class="row between"><span class="tiny">Осталось: ${e.remaining} ${esc(e.unit)}</span><div class="row"><button class="small" data-dec="${e.id}">−</button><button class="small" data-inc="${e.id}">＋</button></div></div></div>`).join(""):'<p class="muted">Пока нет активных эффектов.</p>';
+ 
  renderCombat();
  renderCharacterSlots();
 }
@@ -410,7 +406,9 @@ function renderCombat(){
  const attackCards=[...weaponAttacks,...customAttacks].map(a=>'<article class="combat-attack" data-attack-card="'+esc(a.id)+'"><div class="combat-attack-head"><span class="combat-attack-title">'+esc(a.name)+'</span><b>'+(Number(a.bonus)>=0?"+":"")+Number(a.bonus)+'</b></div><div class="combat-attack-meta">'+esc(a.meta||a.damageType||"Своя атака")+' · Урон: '+esc(a.damage||"не указан")+'</div><div class="combat-attack-actions"><button class="small primary" data-roll-attack="'+esc(a.id)+'">🎲 Попадание d20</button><button class="small" data-roll-damage="'+esc(a.id)+'" '+(!a.damage||a.damage==="—"?"disabled":"")+'>Бросить урон</button>'+(a.kind==="custom"?'<button class="small danger" data-delete-attack="'+esc(a.id)+'">Удалить</button>':"")+'</div><div class="combat-attack-result" id="attackResult-'+esc(a.id)+'"></div></article>');
  const spellCards=spells.map((sp,i)=>'<article class="combat-attack"><div class="combat-attack-head"><span class="combat-attack-title">✨ '+esc(sp.name||"Заклинание")+'</span><span class="tiny">'+esc(sp.spellKind)+'</span></div><div class="combat-attack-meta">Уровень '+esc(sp.level??0)+' · СЛ спасброска '+esc(c.spellcasting?.saveDC??"—")+' · Атака заклинанием '+esc(c.spellcasting?.attackBonus??"—")+'</div><div class="combat-attack-actions"><button class="small" data-roll-spell="'+i+'">🎲 Бросить d20 + бонус атаки</button></div><div class="combat-attack-result" id="spellResult-'+i+'"></div></article>');
  document.getElementById("combatAttacks").innerHTML=attackCards.join("")+spellCards.join("")||'<span class="muted">Экипируй оружие или добавь собственную атаку. Известные заклинания появятся здесь автоматически.</span>';
- document.getElementById("combatEffects").innerHTML=state.effects.length?state.effects.map(e=>'<div class="combat-effect"><div class="row between"><b>'+esc(e.name)+'</b><span class="effect-kind">'+esc(effectKindLabel(e.kind))+'</span></div>'+(e.description?'<div class="tiny">'+esc(e.description)+'</div>':'')+'<div class="tiny">Осталось: '+Number(e.remaining||0)+' '+esc(e.unit||"ходов")+'</div></div>').join(""):'<span class="muted">Активных эффектов нет.</span>';
+ const renderEffectCards=(category)=>{const list=state.effects.filter(e=>(e.category||"character")===category);return list.length?list.map(e=>'<div class="effect"><div class="row between"><div><b>'+esc(e.name)+'</b><div class="effect-kind">'+esc(effectKindLabel(e.kind))+'</div></div><button class="small danger" data-effect-end="'+e.id+'">Завершить</button></div><p>'+esc(e.description||"Без описания")+'</p>'+((e.modifiers||[]).length?'<div class="tiny">Изменения: '+e.modifiers.map(m=>esc(modifierTargetLabel(m.target))+' '+(Number(m.amount)>0?"+":"")+(Number(m.amount)||0)).join(" · ")+'</div>':"")+'<div class="row between"><span class="tiny">Осталось: '+Number(e.remaining||0)+' '+esc(e.unit||"ходов")+'</span><div class="row"><button class="small" data-effect-dec="'+e.id+'">−</button><button class="small" data-effect-inc="'+e.id+'">＋</button></div></div></div>').join(""):'<span class="muted">Пока нет эффектов.</span>'};
+document.getElementById("combatEffects").innerHTML=renderEffectCards("combat");
+document.getElementById("characterEffectsList").innerHTML=renderEffectCards("character");
 }
 function modal(title,body){document.getElementById("modalRoot").innerHTML=`<div class="modalback" id="back"><div class="modal"><div class="row between"><h2>${title}</h2><button class="small" id="closeModal">✕</button></div>${body}</div></div>`;document.getElementById("closeModal").onclick=closeModal;document.getElementById("back").onclick=e=>{if(e.target.id==="back")closeModal()}}
 function closeModal(){document.getElementById("modalRoot").innerHTML="";pendingBagSlot=null}
@@ -447,7 +445,8 @@ const openLibraryDetails=(item,categoryName)=>{
  const source=item.source?.attribution?'<div class="tiny">Источник: '+esc(item.source.attribution)+'</div>':"";
  modal(esc(item.name),'<div class="row"><span style="font-size:40px">'+esc(item.emoji||"🎒")+'</span><div><b>'+esc(item.name)+'</b><div class="tiny">'+esc(itemKindLabel(item.kind))+' · '+esc(categoryName||"Без категории")+' · '+Number(item.weight||0)+' кг</div></div></div>'+rules+(item.description?'<p class="muted">'+esc(item.description)+'</p>':'')+source);
 };
-document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".screen").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab))});
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll("#appWorkspace .screen").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab))});
+document.getElementById("backToCharacters").onclick=()=>{snapshotActiveCharacter();localStorage.setItem("tavern-state",JSON.stringify(state));document.getElementById("appWorkspace").classList.add("hidden");document.getElementById("characterSelect").classList.remove("hidden");renderCharacterSlots()};
 
 let builderDraft=null,builderStep=0,builderTargetId=null,builderTargetSlotIndex=0;
 const emptyCharacter=()=>({name:"Безымянный искатель",class:"Приключенец",level:1,experience:0,combat:defaultCombatState(),notes:"",baseAC:10,initiative:0,stats:{СИЛ:10,ЛОВ:10,ТЕЛ:10,ИНТ:10,МДР:10,ХАР:10}});
@@ -455,7 +454,7 @@ function activateCharacter(id){
  snapshotActiveCharacter();
  const entry=state.characters.find(x=>x.id===id);if(!entry)return;
  state.activeCharacterId=entry.id;state.character=cloneData(entry.character);state.capacity=entry.capacity||12;state.items=cloneData(entry.items||[]);state.equipment=cloneData(entry.equipment||defaultState.equipment);state.effects=cloneData(entry.effects||[]);
- selectedBagId=null;save();
+ selectedBagId=null;save();document.getElementById("characterSelect").classList.add("hidden");document.getElementById("appWorkspace").classList.remove("hidden");document.getElementById("workspaceCharacterName").textContent=state.character.name||"Таверна";document.querySelector('[data-tab="character"]').click();
 }
 function openCharacterBuilderForSlot(index){
  if(state.characters.length>=5)return alert("Все пять ячеек заняты.");
@@ -750,7 +749,7 @@ function renderCharacterBuilder(){
  document.getElementById("builderBack").onclick=e=>{if(e.target.id==="builderBack"){document.getElementById("modalRoot").innerHTML="";builderDraft=null}};
  document.querySelectorAll("[data-builder-step]").forEach(btn=>btn.onclick=()=>{captureBuilderStep();builderStep=Number(btn.dataset.builderStep);renderCharacterBuilder()});
  document.getElementById("builderPrev").onclick=()=>{captureBuilderStep();builderStep=Math.max(0,builderStep-1);renderCharacterBuilder()};
- document.getElementById("builderNext").onclick=()=>{captureBuilderStep();if(builderStep===2&&builderDraft.build.classChoice){const required=classRuleData(builderDraft.build.classChoice).count,selected=(builderDraft.build.classSkillChoices||[]).length;if(required&&selected!==required)return alert("Выбери ровно "+required+" навыка класса. Сейчас выбрано: "+selected+".")}if(builderStep<5){builderStep++;renderCharacterBuilder();return}const completed={...builderDraft,class:builderDraft.build.classChoice?.name||builderDraft.class||"Приключенец",level:Math.max(1,Math.min(20,Number(builderDraft.level)||1))};
+ document.getElementById("builderNext").onclick=()=>{captureBuilderStep();if(builderStep===2&&builderDraft.build.classChoice){const required=classRuleData(builderDraft.build.classChoice).count,selected=(builderDraft.build.classSkillChoices||[]).length;if(required&&selected!==required)return alert("Выбери ровно "+required+" навыка класса. Сейчас выбрано: "+selected+".")}if(builderStep<5){builderStep++;renderCharacterBuilder();return}const wasCreating=!builderTargetId;const completed={...builderDraft,class:builderDraft.build.classChoice?.name||builderDraft.class||"Приключенец",level:Math.max(1,Math.min(20,Number(builderDraft.level)||1))};
 if(builderTargetId){state.character={...state.character,...completed}}
 else{
  const id="character-"+Date.now(),slotIndex=Number.isInteger(builderTargetSlotIndex)?builderTargetSlotIndex:state.characters.length;
@@ -758,7 +757,7 @@ else{
  state.character=completed;state.activeCharacterId=id;state.capacity=12;state.items=[];state.equipment=cloneData(defaultState.equipment);state.effects=[];
  state.characters.push({id,slot:slotIndex,character:cloneData(completed),capacity:12,items:[],equipment:cloneData(defaultState.equipment),effects:[]});
 }
-save();builderDraft=null;builderTargetId=null;document.getElementById("modalRoot").innerHTML=""};
+save();builderDraft=null;builderTargetId=null;document.getElementById("modalRoot").innerHTML="";if(wasCreating){document.getElementById("characterSelect").classList.add("hidden");document.getElementById("appWorkspace").classList.remove("hidden");document.getElementById("workspaceCharacterName").textContent=state.character.name||"Таверна";document.querySelector('[data-tab="character"]').click()}};
  document.getElementById("openReference").onclick=()=>openBuilderReference();
  const bind=(id,target)=>{const button=document.getElementById(id);if(button)button.onclick=()=>openBuilderReference(target)};
  bind("bdBrowseSpecies","species");bind("bdBrowseClass","class");bind("bdBrowseBackground","background");bind("bdBrowseFeat","feat");
@@ -930,7 +929,7 @@ document.getElementById("addExperience").onclick=()=>{
 document.getElementById("characterSlots").onclick=e=>{
  const create=e.target.closest("[data-create-character]");if(create){openCharacterBuilderForSlot(Number(create.dataset.createCharacter));return}
  const open=e.target.closest("[data-open-character]");if(open){activateCharacter(open.dataset.openCharacter);document.querySelector('[data-tab="character"]').click();return}
- const stats=e.target.closest("[data-stats-character]");if(stats){if(state.activeCharacterId!==stats.dataset.statsCharacter)activateCharacter(stats.dataset.statsCharacter);openAbilityEditor(false)}
+ 
 };
 document.getElementById("addItem").onclick=()=>{selectedBagId=null;modal("Новый предмет",`<div class="field"><label>Название</label><input id="iName" placeholder="Например, факел"></div><div class="grid2"><div class="field"><label>Эмодзи</label><input id="iEmoji" value="🎒"></div><div class="field"><label>Количество</label><input id="iQty" type="number" min="1" value="1"></div><div class="field"><label>Вес, кг</label><input id="iWeight" type="number" min="0" step=".1" value="0"></div><div class="field"><label>Бонус к КД</label><input id="iAC" type="number" value="0"></div></div><div class="field"><label>Описание</label><textarea id="iDesc"></textarea></div><div class="field"><label>Ячейка сумки</label><select id="iSlot">${Array.from({length:state.capacity},(_,i)=>{const current=state.items.find(x=>x.slot===i);return `<option value="${i}" ${i===(Number.isInteger(pendingBagSlot)?pendingBagSlot:freeBagSlot())?"selected":""}>${i+1}. ${current?esc(current.name)+" × "+current.qty:"Пустая ячейка"}</option>`}).join("")}</select></div><div class="actions"><button class="primary" id="saveItem">Добавить в сумку</button></div>`);document.getElementById("saveItem").onclick=()=>{let name=document.getElementById("iName").value.trim();if(!name)return alert("Введи название предмета.");const item={id:nextItemId(),name,emoji:document.getElementById("iEmoji").value||"🎒",qty:safeQty(document.getElementById("iQty").value),weight:Math.max(0,safeNumber(document.getElementById("iWeight").value)),ac:safeNumber(document.getElementById("iAC").value),description:document.getElementById("iDesc").value};const slot=Number(document.getElementById("iSlot").value);if(!Number.isInteger(slot)||slot<0||slot>=state.capacity)return alert("Выбери ячейку сумки.");if(!addToBag(item,slot))return alert("Выбранная ячейка занята или свободного места нет.");pendingBagSlot=null;closeModal();save()}};
 const openBagItem=id=>{const it=state.items.find(x=>x.id===id);if(!it)return;modal(esc(it.name),`<div class="row"><span style="font-size:40px">${esc(it.emoji)}</span><div><b>${esc(it.name)}</b><div class="tiny">Количество: ${it.qty} · Вес: ${it.weight} кг</div></div></div><p class="muted">${esc(it.description||"Нет описания.")}</p>${itemRulesDetails(it)}<div class="actions"><button id="minusQty" ${it.qty<=1?"disabled":""}>− 1</button><button id="plusQty" ${it.qty>=Number.MAX_SAFE_INTEGER?"disabled":""}>＋ 1</button><button id="equipItem" class="primary">Надеть</button><button id="removeItem" class="danger">Удалить</button></div>`);document.getElementById("minusQty").onclick=()=>{if(it.qty<=1)return;it.qty--;closeModal();save()};document.getElementById("plusQty").onclick=()=>{if(it.qty>=Number.MAX_SAFE_INTEGER)return;it.qty++;closeModal();save()};document.getElementById("removeItem").onclick=()=>{state.items=state.items.filter(x=>x.id!==id);selectedBagId=null;closeModal();save()};document.getElementById("equipItem").onclick=()=>{closeModal();modal("Выбрать слот",Object.keys(state.equipment).map(k=>`<button class="slotpick" data-pick="${esc(k)}" style="margin:4px">${esc(k)}</button>`).join(""));document.querySelectorAll("[data-pick]").forEach(btn=>btn.onclick=()=>{const slot=btn.dataset.pick,backup=state.items.map(x=>({...x})),equipped=takeOneFromBag(id);if(!equipped)return;if(state.equipment[slot]&&!addToBag(state.equipment[slot])){state.items=backup;return alert("В сумке нет свободной ячейки.")}state.equipment[slot]=equipped;selectedBagId=null;closeModal();save()})}};
@@ -940,10 +939,11 @@ document.getElementById("inventory").ondragover=e=>{if(e.target.closest(".slot")
 document.getElementById("inventory").ondrop=e=>{const cell=e.target.closest(".slot");if(!cell)return;e.preventDefault();const id=Number(e.dataTransfer.getData("text/plain")),slot=Number(cell.dataset.slot),source=state.items.find(x=>x.id===id),target=state.items.find(x=>x.slot===slot);if(!source||source.slot===slot)return;if(target&&sameStack(source,target)){let amount=source.qty;if(source.qty>1){const entered=prompt("Сколько предметов перенести? (1–"+source.qty+")",String(source.qty));if(entered===null)return;amount=Math.floor(Number(entered));if(!Number.isFinite(amount)||amount<1||amount>source.qty)return alert("Некорректное количество.")}if(!moveBagItem(id,slot,amount))return alert("Не удалось объединить стопки.")}else moveBagItem(id,slot);selectedBagId=null;save()};
 document.getElementById("equipment").onclick=e=>{let el=e.target.closest(".equip");if(!el)return;let slot=el.dataset.slot,it=state.equipment[slot];let choices=state.items.map(x=>`<button class="slotpick" data-equip="${x.id}" style="display:block;width:100%;margin:6px 0;text-align:left">${esc(x.emoji+" "+x.name)}</button>`).join("");modal(slot,`<div class="tiny">Слот: ${esc(slot)}</div>${it?`<p>Сейчас надето: <b>${esc(it.name)}</b></p><button class="danger" id="unequip">Снять предмет</button>`:""}<h3 style="margin-top:14px">Надеть из сумки</h3>${choices||'<p class="muted">Сумка пуста.</p>'}`);if(document.getElementById("unequip"))document.getElementById("unequip").onclick=()=>{if(!addToBag(it))return alert("Нет свободной ячейки. Освободи место или сними предмет, который можно объединить с существующей стопкой.");state.equipment[slot]=null;closeModal();save()};document.querySelectorAll("[data-equip]").forEach(b=>b.onclick=()=>{let next=state.items.find(x=>x.id===+b.dataset.equip);if(!next)return;const previousItems=state.items.map(x=>({...x}));const equipped=takeOneFromBag(next.id);if(!equipped)return;if(it&&!addToBag(it)){state.items=previousItems;return alert("Нет свободной ячейки, чтобы вернуть прежний предмет. Освободи место или объедини подходящие стопки.")}state.equipment[slot]=equipped;closeModal();save()})};
 document.getElementById("bagSettings").onclick=()=>{modal("Настройки сумки",`<div class="field"><label>Количество клеток</label><input id="capacity" type="number" min="${state.items.length}" max="100" value="${state.capacity}"></div><div class="tiny">Одинаковые предметы всегда объединяются в стопки.</div><div class="actions"><button class="primary" id="saveBag">Сохранить</button></div>`);document.getElementById("saveBag").onclick=()=>{const requested=Number(document.getElementById("capacity").value);let n=Math.max(state.items.reduce((m,x)=>Math.max(m,x.slot+1),0),Math.min(100,Math.max(1,Math.floor(Number.isFinite(requested)&&document.getElementById("capacity").value!==""?requested:12))));state.capacity=n;state.stacking=true;closeModal();save()}};
-document.getElementById("addEffect").onclick=()=>{
+const openEffectEditor=(defaultCategory="character")=>{
  let draftModifiers=[{target:"stat:СИЛ",amount:0}];
  const buildModifierSection=()=>`<div id="modifierSection" class="effect-modifiers"><div class="tiny">Укажи только те числовые изменения, которые эффект действительно даёт персонажу.</div><div id="modifierRows">${modifierRowsHtml(draftModifiers)}</div><button type="button" class="small" id="addModifier">＋ Добавить изменение</button></div>`;
- modal("Новый эффект",`<div class="field"><label>Название</label><input id="eName" placeholder="Например, Благословение"></div><div class="field"><label>Описание и свойства</label><textarea id="eDesc" placeholder="Что происходит с персонажем?"></textarea></div><div class="field"><label>Тип эффекта</label><select id="eKind"><option value="info">Информационный: только отображается</option><option value="mechanical">Механический: меняет параметры</option><option value="mixed">Смешанный: описание и изменения</option></select></div><div id="modifierWrap" class="hidden"><div class="field"><label>Изменения параметров</label>${buildModifierSection()}</div></div><div class="grid2"><div class="field"><label>Длительность</label><input id="eDuration" type="number" min="1" value="10"></div><div class="field"><label>Единица</label><select id="eUnit"><option>ходов</option><option>минут</option><option>часов</option><option>дней</option><option>условий</option></select></div></div><div class="actions"><button class="primary" id="saveEffect">Добавить эффект</button></div>`);
+ modal("Новый эффект",`<div class="field"><label>Название</label><input id="eName" placeholder="Например, Благословение"></div><div class="field"><label>Описание и свойства</label><textarea id="eDesc" placeholder="Что происходит с персонажем?"></textarea></div><div class="field"><label>Раздел</label><select id="eCategory"><option value="character">Персонаж · вне боя</option><option value="combat">Бой · боевой эффект</option></select></div><div class="field"><label>Тип эффекта</label><select id="eKind"><option value="info">Информационный: только отображается</option><option value="mechanical">Механический: меняет параметры</option><option value="mixed">Смешанный: описание и изменения</option></select></div><div id="modifierWrap" class="hidden"><div class="field"><label>Изменения параметров</label>${buildModifierSection()}</div></div><div class="grid2"><div class="field"><label>Длительность</label><input id="eDuration" type="number" min="1" value="10"></div><div class="field"><label>Единица</label><select id="eUnit"><option>ходов</option><option>минут</option><option>часов</option><option>дней</option><option>условий</option></select></div></div><div class="actions"><button class="primary" id="saveEffect">Добавить эффект</button></div>`);
+ document.getElementById("eCategory").value=defaultCategory;
  const kind=document.getElementById("eKind"),wrap=document.getElementById("modifierWrap"),rows=document.getElementById("modifierRows");
  const readModifiers=()=>[...rows.querySelectorAll(".modifier-row")].map((row,i)=>({target:row.querySelector("[data-mod-target]").value,amount:Number(row.querySelector("[data-mod-amount]").value)||0}));
  const refreshRows=()=>{draftModifiers=readModifiers();rows.innerHTML=modifierRowsHtml(draftModifiers)};
@@ -956,11 +956,13 @@ document.getElementById("addEffect").onclick=()=>{
   if(!name)return alert("Введи название.");
   const effectKind=kind.value,modifiers=effectKind==="info"?[]:readModifiers().filter(m=>m.amount!==0);
   if(effectKind!=="info"&&!modifiers.length)return alert("Добавь хотя бы одно числовое изменение или выбери информационный эффект.");
-  state.effects.push({id:Date.now(),name,description:document.getElementById("eDesc").value,kind:effectKind,modifiers,remaining:Math.max(1,+document.getElementById("eDuration").value||1),unit:document.getElementById("eUnit").value});
+  state.effects.push({id:Date.now(),name,description:document.getElementById("eDesc").value,kind:effectKind,category:document.getElementById("eCategory").value,modifiers,remaining:Math.max(1,+document.getElementById("eDuration").value||1),unit:document.getElementById("eUnit").value});
   closeModal();save();
  };
 };
-document.getElementById("effectsList").onclick=e=>{let id=+(e.target.dataset.dec||e.target.dataset.inc||e.target.dataset.end);if(!id)return;let ef=state.effects.find(x=>x.id===id);if(!ef)return;if(e.target.dataset.end){state.effects=state.effects.filter(x=>x.id!==id)}else if(e.target.dataset.dec){ef.remaining--;if(ef.remaining<=0)state.effects=state.effects.filter(x=>x.id!==id)}else ef.remaining++;save()};
+document.getElementById("addEffect").onclick=()=>openEffectEditor("character");
+document.getElementById("addCombatEffect").onclick=()=>openEffectEditor("combat");
+document.getElementById("characterEffectsList").onclick=document.getElementById("combatEffects").onclick=e=>{const b=e.target.closest("[data-effect-end],[data-effect-dec],[data-effect-inc]");if(!b)return;const id=Number(b.dataset.effectEnd||b.dataset.effectDec||b.dataset.effectInc),ef=state.effects.find(x=>Number(x.id)===id);if(!ef)return;if(b.dataset.effectEnd)state.effects=state.effects.filter(x=>Number(x.id)!==id);else if(b.dataset.effectDec){ef.remaining=Math.max(0,Number(ef.remaining||0)-1);if(ef.remaining<=0)state.effects=state.effects.filter(x=>Number(x.id)!==id)}else ef.remaining=Number(ef.remaining||0)+1;save()};
 
 document.getElementById("combat").addEventListener("click",event=>{
  const button=event.target.closest("button");if(!button)return;
@@ -971,8 +973,8 @@ document.getElementById("combat").addEventListener("click",event=>{
  if(button.id==="rollCombatInitiative"){const bonus=derivedCharacter(state.character).mod("ЛОВ")+(Number(state.character.initiative)||0)+effectBonus("initiative"),d20=1+Math.floor(Math.random()*20);combat.initiativeRoll={d20,bonus,total:d20+bonus};save();return;}
  if(button.id==="resetCombatInitiative"){combat.initiativeRoll=null;save();return;}
  if(button.dataset.turnResource){const key=button.dataset.turnResource;combat.turnResources[key]=!combat.turnResources[key];save();return;}
- if(button.id==="endCombatTurn"){combat.lastTurnSnapshot={effects:cloneData(state.effects),turnResources:cloneData(combat.turnResources)};state.effects=state.effects.map(e=>e.unit==="ходов"?{...e,remaining:Math.max(0,Number(e.remaining||0)-1)}:e).filter(e=>e.remaining>0);combat.turnResources={action:false,bonus:false,reaction:false,movement:false};save();return;}
- if(button.id==="undoCombatTurn"){if(!combat.lastTurnSnapshot)return;state.effects=cloneData(combat.lastTurnSnapshot.effects||[]);combat.turnResources={...defaultCombatState().turnResources,...combat.lastTurnSnapshot.turnResources};combat.lastTurnSnapshot=null;save();return;}
+ if(button.id==="endCombatTurn"){combat.lastTurnSnapshot={effects:cloneData(state.effects.filter(e=>(e.category||"character")==="combat")),turnResources:cloneData(combat.turnResources)};state.effects=state.effects.map(e=>(e.category||"character")==="combat"&&e.unit==="ходов"?{...e,remaining:Math.max(0,Number(e.remaining||0)-1)}:e).filter(e=>e.remaining>0);combat.turnResources={action:false,bonus:false,reaction:false,movement:false};save();return;}
+ if(button.id==="undoCombatTurn"){if(!combat.lastTurnSnapshot)return;state.effects=[...state.effects.filter(e=>(e.category||"character")!=="combat"),...cloneData(combat.lastTurnSnapshot.effects||[])];combat.turnResources={...defaultCombatState().turnResources,...combat.lastTurnSnapshot.turnResources};combat.lastTurnSnapshot=null;save();return;}
  if(button.id==="rollCombatDeathSave"){if(combat.currentHp!==0||combat.deathSuccesses>=3||combat.deathFailures>=3)return;const roll=1+Math.floor(Math.random()*20);if(roll===20){combat.currentHp=1;combat.deathSuccesses=0;combat.deathFailures=0;alert("Натуральная 20! Персонаж восстанавливает 1 хит.");}else if(roll===1)combat.deathFailures=Math.min(3,combat.deathFailures+2);else if(roll>=10)combat.deathSuccesses=Math.min(3,combat.deathSuccesses+1);else combat.deathFailures=Math.min(3,combat.deathFailures+1);save();return;}
  if(button.id==="resetCombatDeathSaves"){combat.deathSuccesses=0;combat.deathFailures=0;save();return;}
 
@@ -982,7 +984,7 @@ document.getElementById("combat").addEventListener("click",event=>{
  if(button.dataset.rollSpell!==undefined){const i=Number(button.dataset.rollSpell),sp=[...(state.character.spellcasting?.cantrips||[]),...(state.character.spellcasting?.knownSpells||[])][i];if(!sp)return;const bonus=Number(state.character.spellcasting?.attackBonus)||0,d20=1+Math.floor(Math.random()*20);document.getElementById("spellResult-"+i).textContent="d20: "+d20+" "+(bonus>=0?"+":"−")+" "+Math.abs(bonus)+" = "+(d20+bonus);return;}
  if(button.id==="longCombatRest"){const level=Math.max(1,Number(state.character.level)||1),regain=Math.max(1,Math.floor(level/2));combat.spentHitDice=Math.max(0,combat.spentHitDice-regain);combat.currentHp=derivedCharacter(state.character).hp;combat.tempHp=0;combat.deathSuccesses=0;combat.deathFailures=0;combat.turnResources={action:false,bonus:false,reaction:false,movement:false};combat.initiativeRoll=null;save();return;}
  if(button.id==="spendCombatHitDice"){const available=Math.max(0,(Number(state.character.level)||1)-(combat.spentHitDice||0)),amount=Number(document.getElementById("combatHitDiceAmount").value),die=derivedCharacter(state.character).die,con=derivedCharacter(state.character).mod("ТЕЛ"),maxHp=derivedCharacter(state.character).hp;if(!Number.isInteger(amount)||amount<1||amount>available||!die||combat.currentHp===null)return alert("Проверь количество доступных костей хитов.");const rolls=Array.from({length:amount},()=>1+Math.floor(Math.random()*die)),healing=rolls.reduce((sum,n)=>sum+Math.max(0,n+con),0);combat.currentHp=Math.min(maxHp,combat.currentHp+healing);combat.spentHitDice+=amount;document.getElementById("combatHitDieResult").textContent=rolls.join(" + ")+(con?(con>0?" + ":" − ")+Math.abs(con)+" × "+amount:"")+" = "+healing;save();return;}
- if(button.id==="combatOpenEffects"){document.querySelector('[data-tab="effects"]').click();return;}
+ 
 });
 render();
 </script>
