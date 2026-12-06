@@ -86,12 +86,14 @@ try {
   assert.equal(starterState.character.build.subclassChoice.name, "Коллегия знаний");
   assert.equal(starterState.character.companion.name, "Клякса");
   assert.ok(starterState.items.some(item => item.name === "Камертон последней ноты"));
+  await page.locator(".character-slot").filter({ hasText: "Эйрен Междузвёздный" }).locator("[data-open-character]").click();
   assert.equal(await page.locator("#starterStoryPanel").isVisible(), true);
   await page.locator("#removeStarterCharacter").click();
   assert.equal(await page.locator("#charName").innerText(), "Безымянный искатель");
   assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")))).starterCharacterDismissed, true);
   await page.reload();
   await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 10000 });
+  await page.locator(".character-slot").filter({ hasText: "Безымянный искатель" }).locator("[data-open-character]").click();
   assert.equal(await page.locator("#charName").innerText(), "Безымянный искатель", "dismissed Eiren must not return after reload");
   assert.equal(await page.locator("#starterStoryPanel").isVisible(), false);
 
@@ -274,7 +276,7 @@ try {
   assert.equal(await page.locator("#charName").innerText(), "Тестовый странник");
 
   // Five independent character slots, XP progression, and combat mode.
-  await page.locator('[data-tab="characters"]').click();
+  await page.locator('#backToCharacters').click();
   assert.equal(await page.locator("#characterSlots .character-slot").count(), 5, "the character section should show exactly five slots");
   await page.locator('[data-create-character="1"]').click();
   await page.locator("#bdName").fill("Второй странник");
@@ -314,7 +316,7 @@ try {
   await page.locator("#saveSkillChanges").click();
   assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")).character.manualSkills["Акробатика"])), 7, "manual skill bonuses should persist independently");
 
-  await page.locator('[data-tab="characters"]').click();
+  await page.locator('#backToCharacters').click();
   await page.locator(".character-slot").filter({ hasText: "Тестовый странник" }).locator("[data-open-character]").click();
   assert.equal(await page.locator("#charName").innerText(), "Тестовый странник", "switching characters should restore the selected character");
   assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")).character.level)), 1, "level changes must stay with their own character");
@@ -349,7 +351,7 @@ try {
   assert.equal(combatSave.character.combat.currentHp, combatMaxHp, "long rest should restore HP");
   assert.equal(combatSave.character.combat.attacks.length, 0, "manual attacks should not be stored as combat attack sources");
 
-  await page.locator('[data-tab="characters"]').click();
+  await page.locator('#backToCharacters').click();
   await page.locator(".character-slot").filter({ hasText: "Второй странник" }).locator("[data-open-character]").click();
   const secondCombat = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")).character.combat);
   assert.equal(secondCombat.spentHitDice, 0, "combat resources should remain independent between characters");
@@ -362,6 +364,7 @@ try {
     items:[],equipment:{},effects:[]
   })));
   await existingPage.reload();
+  await existingPage.locator(".character-slot").filter({ hasText: "Сохранённый герой" }).locator("[data-open-character]").click();
   assert.equal(await existingPage.locator("#charName").innerText(), "Сохранённый герой", "existing user saves must never be replaced by the starter");
   await existingPage.close();
 
