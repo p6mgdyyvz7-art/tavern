@@ -388,7 +388,7 @@ try {
   assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")).character.stats.СИЛ)), 17, "manual ability changes should persist");
 
   await page.locator('[data-tab="characters"]').click();
-  await page.locator('[data-open-character]').filter({ hasText: "Тестовый странник" }).click();
+  await page.locator(".character-slot").filter({ hasText: "Тестовый странник" }).locator("[data-open-character]").click();
   assert.equal(await page.locator("#charName").innerText(), "Тестовый странник", "switching characters should restore the selected character");
   assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")).character.level)), 1, "level changes must stay with their own character");
 
