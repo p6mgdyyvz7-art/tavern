@@ -319,7 +319,7 @@ try {
   assert.equal(await page.locator("#charName").innerText(), "Тестовый странник", "switching characters should restore the selected character");
   assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")).character.level)), 1, "level changes must stay with their own character");
 
-  // Combat screen: HP, initiative, custom attacks, damage dice, hit dice and character-local persistence.
+  // Combat screen: HP, initiative, always-available unarmed strike, hit dice and character-local persistence.
   await page.locator('[data-tab="combat"]').click();
   const combatMaxHp = Number(await page.locator("#combatHpMax").innerText());
   assert.ok(combatMaxHp > 0, "combat screen should derive maximum HP for a built character");
@@ -330,20 +330,14 @@ try {
   await page.locator("#rollCombatInitiative").click();
   assert.notEqual(await page.locator("#combatInitResult").innerText(), "Бросок ещё не сделан", "initiative should display a d20 result");
 
-  await page.locator("#addCombatAttack").click();
-  await page.locator("#newAttackName").fill("Удар тестовым мечом");
-  await page.locator("#newAttackBonus").fill("6");
-  await page.locator("#newAttackDamage").fill("1d8+3");
-  await page.locator("#newAttackType").fill("Рубящий");
-  await page.locator("#saveNewAttack").click();
-  const customAttack = page.locator('#combatAttacks [data-roll-attack^="custom-"]').first();
-  assert.equal(await customAttack.count(), 1, "custom attack should be added to combat list");
-  await customAttack.click();
-  const attackCard = page.locator('#combatAttacks [data-attack-card^="custom-"]').first();
-  await attackCard.locator("[data-roll-attack]").click();
-  assert.match(await attackCard.locator(".combat-attack-result").innerText(), /d20:/, "custom attack should roll d20");
-  await attackCard.locator("[data-roll-damage]").click();
-  assert.match(await attackCard.locator(".combat-attack-result").innerText(), /Урон:/, "custom attack should roll damage dice");
+  const unarmedAttack = page.locator('#combatAttacks [data-attack-card="unarmed-strike"]').first();
+  assert.equal(await unarmedAttack.count(), 1, "every character should have an unarmed strike without equipping a weapon");
+  assert.equal(await page.locator("#addCombatAttack").count(), 0, "combat should not expose manual attack creation");
+  assert.equal(await page.locator('#combatAttacks [data-roll-attack^="custom-"]').count(), 0, "manual custom attacks should not appear in combat");
+  await unarmedAttack.locator("[data-roll-attack]").click();
+  assert.match(await unarmedAttack.locator(".combat-attack-result").innerText(), /d20:/, "unarmed strike should roll an attack");
+  await unarmedAttack.locator("[data-roll-damage]").click();
+  assert.match(await unarmedAttack.locator(".combat-attack-result").innerText(), /Урон:/, "unarmed strike should roll damage");
 
   await page.locator("#combatHitDiceAmount").fill("1");
   await page.locator("#spendCombatHitDice").click();
@@ -353,7 +347,7 @@ try {
   combatSave = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
   assert.equal(combatSave.character.combat.spentHitDice, 0, "long rest should restore hit dice for a level-one character");
   assert.equal(combatSave.character.combat.currentHp, combatMaxHp, "long rest should restore HP");
-  assert.equal(combatSave.character.combat.attacks.length, 1, "custom attacks should persist");
+  assert.equal(combatSave.character.combat.attacks.length, 0, "manual attacks should not be stored as combat attack sources");
 
   await page.locator('[data-tab="characters"]').click();
   await page.locator(".character-slot").filter({ hasText: "Второй странник" }).locator("[data-open-character]").click();
