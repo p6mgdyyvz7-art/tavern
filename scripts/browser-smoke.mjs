@@ -115,7 +115,6 @@ try {
   await biographyEdit.fill("Я вырос на окраине леса и поклялся найти того, кто сжёг мой дом.");
   await page.locator("#builderNext").click();
   await page.locator("#builderNext").click();
-  await page.locator("#builderNext").click();
   const finalBiography = page.locator("#bdBiographyFinal");
   assert.equal(await finalBiography.inputValue(), "Я вырос на окраине леса и поклялся найти того, кто сжёг мой дом.");
   await finalBiography.fill("Я вырос на окраине леса. Моя история начинается с пропавшего брата.");
