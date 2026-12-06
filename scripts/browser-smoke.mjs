@@ -123,6 +123,14 @@ try {
   assert.equal(biographyState.character.biography, "Я вырос на окраине леса. Моя история начинается с пропавшего брата.");
 
 
+  // Character languages combine automatic proficiencies with freely added player choices.
+  await page.locator("#characterLanguages").getByRole("button", { name: "Изменить" }).click();
+  await page.locator("#customCharacterLanguage").fill("Древний торговый");
+  await page.locator("#saveCharacterLanguages").click();
+  const languageState = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
+  assert.deepEqual(languageState.character.manualLanguages, ["Древний торговый"]);
+  assert.match(await page.locator("#characterLanguages").innerText(), /Древний торговый/);
+
   // The removed item-library UI must stay absent; items are added through inventory and the SRD reference.\n  assert.equal(await page.getByRole("button", { name: "Библиотека" }).count(), 0);\n\n  // The full SRD reference catalog must be served by the application, searchable, and edition-filtered.
   await page.getByRole("button", { name: "Справочник" }).click();
   await page.locator("#knowledgeCount").waitFor();
