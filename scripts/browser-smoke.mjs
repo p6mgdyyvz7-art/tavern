@@ -354,6 +354,8 @@ try {
       has: page.getByText(exactName, { exact: true })
     }).first();
     await result.locator("[data-ref-open]").click();
+    assert.equal(await page.locator("#refUse").isVisible(), true, "add-to-character action should be visible immediately in the reference detail");
+    assert.equal(await page.locator("#refUse").evaluate(el => el.parentElement.classList.contains("reference-detail-actions")), true, "add-to-character action should be in the sticky top action bar");
     await page.locator("#refUse").click();
   };
 
