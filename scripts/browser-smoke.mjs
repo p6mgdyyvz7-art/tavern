@@ -52,6 +52,7 @@ try {
   page.on("dialog", async (dialog) => {
     if (dialog.type() === "confirm" && dialog.message().startsWith("Убрать Эйрена?")) await dialog.accept();
     else if (dialog.type() === "prompt") await dialog.accept("1");
+    else if (dialog.type() === "alert" && dialog.message().startsWith("Получено опыта:")) await dialog.accept();
     else { unexpectedDialogs.push(dialog.message()); await dialog.accept(); }
   });
 
