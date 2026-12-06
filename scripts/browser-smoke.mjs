@@ -272,7 +272,7 @@ try {
   assert.equal(createdCharacter.stats.ХАР, 8);
   assert.equal(await page.locator("#charName").innerText(), "Тестовый странник");
 
-  // Five independent character slots, character switching, level-up and manual scores.
+  // Five independent character slots, XP progression, and combat mode.
   await page.locator('[data-tab="characters"]').click();
   assert.equal(await page.locator("#characterSlots .character-slot").count(), 5, "the character section should show exactly five slots");
   await page.locator('[data-create-character="1"]').click();
@@ -296,9 +296,13 @@ try {
   assert.ok(savedCharacters.characters.some(entry => entry.character.name === "Тестовый странник"));
   assert.ok(savedCharacters.characters.some(entry => entry.character.name === "Второй странник"));
 
-  await page.locator("#levelUpChar").click();
-  await page.locator("#saveAbilityChanges").click();
-  assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")).character.level)), 2, "level-up should increment the active character by one");
+  // XP is the only level-up path: 1000 XP raises the character and persists.
+  await page.locator("#addExperience").click();
+  await page.locator("#experienceAmount").fill("1000");
+  await page.locator("#saveExperience").click();
+  assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")).character.level)), 2, "1000 XP should raise the active character by one level");
+  assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")).character.experience)), 0, "XP remainder should be preserved after level-up");
+
   await page.locator("#editAbilityScores").click();
   await page.locator("#ability_СИЛ").fill("17");
   await page.locator("#saveAbilityChanges").click();
@@ -314,6 +318,48 @@ try {
   assert.equal(await page.locator("#charName").innerText(), "Тестовый странник", "switching characters should restore the selected character");
   assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")).character.level)), 1, "level changes must stay with their own character");
 
+  // Combat screen: HP, initiative, custom attacks, damage dice, hit dice and character-local persistence.
+  await page.locator('[data-tab="combat"]').click();
+  const combatMaxHp = Number(await page.locator("#combatHpMax").innerText());
+  assert.ok(combatMaxHp > 0, "combat screen should derive maximum HP for a built character");
+  assert.equal(Number(await page.locator("#combatHpCurrent").innerText()), combatMaxHp, "new combat state should start at maximum HP");
+  await page.locator("#combatHpAmount").fill("3");
+  await page.locator('[data-combat-hp="damage"]').click();
+  assert.equal(Number(await page.locator("#combatHpCurrent").innerText()), combatMaxHp - 3, "damage should reduce current HP");
+  await page.locator("#rollCombatInitiative").click();
+  assert.match(await page.locator("#combatInitResult").innerText(), /d20:/, "initiative should display a d20 result");
+
+  await page.locator("#addCombatAttack").click();
+  await page.locator("#newAttackName").fill("Удар тестовым мечом");
+  await page.locator("#newAttackBonus").fill("6");
+  await page.locator("#newAttackDamage").fill("1d8+3");
+  await page.locator("#newAttackType").fill("Рубящий");
+  await page.locator("#saveNewAttack").click();
+  const customAttack = page.locator('#combatAttacks [data-roll-attack^="custom-"]').first();
+  assert.equal(await customAttack.count(), 1, "custom attack should be added to combat list");
+  await customAttack.click();
+  const attackCard = page.locator('#combatAttacks [data-attack-card^="custom-"]').first();
+  await attackCard.locator("[data-roll-attack]").click();
+  assert.match(await attackCard.locator(".combat-attack-result").innerText(), /d20:/, "custom attack should roll d20");
+  await attackCard.locator("[data-roll-damage]").click();
+  assert.match(await attackCard.locator(".combat-attack-result").innerText(), /Урон:/, "custom attack should roll damage dice");
+
+  await page.locator("#combatHitDiceAmount").fill("1");
+  await page.locator("#spendCombatHitDice").click();
+  let combatSave = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
+  assert.equal(combatSave.character.combat.spentHitDice, 1, "short rest should spend one hit die");
+  await page.locator("#longCombatRest").click();
+  combatSave = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
+  assert.equal(combatSave.character.combat.spentHitDice, 0, "long rest should restore hit dice for a level-one character");
+  assert.equal(combatSave.character.combat.currentHp, combatMaxHp, "long rest should restore HP");
+  assert.equal(combatSave.character.combat.attacks.length, 1, "custom attacks should persist");
+
+  await page.locator('[data-tab="characters"]').click();
+  await page.locator(".character-slot").filter({ hasText: "Второй странник" }).locator("[data-open-character]").click();
+  const secondCombat = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")).character.combat);
+  assert.equal(secondCombat.spentHitDice, 0, "combat resources should remain independent between characters");
+  assert.equal(secondCombat.attacks.length, 0, "custom attacks should not leak to another character");
+
   const existingPage = await browser.newPage();
   await existingPage.goto("http://127.0.0.1:4173");
   await existingPage.evaluate(() => localStorage.setItem("tavern-state", JSON.stringify({
@@ -326,7 +372,7 @@ try {
 
   assert.deepEqual(unexpectedDialogs, [], "browser should not emit unexpected validation dialogs");
   assert.deepEqual(pageErrors, [], "browser should not emit uncaught JavaScript errors");
-  console.log("Browser smoke tests passed: structured weapon and armor creation, inventory snapshots, AC/equipment calculations, standard-template copying, both SRD editions and typed catalogs, plus full character creation with reference access on all six steps.");
+  console.log("Browser smoke tests passed: character creation, XP progression, per-character combat state, HP, initiative, custom attacks, damage dice, hit dice, rests, equipment and both SRD editions.");
 } finally {
   if (browser) await browser.close();
   await new Promise((resolve) => server.close(resolve));
