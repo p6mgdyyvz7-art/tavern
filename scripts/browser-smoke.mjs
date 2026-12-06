@@ -169,7 +169,7 @@ try {
   await page.locator("#equipItem").click();
   await page.locator('[data-pick="Броня"]').click();
 
-  await page.getByRole("button", { name: "Персонаж" }).click();
+  await page.getByRole("button", { name: "Персонаж", exact: true }).click();
   assert.equal(await page.locator("#ac").innerText(), "16");
   await page.getByRole("button", { name: "Экипировка" }).click();
   assert.equal(await page.locator("#gearAC").innerText(), "16");
@@ -201,7 +201,7 @@ try {
   await page.locator("#equipItem").click();
   await page.locator('[data-pick="Левая"]').click();
 
-  await page.getByRole("button", { name: "Персонаж" }).click();
+  await page.getByRole("button", { name: "Персонаж", exact: true }).click();
   assert.equal(await page.locator("#ac").innerText(), "18");
 
   // Standard templates can be copied into the personal library without changing the source entry.
@@ -302,7 +302,7 @@ try {
 
 
   // Character creation must keep the entire reference browser available on every step.
-  await page.getByRole("button", { name: "Персонаж" }).click();
+  await page.getByRole("button", { name: "Персонаж", exact: true }).click();
   await page.locator("#editChar").click();
   await page.locator("#bdRuleset").selectOption("dnd5e-2024");
   await page.locator("#bdName").fill("Тестовый странник");
