@@ -108,6 +108,20 @@ try {
   assert.equal(chosenBackground.name, "Охотник на чудовищ");
   assert.match(chosenBackground.content.markdown, /Владение навыками:\*\* Выживание, Внимательность/);
   assert.match(chosenBackground.content.markdown, /Особенность:/);
+  assert.equal(await page.locator("#bdBiography").count(), 0, "the builder should close after saving");
+  await page.locator("#editChar").click();
+  for (let step = 0; step < 3; step++) await page.locator("#builderNext").click();
+  const biographyEdit = page.locator("#bdBiography");
+  await biographyEdit.fill("Я вырос на окраине леса и поклялся найти того, кто сжёг мой дом.");
+  await page.locator("#builderNext").click();
+  await page.locator("#builderNext").click();
+  await page.locator("#builderNext").click();
+  const finalBiography = page.locator("#bdBiographyFinal");
+  assert.equal(await finalBiography.inputValue(), "Я вырос на окраине леса и поклялся найти того, кто сжёг мой дом.");
+  await finalBiography.fill("Я вырос на окраине леса. Моя история начинается с пропавшего брата.");
+  await page.locator("#builderNext").click();
+  const biographyState = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
+  assert.equal(biographyState.character.biography, "Я вырос на окраине леса. Моя история начинается с пропавшего брата.");
 
 
   await page.getByRole("button", { name: "Библиотека" }).click();
