@@ -116,19 +116,19 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
   </div>
  </div>
  <div class="panel">
-  <div class="row between"><h2>Атаки и заклинания</h2><button class="small primary" id="addCombatAttack">＋ Своя атака</button></div>
+  <div class="row between"><h2>Атаки и заклинания</h2><span class="tiny">Автоматически из листа и экипировки</span></div>
   <div id="combatAttacks" class="combat-attacks"></div>
-  <div class="tiny">Оружие берётся из экипировки. Свои атаки можно добавить вручную. Броски не определяют попадание автоматически: сравни результат с КД цели.</div>
+  <div class="tiny">Оружие автоматически обновляется из экипировки. Броски не определяют попадание автоматически: сравни результат с КД цели.</div>
  </div>
  <div class="panel" id="classCombatPanel">
   <div class="row between"><h2>Особые ресурсы героя</h2><span class="tiny" id="combatRulesetLabel">D&D 5e</span></div>
   <div id="classCombatResources" class="combat-attacks"></div>
-  <div class="tiny" id="classCombatHint">Ресурсы определяются классом, уровнем и редакцией правил. Текущие значения можно корректировать вручную.</div>
+  <div class="tiny" id="classCombatHint">Ресурсы определяются классом, уровнем и редакцией правил. Их расход учитывается при применении соответствующих способностей.</div>
  </div>
  <div class="panel" id="spellSlotPanel">
   <div class="row between"><h2>Ячейки заклинаний</h2><span class="tiny" id="spellSlotRuleset"></span></div>
   <div id="combatSpellSlots" class="combat-resources"></div>
-  <div class="tiny">Потраченные ячейки отмечаются отдельно для каждого уровня. Заговоры не расходуют ячейки.</div>
+  <div class="tiny">Применение заклинания расходует ячейку соответствующего уровня. Заговоры не расходуют ячейки.</div>
  </div>
  <div class="panel">
   <div class="row between"><h2>Кости хитов</h2><span class="tiny" id="combatHitDiceCount">—</span></div>
@@ -405,13 +405,13 @@ function combatResourceState(combat,definition){
 function renderClassCombatResources(c,combat){
  const rules=c.build?.rulesetId||"dnd5e-2014",label=rules==="dnd5e-2024"?"D&D 5e · 2024":"D&D 5e · 2014";
  document.getElementById("combatRulesetLabel").textContent=label;
+ const actionLabels={rage:"Войти в ярость",bardic:"Использовать вдохновение",secondWind:"Использовать Второе дыхание",actionSurge:"Использовать Всплеск действий",wildShape:"Принять Дикий облик",channel:"Использовать Божественный канал"};
  const defs=classCombatResourceDefinitions(c);
- document.getElementById("classCombatResources").innerHTML=defs.length?defs.map(d=>{const state=combatResourceState(combat,d);return '<article class="combat-attack"><div class="combat-attack-head"><span class="combat-attack-title">'+esc(d.label)+'</span><b>'+state.current+' / '+d.max+'</b></div><div class="combat-attack-meta">'+esc(d.detail)+' · Восстановление: '+(d.rest==="short"?"короткий или продолжительный отдых":d.rest==="long"?"продолжительный отдых":"—")+'</div><div class="combat-attack-actions"><button class="small" data-class-resource="'+d.id+'" data-resource-change="-1" '+(state.current<=0?"disabled":"")+'>− Потратить</button><button class="small" data-class-resource="'+d.id+'" data-resource-change="1" '+(state.current>=d.max?"disabled":"")+'>＋ Вернуть</button><button class="small" data-class-resource="'+d.id+'" data-resource-change="reset">Восстановить</button></div></article>'}).join(""):'<span class="muted">Для этого класса пока нет отдельного отслеживаемого ресурса. Классовые и расовые особенности остаются в листе персонажа.</span>';
- const slots=c.spellcasting?.spellSlots||{},levels=Object.keys(slots).filter(k=>Number(slots[k])>0).sort((a,b)=>Number(a)-Number(b));
- const used=combat.spellSlotsUsed||(combat.spellSlotsUsed={});
+ document.getElementById("classCombatResources").innerHTML=defs.length?defs.map(d=>{const state=combatResourceState(combat,d),action=actionLabels[d.id];return '<article class="combat-attack"><div class="combat-attack-head"><span class="combat-attack-title">'+esc(d.label)+'</span><b>'+state.current+' / '+d.max+'</b></div><div class="combat-attack-meta">'+esc(d.detail)+'</div>'+(action?'<div class="combat-attack-actions"><button class="small primary" data-activate-resource="'+d.id+'" '+(state.current<=0?"disabled":"")+' >'+action+'</button></div>':"")+'</article>'}).join(""):'<span class="muted">Для этого персонажа нет отслеживаемых классовых ресурсов.</span>';
+ const slots=c.spellcasting?.spellSlots||{},levels=Object.keys(slots).filter(k=>Number(slots[k])>0).sort((a,b)=>Number(a)-Number(b)),used=combat.spellSlotsUsed||(combat.spellSlotsUsed={});
  document.getElementById("spellSlotRuleset").textContent=label;
  document.getElementById("spellSlotPanel").hidden=!levels.length;
- document.getElementById("combatSpellSlots").innerHTML=levels.map(l=>{const max=Math.max(0,Number(slots[l])||0),spent=Math.min(max,Math.max(0,Number(used[l])||0));return '<div class="combat-resource" style="display:flex;flex-direction:column;gap:5px;min-height:74px"><b>'+l+'-й уровень</b><span>'+ (max-spent)+' / '+max+' доступно</span><span class="row"><button class="small" data-spell-slot="'+l+'" data-slot-change="-1" '+(spent>=max?"disabled":"")+'>−</button><button class="small" data-spell-slot="'+l+'" data-slot-change="1" '+(spent<=0?"disabled":"")+'>＋</button></span></div>'}).join("");
+ document.getElementById("combatSpellSlots").innerHTML=levels.map(l=>{const max=Math.max(0,Number(slots[l])||0),spent=Math.min(max,Math.max(0,Number(used[l])||0));return '<div class="combat-resource"><b>'+l+'-й уровень</b><span>'+(max-spent)+' / '+max+' доступно</span></div>'}).join("");
 }
 function renderCombat(){
  const c=state.character,combat=c.combat||(c.combat=defaultCombatState()),derived=derivedCharacter(c),maxHp=derived.hp!==null&&derived.hp!==undefined&&Number.isFinite(Number(derived.hp))?Math.max(1,Number(derived.hp)):null;
@@ -1014,8 +1014,8 @@ document.getElementById("characterEffectsList").onclick=document.getElementById(
 document.getElementById("combat").addEventListener("click",event=>{
  const button=event.target.closest("button");if(!button)return;
  const combat=state.character.combat||(state.character.combat=defaultCombatState());
- if(button.dataset.classResource){const id=button.dataset.classResource,def=classCombatResourceDefinitions(state.character).find(x=>x.id===id);if(!def)return;const resource=combatResourceState(combat,def),change=button.dataset.resourceChange;if(change==="reset")resource.current=resource.max;else resource.current=Math.max(0,Math.min(resource.max,resource.current+Number(change)));save();return;}
- if(button.dataset.spellSlot){const level=button.dataset.spellSlot,max=Math.max(0,Number(state.character.spellcasting?.spellSlots?.[level])||0);combat.spellSlotsUsed=combat.spellSlotsUsed||{};combat.spellSlotsUsed[level]=Math.max(0,Math.min(max,(Number(combat.spellSlotsUsed[level])||0)-Number(button.dataset.slotChange)));save();return;}
+ if(button.dataset.activateResource){const id=button.dataset.activateResource,def=classCombatResourceDefinitions(state.character).find(x=>x.id===id);if(!def)return;const resource=combatResourceState(combat,def);if(resource.current<=0)return alert("Это использование уже израсходовано.");resource.current--;save();return;}
+ 
  const hpAction=button.dataset.combatHp;
  if(hpAction){const amount=Number(document.getElementById("combatHpAmount").value);if(!Number.isSafeInteger(amount)||amount<1||amount>9999)return alert("Укажи целое число от 1 до 9999.");const maxHp=derivedCharacter(state.character).hp;if(combat.currentHp===null)combat.currentHp=maxHp===null?0:maxHp;if(hpAction==="damage"){const absorbed=Math.min(combat.tempHp,amount);combat.tempHp-=absorbed;combat.currentHp=Math.max(0,combat.currentHp-(amount-absorbed));}else{const wasDown=combat.currentHp<=0;combat.currentHp=Math.min(maxHp===null?Number.MAX_SAFE_INTEGER:maxHp,combat.currentHp+amount);if(wasDown&&combat.currentHp>0){combat.deathSuccesses=0;combat.deathFailures=0;}}save();return;}
  if(button.id==="setCombatTempHp"){const amount=Number(document.getElementById("combatTempHpAmount").value);if(!Number.isSafeInteger(amount)||amount<0||amount>9999)return alert("Укажи целое число от 0 до 9999.");if(amount===0)combat.tempHp=0;else if(amount>combat.tempHp)combat.tempHp=amount;save();return;}
