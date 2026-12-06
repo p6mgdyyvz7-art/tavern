@@ -153,6 +153,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
  <div class="panel" id="classCombatPanel">
   <div class="row between"><h2>Особые ресурсы героя</h2><span class="tiny" id="combatRulesetLabel">D&D 5e</span></div>
   <div id="classCombatResources" class="combat-attacks"></div>
+  <div id="classCombatActions" class="combat-attacks"></div>
   <div class="tiny" id="classCombatHint">Показываются ресурсы выбранного класса и редакции. У классов без отдельного счётчика отображаются их особенности, а не выдуманная общая мана.</div><div id="combatBuildFeatures" class="combat-build-features"></div>
  </div>
  <div class="panel" id="spellSlotPanel">
@@ -488,6 +489,26 @@ function renderClassCombatResources(c,combat){
  const isWarlock=combatClassName(c).includes("колдун")||combatClassName(c).includes("warlock"),slots=isWarlock?{}:(c.spellcasting?.spellSlots||{}),levels=Object.keys(slots).filter(k=>Number(slots[k])>0).sort((a,b)=>Number(a)-Number(b)),used=combat.spellSlotsUsed||(combat.spellSlotsUsed={});document.getElementById("spellSlotRuleset").textContent=label;document.getElementById("spellSlotPanel").hidden=!levels.length;
  document.getElementById("combatSpellSlots").innerHTML=levels.map(l=>{const max=Math.max(0,Number(slots[l])||0),spent=Math.min(max,Math.max(0,Number(used[l])||0)),pips=Array.from({length:Math.min(10,max)},(_,i)=>'<i class="'+(i<max-spent?"ready":"")+'"></i>').join("");return '<div class="combat-resource"><b>'+l+'-й уровень</b><span>'+(max-spent)+' / '+max+' доступно</span><div class="feature-meter">'+pips+'</div></div>'}).join("");
 }
+function renderMonkCombatActions(c,combat){
+ const root=document.getElementById("classCombatActions");if(!root)return;
+ const name=combatClassName(c),isMonk=name.includes("монах")||name.includes("monk"),level=Math.max(1,Number(c.level)||1),is24=c.build?.rulesetId==="dnd5e-2024";
+ if(!isMonk||level<2){root.innerHTML="";return;}
+ const def=classCombatResourceDefinitions(c).find(x=>x.id==="focus");if(!def){root.innerHTML="";return;}
+ const resource=combatResourceState(combat,def),bonusUsed=!!combat.turnResources?.bonus;
+ const button=(id,label,cost,disabled=false)=>'<button class="small '+(cost?"primary":"")+'" data-monk-action="'+id+'" data-focus-cost="'+cost+'" '+(disabled?"disabled":"")+'>'+label+'</button>';
+ const cards=[];
+ const flurryCount=is24&&level>=10?3:2;
+ cards.push('<article class="combat-attack"><div class="combat-attack-title">☯️ Прилив ударов</div><div class="combat-attack-meta">'+flurryCount+' безоружных удара бонусным действием · расход: 1 '+(is24?"очко фокуса":"очко ки")+'</div><div class="combat-attack-actions">'+button("flurry","Применить",1,resource.current<1||bonusUsed)+'</div></article>');
+ if(is24){
+  cards.push('<article class="combat-attack"><div class="combat-attack-title">🛡️ Терпеливая защита</div><div class="combat-attack-meta">Бонусное действие: Отход без расхода или Отход + Уклонение за 1 очко фокуса</div><div class="combat-attack-actions">'+button("patient-free","Отойти",0,bonusUsed)+button("patient-focus","Отойти и уклониться",1,resource.current<1||bonusUsed)+'</div></article>');
+  cards.push('<article class="combat-attack"><div class="combat-attack-title">💨 Шаг ветра</div><div class="combat-attack-meta">Бонусное действие: Рывок без расхода или Рывок + Отход за 1 очко фокуса; дальность прыжка удваивается на ход</div><div class="combat-attack-actions">'+button("step-free","Рывок",0,bonusUsed)+button("step-focus","Рывок и отход",1,resource.current<1||bonusUsed)+'</div></article>');
+ }else{
+  cards.push('<article class="combat-attack"><div class="combat-attack-title">🛡️ Терпеливая защита</div><div class="combat-attack-meta">Бонусное действие · Уклонение · расход: 1 очко ки</div><div class="combat-attack-actions">'+button("patient-focus","Применить",1,resource.current<1||bonusUsed)+'</div></article>');
+  cards.push('<article class="combat-attack"><div class="combat-attack-title">💨 Шаг ветра</div><div class="combat-attack-meta">Бонусное действие · Рывок и Отход · удвоенная дальность прыжка · расход: 1 очко ки</div><div class="combat-attack-actions">'+button("step-focus","Применить",1,resource.current<1||bonusUsed)+'</div></article>');
+ }
+ if(level>=5)cards.push('<article class="combat-attack"><div class="combat-attack-title">⚡ Ошеломляющий удар</div><div class="combat-attack-meta">После попадания безоружным ударом или оружием монаха · расход: 1 '+(is24?"очко фокуса":"очко ки")+' · цель совершает спасбросок Телосложения</div><div class="combat-attack-actions">'+button("stunning","Применить после попадания",1,resource.current<1||!!combat.monkStunningStrikeUsed)+'</div></article>');
+ root.innerHTML=cards.join("");
+}
 function renderCombat(){
  const c=state.character,combat=c.combat||(c.combat=defaultCombatState()),derived=derivedCharacter(c),maxHp=derived.hp!==null&&derived.hp!==undefined&&Number.isFinite(Number(derived.hp))?Math.max(1,Number(derived.hp)):null;
  if(combat.currentHp===null&&maxHp!==null)combat.currentHp=maxHp;
@@ -495,6 +516,7 @@ function renderCombat(){
  const current=combat.currentHp===null?null:Math.max(0,Number(combat.currentHp)||0);
  document.getElementById("combatCharacterLabel").textContent=c.name||"Персонаж";
  renderClassCombatResources(c,combat);
+ renderMonkCombatActions(c,combat);
  document.getElementById("combatHpCurrent").textContent=current===null?"—":current;
  document.getElementById("combatHpMax").textContent=maxHp===null?"—":maxHp;
  document.getElementById("combatTempHpLabel").textContent="Временные хиты: "+(combat.tempHp||0);
@@ -1090,6 +1112,19 @@ document.getElementById("characterEffectsList").onclick=document.getElementById(
 document.getElementById("combat").addEventListener("click",event=>{
  const button=event.target.closest("button");if(!button)return;
  const combat=state.character.combat||(state.character.combat=defaultCombatState());
+ if(button.dataset.monkAction){
+  const action=button.dataset.monkAction,cost=Math.max(0,Number(button.dataset.focusCost)||0),def=classCombatResourceDefinitions(state.character).find(x=>x.id==="focus");
+  if(!def)return;
+  combat.turnResources=combat.turnResources||{action:false,bonus:false,reaction:false,movement:false};
+  if(action!=="stunning"&&combat.turnResources.bonus)return alert("Бонусное действие уже использовано в этом ходу.");
+  if(action==="stunning"&&combat.monkStunningStrikeUsed)return alert("Ошеломляющий удар уже применён в этом ходу.");
+  const resource=combatResourceState(combat,def);if(resource.current<cost)return alert("Недостаточно очков фокуса/ки.");
+  resource.current-=cost;
+  if(action==="stunning")combat.monkStunningStrikeUsed=true;else combat.turnResources.bonus=true;
+  const labels={flurry:"Прилив ударов: "+(state.character.build?.rulesetId==="dnd5e-2024"&&Number(state.character.level)>=10?3:2)+" безоружных удара","patient-free":"Терпеливая защита: Отход","patient-focus":"Терпеливая защита: Отход и Уклонение","step-free":"Шаг ветра: Рывок","step-focus":"Шаг ветра: Рывок и Отход",stunning:"Ошеломляющий удар применён после попадания"};
+  combat.lastFeatureAction="focus|"+labels[action]+" · потрачено "+cost;
+  save();return;
+ }
  if(button.dataset.activateResource){
   const id=button.dataset.activateResource,def=classCombatResourceDefinitions(state.character).find(x=>x.id===id);if(!def)return;
   const resource=combatResourceState(combat,def);if(resource.current<=0)return alert("Это использование уже израсходовано.");
@@ -1110,7 +1145,7 @@ document.getElementById("combat").addEventListener("click",event=>{
  if(button.id==="rollCombatInitiative"){const bonus=derivedCharacter(state.character).mod("ЛОВ")+(Number(state.character.initiative)||0)+effectBonus("initiative"),d20=1+Math.floor(Math.random()*20);combat.initiativeRoll={d20,bonus,total:d20+bonus};save();return;}
  if(button.id==="resetCombatInitiative"){combat.initiativeRoll=null;save();return;}
  if(button.dataset.turnResource){const key=button.dataset.turnResource;combat.turnResources[key]=!combat.turnResources[key];save();return;}
- if(button.id==="endCombatTurn"){combat.lastTurnSnapshot={effects:cloneData(state.effects.filter(e=>(e.category||"character")==="combat")),turnResources:cloneData(combat.turnResources)};state.effects=state.effects.map(e=>(e.category||"character")==="combat"&&e.unit==="ходов"?{...e,remaining:Math.max(0,Number(e.remaining||0)-1)}:e).filter(e=>e.remaining>0);combat.turnResources={action:false,bonus:false,reaction:false,movement:false};save();return;}
+ if(button.id==="endCombatTurn"){combat.lastTurnSnapshot={effects:cloneData(state.effects.filter(e=>(e.category||"character")==="combat")),turnResources:cloneData(combat.turnResources)};state.effects=state.effects.map(e=>(e.category||"character")==="combat"&&e.unit==="ходов"?{...e,remaining:Math.max(0,Number(e.remaining||0)-1)}:e).filter(e=>e.remaining>0);combat.turnResources={action:false,bonus:false,reaction:false,movement:false};combat.monkStunningStrikeUsed=false;save();return;}
  if(button.id==="undoCombatTurn"){if(!combat.lastTurnSnapshot)return;state.effects=[...state.effects.filter(e=>(e.category||"character")!=="combat"),...cloneData(combat.lastTurnSnapshot.effects||[])];combat.turnResources={...defaultCombatState().turnResources,...combat.lastTurnSnapshot.turnResources};combat.lastTurnSnapshot=null;save();return;}
  if(button.id==="rollCombatDeathSave"){if(combat.currentHp!==0||combat.deathSuccesses>=3||combat.deathFailures>=3)return;const roll=1+Math.floor(Math.random()*20);if(roll===20){combat.currentHp=1;combat.deathSuccesses=0;combat.deathFailures=0;alert("Натуральная 20! Персонаж восстанавливает 1 хит.");}else if(roll===1)combat.deathFailures=Math.min(3,combat.deathFailures+2);else if(roll>=10)combat.deathSuccesses=Math.min(3,combat.deathSuccesses+1);else combat.deathFailures=Math.min(3,combat.deathFailures+1);save();return;}
  if(button.id==="resetCombatDeathSaves"){combat.deathSuccesses=0;combat.deathFailures=0;save();return;}
@@ -1125,7 +1160,7 @@ document.getElementById("combat").addEventListener("click",event=>{
   save();const result=document.getElementById("spellResult-"+i);if(result)result.textContent=cost.type==="cantrip"?"Заговор сотворён. Ячейка не расходуется.":cost.type==="free"?"Бесплатное применение использовано.": "Заклинание сотворено. Потрачено: "+cost.label+".";return;
  }
  if(button.id==="shortCombatRest"){classCombatResourceDefinitions(state.character).forEach(d=>{const resource=combatResourceState(combat,d);if(d.shortRestore)resource.current=Math.min(d.max,resource.current+d.shortRestore);else if(d.rest==="short")resource.current=d.max;});if(combat.featureStates?.rage)combat.featureStates.rage.active=false;save();return;}
- if(button.id==="longCombatRest"){classCombatResourceDefinitions(state.character).filter(d=>d.rest==="short"||d.rest==="long").forEach(d=>{combatResourceState(combat,d).current=d.max});Object.values(combat.featureStates||{}).forEach(feature=>{if(feature&&typeof feature==="object")feature.active=false});combat.spellSlotsUsed={};const level=Math.max(1,Number(state.character.level)||1),regain=Math.max(1,Math.floor(level/2));combat.spentHitDice=Math.max(0,combat.spentHitDice-regain);combat.currentHp=derivedCharacter(state.character).hp;combat.tempHp=0;combat.deathSuccesses=0;combat.deathFailures=0;combat.turnResources={action:false,bonus:false,reaction:false,movement:false};combat.initiativeRoll=null;save();return;}
+ if(button.id==="longCombatRest"){classCombatResourceDefinitions(state.character).filter(d=>d.rest==="short"||d.rest==="long").forEach(d=>{combatResourceState(combat,d).current=d.max});combat.monkStunningStrikeUsed=false;Object.values(combat.featureStates||{}).forEach(feature=>{if(feature&&typeof feature==="object")feature.active=false});combat.spellSlotsUsed={};const level=Math.max(1,Number(state.character.level)||1),regain=Math.max(1,Math.floor(level/2));combat.spentHitDice=Math.max(0,combat.spentHitDice-regain);combat.currentHp=derivedCharacter(state.character).hp;combat.tempHp=0;combat.deathSuccesses=0;combat.deathFailures=0;combat.turnResources={action:false,bonus:false,reaction:false,movement:false};combat.initiativeRoll=null;save();return;}
  if(button.id==="spendCombatHitDice"){const available=Math.max(0,(Number(state.character.level)||1)-(combat.spentHitDice||0)),amount=Number(document.getElementById("combatHitDiceAmount").value),die=derivedCharacter(state.character).die,con=derivedCharacter(state.character).mod("ТЕЛ"),maxHp=derivedCharacter(state.character).hp;if(!Number.isInteger(amount)||amount<1||amount>available||!die||combat.currentHp===null)return alert("Проверь количество доступных костей хитов.");const rolls=Array.from({length:amount},()=>1+Math.floor(Math.random()*die)),healing=rolls.reduce((sum,n)=>sum+Math.max(0,n+con),0);combat.currentHp=Math.min(maxHp,combat.currentHp+healing);combat.spentHitDice+=amount;document.getElementById("combatHitDieResult").textContent=rolls.join(" + ")+(con?(con>0?" + ":" − ")+Math.abs(con)+" × "+amount:"")+" = "+healing;save();return;}
  
 });
