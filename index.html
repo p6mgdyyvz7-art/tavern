@@ -116,7 +116,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 </section>
 <section id="bag" class="screen hidden">
  <div class="panel">
-  <div class="row between"><h2>Сумка</h2><button class="primary" id="addItem">＋ Из библиотеки</button></div>
+  <div class="row between"><h2>Сумка</h2><button class="primary" id="addItem">＋ Добавить предмет</button></div>
   <div class="row between tiny"><span>Единая сетка предметов</span><span id="capacityLabel">12 клеток</span></div>
   <div class="inventory" id="inventory" style="margin-top:12px"></div><div class="tiny" style="margin-top:8px">Перетащи предмет на другую ячейку. На телефоне коснись предмета, затем ячейки назначения. Повторное касание выбранного предмета открывает его карточку.</div>
   <div class="row between" style="margin-top:12px"><span class="tiny">Вес сумки</span><b id="weightLabel">0 кг</b></div>
@@ -1058,13 +1058,45 @@ render();
     renderLibrary();
   };
 
+  const openQuickItemForm = () => {
+    const targetSlot = Number.isInteger(pendingBagSlot) ? pendingBagSlot : freeBagSlot();
+    modal("Быстро добавить предмет",
+      '<div class="field"><label>Название</label><input id="quickItemName" maxlength="100" placeholder="Например, факел" autofocus></div>' +
+      '<div class="grid2"><div class="field"><label>Количество</label><input id="quickItemQty" type="number" min="1" step="1" value="1"></div>' +
+      '<div class="field"><label>Вес одного предмета, кг</label><input id="quickItemWeight" type="number" min="0" step="0.01" value="0"></div></div>' +
+      '<div class="field"><label>Описание (необязательно)</label><textarea id="quickItemDescription" rows="2" placeholder="Короткая заметка о предмете"></textarea></div>' +
+      '<div class="tiny">Остальные характеристики можно добавить позже, открыв карточку предмета.</div>' +
+      '<div class="actions"><button class="primary" id="saveQuickItem">Добавить в сумку</button></div>');
+    el("saveQuickItem").onclick = () => {
+      const name=el("quickItemName").value.trim(),qty=Number(el("quickItemQty").value),weight=Number(el("quickItemWeight").value);
+      if(!name)return alert("Укажи название предмета.");
+      if(!Number.isSafeInteger(qty)||qty<1)return alert("Количество должно быть целым числом от 1.");
+      if(!Number.isFinite(weight)||weight<0)return alert("Вес должен быть неотрицательным числом.");
+      const item={id:nextItemId(),name,emoji:"🎒",qty,weight,ac:0,description:el("quickItemDescription").value.trim(),properties:[],schemaVersion:1};
+      const slot=Number.isInteger(pendingBagSlot)?pendingBagSlot:freeBagSlot();
+      if(!addToBag(item,slot))return alert(freeBagSlot()<0?"Сумка полна. Освободи ячейку или увеличь вместимость.":"Не удалось добавить предмет в выбранную ячейку.");
+      pendingBagSlot=null;closeModal();save();
+    };
+  };
   el("addItem").onclick = () => {
     pendingBagSlot = Number.isInteger(pendingBagSlot) ? pendingBagSlot : null;
-    el("libraryScope").value = "all";
-    el("libraryCategory").value = "all";
-    el("librarySearch").value = "";
-    switchTab("library");
-    renderLibrary();
+    modal("Добавить предмет", 
+      '<div class="actions" style="display:grid;grid-template-columns:1fr;gap:8px">' +
+      '<button class="primary" id="quickAddChoice">＋ Быстро добавить вручную</button>' +
+      '<button id="knowledgeAddChoice">Открыть справочник D&D</button>' +
+      '<button id="libraryAddChoice">Мои шаблоны библиотеки</button></div>' +
+      '<p class="tiny">Готовые предметы ищи в справочнике. Личная библиотека хранит твои собственные шаблоны.</p>');
+    el("quickAddChoice").onclick=()=>openQuickItemForm();
+    el("knowledgeAddChoice").onclick=()=>{closeModal();switchTab("knowledge");};
+    el("libraryAddChoice").onclick=()=>{closeModal();el("libraryScope").value="personal";el("libraryCategory").value="all";el("librarySearch").value="";switchTab("library");renderLibrary();};
+  };
+  window.tavernAddKnowledgeItem = record => {
+    if(!record||!["item","armor"].includes(record.type))return alert("Эту запись пока нельзя добавить в инвентарь как предмет.");
+    const typed=record.typedContent||{};
+    const instance={id:nextItemId(),templateId:"knowledge:"+record.id,name:record.name,emoji:record.type==="armor"?"🛡️":"🎒",qty:1,weight:Number(typed.weight)||0,ac:0,description:record.summary||"",properties:[],schemaVersion:1,rulesetId:record.rulesetId||"",kind:record.type,source:{id:record.id,name:record.name,sourceId:record.sourceId||""},knowledgeContent:structuredClone(typed)};
+    const slot=Number.isInteger(pendingBagSlot)?pendingBagSlot:freeBagSlot();
+    if(!addToBag(instance,slot))return alert(freeBagSlot()<0?"Сумка полна. Освободи ячейку или увеличь вместимость.":"Не удалось добавить предмет в выбранную ячейку.");
+    pendingBagSlot=null;save();switchTab("bag");
   };
   el("createLibraryItem").onclick = () => openTemplateForm(null);
   el("manageLibraryCategories").onclick = openCategoryManager;
@@ -1351,6 +1383,14 @@ render();
    const entryBody=r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent,r.content?.markdown||null):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>';
    $("knowledgeResults").innerHTML='<div class="panel"><button class="small" id="knowledgeBack">← К результатам</button><h3 style="margin-top:12px">'+escapeHtml(r.name)+'</h3>'+(r.aliases?.length?'<div class="tiny">Английское название: '+escapeHtml(r.aliases.join(", "))+'</div>':"")+'<div class="tiny">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"D&D 5e 2014":"D&D 5e 2024")+(r.isTyped?' · Структурированная карточка':'')+'</div><p class="muted">'+escapeHtml(r.summary||"")+'</p>'+entryBody+'<div class="tiny">Источник: '+escapeHtml(r.sourceId)+' · '+escapeHtml(r.licenseId)+' · '+escapeHtml(r.content?.sourcePath||"")+'</div></div>';
    $("knowledgeBack").onclick=render;
+   if(["item","armor"].includes(r.type)){
+    const addButton=document.createElement("button");
+    addButton.className="primary";
+    addButton.textContent="Добавить в инвентарь";
+    addButton.style.marginTop="12px";
+    addButton.onclick=()=>{if(typeof window.tavernAddKnowledgeItem==="function")window.tavernAddKnowledgeItem(r);else alert("Инвентарь ещё загружается. Попробуй ещё раз.")};
+    $("knowledgeResults").querySelector(".panel").appendChild(addButton);
+   }
   }));
  }
  $("knowledgeSearch").addEventListener("input",()=>{state.visible=40;render()});
