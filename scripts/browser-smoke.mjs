@@ -405,6 +405,17 @@ try {
   for (let step = 0; step < 5; step++) await page.locator("#builderNext").click();
   await page.locator("#builderNext").click();
   assert.equal(await page.locator("#charName").innerText(), "Второй странник");
+  await page.locator('[data-tab="character"]').click();
+  const compactLayout = await page.evaluate(() => {
+    const tiles = [...document.querySelectorAll("#skillsList .skill-cell")];
+    const first = tiles[0];
+    const tileStyle = first ? getComputedStyle(first) : null;
+    const panelStyle = getComputedStyle(document.querySelector("#character>.panel"));
+    return { count: tiles.length, height: first?.getBoundingClientRect().height ?? 0, paddingTop: tileStyle?.paddingTop, panelPadding: panelStyle.paddingTop };
+  });
+  assert.equal(compactLayout.count, 18, "all 18 skills should remain visible");
+  assert.ok(compactLayout.height <= 32, "skill tiles should be compact, at most 32px high: " + JSON.stringify(compactLayout));
+  assert.ok(parseFloat(compactLayout.panelPadding) <= 10, "character sheet panels should use compact padding");
   let savedCharacters = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
   assert.equal(savedCharacters.characters.length, 2, "creating a second character should not overwrite the first");
   assert.ok(savedCharacters.characters.some(entry => entry.character.name === "Тестовый странник"));
