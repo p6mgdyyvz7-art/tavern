@@ -354,13 +354,239 @@ function derivedCharacter(ch){
 }
 function classSkillChoicesHtml(){const x=classRuleData(builderDraft.build.classChoice),chosen=builderDraft.build.classSkillChoices||[];if(!x.skills.length||!x.count)return '<div class="tiny">Навыки класса не распознаны автоматически.</div>';return '<div class="builder-summary"><b>Навыки класса</b><div class="tiny">Выбери '+x.count+'. Выбрано: <span id="classSkillCount">'+chosen.length+'</span></div><div class="builder-grid">'+x.skills.map(s=>'<label class="tiny"><input type="checkbox" data-class-skill="'+esc(s)+'" '+(chosen.includes(s)?"checked":"")+'>'+esc(s)+'</label>').join("")+'</div></div>';}
 function backgroundAbilityChoicesHtml(){const b=builderDraft.build,a=backgroundRuleData(b.backgroundChoice).abilities,p=b.backgroundAbilityPicks||{};if(b.rulesetId!=="dnd5e-2024"||!a.length)return '<div class="tiny">Бонусы характеристик этой предыстории не представлены структурированно.</div>';return '<div class="builder-summary"><b>Бонусы предыстории</b><div class="tiny">Выбери +2 и +1 к разным доступным характеристикам.</div><div class="field"><label>+2</label><select id="bdBackgroundTwo">'+a.map(x=>'<option value="'+esc(x)+'" '+((p.two||a[0])===x?"selected":"")+'>'+esc(x)+'</option>').join("")+'</select></div><div class="field"><label>+1</label><select id="bdBackgroundOne">'+a.map(x=>'<option value="'+esc(x)+'" '+((p.one||a[1])===x?"selected":"")+'>'+esc(x)+'</option>').join("")+'</select></div></div>';}
+
+const TAVERN_BACKGROUNDS=[
+  {
+    "id": "tavern-bg-01",
+    "name": "Последний наследник",
+    "skills": [
+      "Убеждение",
+      "История"
+    ],
+    "tagline": "Наследник дома, которого больше нет",
+    "story": "Ты вырос среди гербов, старых обещаний и разговоров о долге. Когда твой род пал, тебе достались не земли и титулы, а фамильная печать, несколько верных имён и враги, которые считают, что история закончилась. Ты не уверен, что хочешь вернуть прежнее положение. Но однажды кто-то должен узнать правду о падении твоего дома.",
+    "feature": "Связи старого рода: ты можешь рассчитывать на приём у тех, кто помнит твою семью, хотя не все из них будут рады встрече.",
+    "hook": "История о наследии, ответственности и выборе между местью и собственным путём."
+  },
+  {
+    "id": "tavern-bg-02",
+    "name": "Охотник на чудовищ",
+    "skills": [
+      "Выживание",
+      "Внимательность"
+    ],
+    "tagline": "Тот, кто знает следы тварей",
+    "story": "Ты научился различать звериные следы и следы того, что только притворяется зверем. Несколько лет ты сопровождал обозы, очищал дороги и принимал заказы, о которых предпочитали не говорить вслух. Ты знаешь: чудовище не всегда самое страшное в лесу. Иногда страшнее тот, кто его нанял.",
+    "feature": "Знание добычи: в поселениях на границе диких земель ты можешь найти охотников, следопытов и людей, которым нужна защита от чудовищ.",
+    "hook": "Подходит следопытам, воинам, друидам и тем, кто привык готовиться к встрече с неизвестным."
+  },
+  {
+    "id": "tavern-bg-03",
+    "name": "Ученик запретного мага",
+    "skills": [
+      "Магия",
+      "История"
+    ],
+    "tagline": "Ученичество, закончившееся катастрофой",
+    "story": "Твой наставник учил тебя читать то, что другие боялись даже произносить. Однажды эксперимент пошёл не так: башня опустела, книги обратились в пепел, а сам маг исчез. С тех пор ты носишь с собой обрывок его записей. Иногда на полях появляются новые строки, которых ты не писал.",
+    "feature": "Осколки знаний: среди магов и учёных ты способен распознать общие символы, традиции и признаки опасных исследований.",
+    "hook": "История о любопытстве, цене знаний и тайне исчезнувшего наставника."
+  },
+  {
+    "id": "tavern-bg-04",
+    "name": "Изгнанник чужого королевства",
+    "skills": [
+      "Обман",
+      "Выживание"
+    ],
+    "tagline": "Чужак без права вернуться",
+    "story": "Тебя изгнали не за то, что ты сделал, а за то, что отказался сделать. По крайней мере, так гласит твоя версия. За границей родины ты научился жить без знакомого языка, герба и защиты закона. Ты не ищешь оправдания. Но если однажды вернёшься, то хочешь смотреть людям в глаза.",
+    "feature": "Жизнь без покровителей: ты умеешь находить временный приют среди чужаков, беженцев и тех, кто сам оказался вне закона.",
+    "hook": "Подходит персонажам с непростым прошлым, скрытой правдой и незавершёнными отношениями."
+  },
+  {
+    "id": "tavern-bg-05",
+    "name": "Ветеран пограничья",
+    "skills": [
+      "Атлетика",
+      "Запугивание"
+    ],
+    "tagline": "Служба на рубеже цивилизации",
+    "story": "Ты провёл годы в гарнизоне на краю обитаемых земель. Там не было парадов и славных песен, только дозоры, холодные ночи и приказы, которые приходилось выполнять. Война закончилась, но мирная жизнь оказалась куда сложнее. Ты всё ещё просыпаешься от незнакомого шума.",
+    "feature": "Военные связи: бывшие солдаты и стражники могут узнать твою службу и предоставить ограниченную помощь или сведения.",
+    "hook": "История о товариществе, последствиях войны и поиске нового дела."
+  },
+  {
+    "id": "tavern-bg-06",
+    "name": "Вольный контрабандист",
+    "skills": [
+      "Ловкость рук",
+      "Обман"
+    ],
+    "tagline": "Дороги, о которых не пишут на картах",
+    "story": "Ты перевозил товары, людей и секреты через границы, где любой мост принадлежал кому-то опасному. Ты знаешь цену хорошему тайнику, молчаливому лодочнику и вовремя сказанной лжи. Однажды ты отказался доставить груз, не задавая вопросов. Теперь вопросы задают тебе.",
+    "feature": "Теневая сеть: в портах, на рынках и пограничных заставах ты можешь найти посредников, перевозчиков или слухи.",
+    "hook": "Подходит плутам, бардам и героям, у которых закон и справедливость не всегда совпадают."
+  },
+  {
+    "id": "tavern-bg-07",
+    "name": "Голос простого народа",
+    "skills": [
+      "Выступление",
+      "Убеждение"
+    ],
+    "tagline": "Тот, кто научился говорить за других",
+    "story": "Ты не родился лидером. Сначала ты просто рассказывал соседям новости, потом собирал людей на площади, а однажды оказался перед толпой, которая ждала от тебя решения. Ты видел, как одно слово может дать надежду, а другое разжечь пожар. Теперь ты осторожнее выбираешь, что говорить.",
+    "feature": "Народная поддержка: в местах, где тебя знают или где люди сталкиваются с похожей несправедливостью, проще найти союзников и распространить весть.",
+    "hook": "История о влиянии, ответственности и силе обычных людей."
+  },
+  {
+    "id": "tavern-bg-08",
+    "name": "Хранитель древнего леса",
+    "skills": [
+      "Природа",
+      "Уход за животными"
+    ],
+    "tagline": "Обет, данный деревьям",
+    "story": "Твоё детство прошло среди троп, которые не отмечены на картах. Старый хранитель научил тебя слушать лес и не брать больше, чем нужно. Когда в чащу пришли чужаки, ты попытался защитить её привычными способами. Но лес изменился, и теперь тебе предстоит узнать почему.",
+    "feature": "Лесные знакомые: обитатели окраин диких земель чаще готовы выслушать тебя, если ты уважаешь их обычаи и территорию.",
+    "hook": "История о долге перед природой и границе между защитой и одержимостью."
+  },
+  {
+    "id": "tavern-bg-09",
+    "name": "Выживший после катастрофы",
+    "skills": [
+      "Медицина",
+      "Выживание"
+    ],
+    "tagline": "Жизнь после одного страшного дня",
+    "story": "Твой дом исчез за одну ночь: пожар, наводнение, магический разлом или нападение. Ты не помнишь каждую минуту, но помнишь тех, кто помог выбраться, и тех, кто не вернулся. С тех пор ты собираешь не богатства, а полезные вещи и стараешься не оставлять людей позади.",
+    "feature": "Закалённый опытом: ты умеешь быстро оценивать бытовые опасности и находить практичные решения в разрушенных или заброшенных местах.",
+    "hook": "История о стойкости, памяти и попытке построить жизнь заново."
+  },
+  {
+    "id": "tavern-bg-10",
+    "name": "Искатель затерянных реликвий",
+    "skills": [
+      "Анализ",
+      "История"
+    ],
+    "tagline": "Охота за забытыми эпохами",
+    "story": "Ты начинал с раскопок старых курганов, а закончил тем, что однажды вынес из руин предмет, которого не было ни в одном каталоге. С тех пор ты ищешь не золото, а ответы. Некоторые двери лучше не открывать, но ты всегда хотел знать, что находится за ними.",
+    "feature": "Профессиональная репутация: архивариусы, коллекционеры и исследователи могут поделиться слухами о руинах и древних находках.",
+    "hook": "История для исследователей, волшебников, плутов и любителей загадок."
+  },
+  {
+    "id": "tavern-bg-11",
+    "name": "Должник народа фей",
+    "skills": [
+      "Проницательность",
+      "Природа"
+    ],
+    "tagline": "Сделка, условия которой ты понял слишком поздно",
+    "story": "Когда-то ты попросил о невозможном и получил ответ. Цена казалась пустяковой: обещание, имя, воспоминание или услуга в будущем. Теперь срок приближается. Ты не знаешь, кто именно придёт за долгом, но иногда замечаешь в отражениях улыбку, которой нет рядом.",
+    "feature": "Знание старых договоров: ты знаком с обычаями и намёками, связанными с фейскими сделками, дарами и запретами.",
+    "hook": "История о магических обещаниях, хитрых формулировках и цене желаний."
+  },
+  {
+    "id": "tavern-bg-12",
+    "name": "Бывший служитель храма",
+    "skills": [
+      "Медицина",
+      "Религия"
+    ],
+    "tagline": "Вера, пережившая стены святилища",
+    "story": "Ты посвятил годы служению, помогал больным и изучал обряды. Но однажды увидел, как люди прикрывают именем божества собственную жестокость. Ты ушёл, не отказавшись от веры окончательно. Теперь ищешь ответ: можно ли служить добру, не служа учреждению?",
+    "feature": "Приют верующих: небольшие святилища и общины могут предложить ночлег, помощь или доступ к местным религиозным знаниям.",
+    "hook": "История о вере, сомнениях и личном понимании добра."
+  },
+  {
+    "id": "tavern-bg-13",
+    "name": "Артист странствующей труппы",
+    "skills": [
+      "Выступление",
+      "Акробатика"
+    ],
+    "tagline": "Сцена была твоим домом",
+    "story": "Ты рос за кулисами, среди фокусников, музыкантов, акробатов и тех, кто умел исчезать в нужный момент. Труппа научила тебя двум вещам: публика верит в то, что хочет увидеть, а дорога редко бывает безопасной. Однажды представление закончилось, но ты не захотел возвращаться к прежней жизни.",
+    "feature": "Сценическое обаяние: в городах и поселениях ты можешь найти выступление, знакомых артистов или временный заработок.",
+    "hook": "История для бардов и ловких героев, которые умеют превращать внимание толпы в преимущество."
+  },
+  {
+    "id": "tavern-bg-14",
+    "name": "Хронист королевских архивов",
+    "skills": [
+      "Анализ",
+      "Религия"
+    ],
+    "tagline": "Тот, кто заметил ошибку в летописи",
+    "story": "Тебе доверяли переписывать документы, составлять родословные и хранить свидетельства важных событий. Однажды ты обнаружил, что несколько страниц истории были намеренно изменены. Когда ты начал задавать вопросы, доступ к архиву закрыли. Ты ушёл, прихватив только собственные записи.",
+    "feature": "Архивный доступ: в крупных поселениях ты знаешь, как искать официальные документы, старые хроники и людей, отвечающих за записи.",
+    "hook": "История о тайнах прошлого, власти над памятью и правде, которую опасно раскрывать."
+  },
+  {
+    "id": "tavern-bg-15",
+    "name": "Морской скиталец",
+    "skills": [
+      "Атлетика",
+      "Внимательность"
+    ],
+    "tagline": "Море забрало дом, но оставило горизонт",
+    "story": "Ты провёл большую часть жизни на корабле: матросом, штурманом, пиратом или спасателем. Ты видел штормы, чужие берега и огни кораблей, которые не должны были существовать. Однажды море вернуло тебя на сушу без команды и без объяснений. Ты всё ещё слышишь его зов.",
+    "feature": "Морские знакомства: в портовых городах ты можешь найти моряков, докеров, капитанов и новости с дальних берегов.",
+    "hook": "История для путешественников, авантюристов и героев, которым тесно на одном континенте."
+  },
+  {
+    "id": "tavern-bg-16",
+    "name": "Участник тайного сопротивления",
+    "skills": [
+      "Скрытность",
+      "Убеждение"
+    ],
+    "tagline": "Борьба, которую нельзя вести открыто",
+    "story": "Ты распространял запрещённые письма, прятал беглецов и помогал тем, кто не мог защитить себя сам. У сопротивления не было единого лица, только сеть людей, каждый из которых знал лишь часть правды. После провала одной операции ты оказался далеко от тех, кому доверял.",
+    "feature": "Подпольные контакты: в местах с жестокой властью ты можешь найти людей, сочувствующих сопротивлению, но доверие придётся заслужить.",
+    "hook": "История о свободе, цене борьбы и трудных решениях."
+  },
+  {
+    "id": "tavern-bg-17",
+    "name": "Проводник между мирами",
+    "skills": [
+      "Магия",
+      "Проницательность"
+    ],
+    "tagline": "Ты однажды нашёл дорогу туда, где дорог быть не должно",
+    "story": "Сначала это были странные сны и места, которые исчезали при повторном поиске. Потом ты научился замечать разрывы между мирами. Ты не всегда понимаешь, что именно пересекает границу вместе с тобой. Но однажды из-за твоего шага кто-то остался по ту сторону.",
+    "feature": "Чувство границы: ты замечаешь необычные признаки пространственной или межпланарной магии, если они проявляются явно.",
+    "hook": "История о тайнах мироздания, потерях и любопытстве, которое ведёт дальше карты."
+  },
+  {
+    "id": "tavern-bg-18",
+    "name": "Дуэлянт без хозяина",
+    "skills": [
+      "Акробатика",
+      "Проницательность"
+    ],
+    "tagline": "Клинок, который больше никому не служит",
+    "story": "Ты обучался фехтованию при дворе, в школе наёмников или у странствующего мастера. Тебя учили побеждать красиво и подчиняться приказам. Но однажды ты отказался поднять оружие по чужой прихоти. Теперь твоя репутация опережает тебя, а старые соперники всё ещё помнят твоё имя.",
+    "feature": "Школа клинка: в городах с дуэльными традициями ты можешь распознать стиль известных мастеров и найти тренировочные круги.",
+    "hook": "История о чести, независимости и цене собственного решения."
+  }
+];
+function tavernBackgroundChoice(preset){
+ if(!preset)return null;
+ const allAbilities="Сила, Ловкость, Телосложение, Интеллект, Мудрость, Харизма";
+ return {id:preset.id,name:preset.name,type:"rule",rulesetId:builderDraft.build.rulesetId,summary:preset.tagline,sourceId:"tavern-original",licenseId:"tavern-original",content:{markdown:"## "+preset.name+"\n\n"+preset.story+"\n\n**Характеристики:** "+allAbilities+"\n**Владение навыками:** "+preset.skills.join(", ")+"\n\n**Особенность:** "+preset.feature+"\n\n**Зацепка для истории:** "+preset.hook+"\n\n*Оригинальная предыстория Tavern. Не является официальным материалом D&D.*"}};
+}
+function selectedTavernBackground(){const name=builderDraft?.build?.backgroundChoice?.name;return TAVERN_BACKGROUNDS.find(x=>x.name===name)||null;}
+
 function renderCharacterBuilder(){
  const d=builderDraft,b=d.build,derived=derivedCharacter(d);let body="";
  const field=(label,id,value,type)=>'<div class="field"><label>'+label+'</label><input id="'+id+'" type="'+(type||"text")+'" value="'+esc(value??"")+'"></div>';
  if(builderStep===0)body=field("Имя персонажа","bdName",d.name)+ '<div class="builder-grid"><div class="field"><label>Редакция правил</label><select id="bdRuleset"><option value="dnd5e-2014" '+(b.rulesetId==="dnd5e-2014"?"selected":"")+'>D&D 5e · 2014</option><option value="dnd5e-2024" '+(b.rulesetId==="dnd5e-2024"?"selected":"")+'>D&D 5e · 2024</option></select></div>'+field("Уровень","bdLevel",d.level||1,"number")+'</div><div class="field"><label>Заметки</label><textarea id="bdNotes">'+esc(d.notes||"")+'</textarea></div>';
  if(builderStep===1)body='<div class="builder-summary"><b>Раса / происхождение</b><div>'+esc(b.speciesChoice?.name||"Пока не выбрано")+'</div><div class="tiny">Выбранная запись сохраняется снимком. Оригинал библиотеки не меняется.</div></div>'+field("Название расы / происхождения","bdSpecies",b.speciesChoice?.name||d.species||"")+'<button class="small" id="bdBrowseSpecies">Найти в справочнике</button>';
  if(builderStep===2)body='<div class="builder-summary"><b>Класс</b><div>'+esc(b.classChoice?.name||d.class||"Не выбран")+'</div></div>'+field("Название класса","bdClass",b.classChoice?.name||d.class||"")+'<button class="small" id="bdBrowseClass">Найти класс в справочнике</button>'+classSkillChoicesHtml();
- if(builderStep===3)body='<div class="builder-summary"><b>Предыстория</b><div>'+esc(b.backgroundChoice?.name||"Пока не выбрана")+'</div></div>'+field("Название предыстории","bdBackground",b.backgroundChoice?.name||d.background||"")+'<button class="small" id="bdBrowseBackground">Найти в справочнике</button>'+backgroundAbilityChoicesHtml();
+ if(builderStep===3){const currentPreset=selectedTavernBackground();body='<div class="builder-summary"><b>Предыстория</b><div>'+esc(b.backgroundChoice?.name||"Пока не выбрана")+'</div><div class="tiny">Выбери одну из оригинальных историй Tavern или найди официальную запись в справочнике.</div></div><div class="field"><label for="bdBackgroundPreset">Готовые предыстории Tavern · '+TAVERN_BACKGROUNDS.length+' вариантов</label><select id="bdBackgroundPreset"><option value="">Не выбирать готовую предысторию</option>'+TAVERN_BACKGROUNDS.map(x=>'<option value="'+esc(x.id)+'" '+(currentPreset?.id===x.id?"selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select></div>'+(currentPreset?'<div class="builder-summary"><b>'+esc(currentPreset.tagline)+'</b><p class="tiny">'+esc(currentPreset.story)+'</p><p class="tiny"><b>Навыки:</b> '+esc(currentPreset.skills.join(", "))+'</p><p class="tiny"><b>Особенность:</b> '+esc(currentPreset.feature)+'</p><p class="tiny"><b>Зацепка:</b> '+esc(currentPreset.hook)+'</p></div>':'<p class="tiny">В списке есть истории для исследователей, изгнанников, моряков, магов, воинов, артистов и других героев.</p>')+field("Название предыстории","bdBackground",b.backgroundChoice?.name||d.background||"")+'<button class="small" id="bdBrowseBackground">Найти в справочнике</button>'+backgroundAbilityChoicesHtml();}
  if(builderStep===4)body='<h3>Характеристики</h3><div class="builder-grid">'+Object.entries(d.stats||{}).map(([k,v])=>field(esc(k),"bdStat_"+k,v,"number")).join("")+'</div><div class="builder-summary"><b>Черты (Feats)</b><div>'+ (b.feats.length?b.feats.map((f,i)=>'<div class="row between reference-result"><span>'+esc(f.name)+'</span><button class="small danger" data-remove-feat="'+i+'">Убрать</button></div>').join(""):"Пока не выбраны")+'</div><div class="tiny">Черты D&D являются отдельным каталогом, не расовыми или классовыми особенностями.</div></div><button class="small" id="bdBrowseFeat">Найти черту в справочнике</button>'+field("Базовый КД","bdAC",d.baseAC||10,"number")+field("Инициатива","bdInit",d.initiative||0,"number");
  if(builderStep===5)body='<div class="builder-summary"><b>'+esc(d.name||"Безымянный искатель")+'</b><div>'+esc(b.speciesChoice?.name||d.species||"Раса не выбрана")+' · '+esc(b.classChoice?.name||d.class||"Класс не выбран")+' · '+esc(b.backgroundChoice?.name||d.background||"Предыстория не выбрана")+'</div><div class="tiny">Уровень '+(Number(d.level)||1)+' · редакция '+(b.rulesetId==="dnd5e-2024"?"2024":"2014")+'</div></div><div class="builder-summary"><b>Расчёт персонажа</b><div>Максимум хитов: <b>'+(derived.hp??"не определён")+'</b> · Бонус мастерства: <b>+'+derived.prof+'</b> · Кость хитов: <b>'+(derived.die?"d"+derived.die:"не определена")+'</b></div><div class="tiny">Спасброски: '+(derived.saves.length?derived.saves.map(x=>esc(x.name)+" "+(x.value>=0?"+":"")+x.value).join(" · "):"Не рассчитаны") +'</div><div class="tiny">Классовые умения: '+(derived.classFeatures.length?derived.classFeatures.map(x=>"Ур. "+x.level+": "+esc(x.text)).join(" · "):"Нет данных") +'</div></div><h3>Черты</h3>'+(b.feats.length?b.feats.map(f=>'<div class="reference-result"><b>'+esc(f.name)+'</b><div class="tiny">'+esc(f.summary||"")+'</div></div>').join(""):'<p class="muted">Черты пока не выбраны.</p>')+'<p class="tiny">Сохранено снимков записей справочника: '+b.references.length+'.</p><div class="field"><label>Заметки</label><textarea id="bdNotesFinal">'+esc(d.notes||"")+'</textarea></div>';
  const steps=builderStepNames.map((name,i)=>'<button class="builder-step '+(i===builderStep?"active":"")+'" data-builder-step="'+i+'">'+(i+1)+'. '+name+'</button>').join("");
@@ -381,6 +607,7 @@ save();builderDraft=null;builderTargetId=null;document.getElementById("modalRoot
  document.getElementById("openReference").onclick=()=>openBuilderReference();
  const bind=(id,target)=>{const button=document.getElementById(id);if(button)button.onclick=()=>openBuilderReference(target)};
  bind("bdBrowseSpecies","species");bind("bdBrowseClass","class");bind("bdBrowseBackground","background");bind("bdBrowseFeat","feat");
+ const bgPreset=document.getElementById("bdBackgroundPreset");if(bgPreset)bgPreset.onchange=()=>{const preset=TAVERN_BACKGROUNDS.find(x=>x.id===bgPreset.value);if(preset){builderDraft.build.backgroundChoice=tavernBackgroundChoice(preset);builderDraft.background=preset.name;}else{builderDraft.build.backgroundChoice=null;builderDraft.background="";builderDraft.build.backgroundAbilityPicks={}}renderCharacterBuilder()};
  document.querySelectorAll("[data-class-skill]").forEach(box=>box.onchange=()=>{const a=[...document.querySelectorAll("[data-class-skill]:checked")].map(x=>x.dataset.classSkill),max=classRuleData(builderDraft.build.classChoice).count;if(a.length>max){box.checked=false;return alert("Можно выбрать не более "+max+" навыков.")}builderDraft.build.classSkillChoices=a;document.getElementById("classSkillCount").textContent=a.length});const bgTwo=document.getElementById("bdBackgroundTwo"),bgOne=document.getElementById("bdBackgroundOne");if(bgTwo&&bgOne){const syncBg=changed=>{if(bgTwo.value===bgOne.value){const next=[...changed.options].find(o=>o.value!==changed.value);if(next)(changed===bgTwo?bgOne:bgTwo).value=next.value}};bgTwo.onchange=()=>syncBg(bgTwo);bgOne.onchange=()=>syncBg(bgOne)}
   document.querySelectorAll("[data-remove-feat]").forEach(btn=>btn.onclick=()=>{builderDraft.build.feats.splice(Number(btn.dataset.removeFeat),1);renderCharacterBuilder()});
 }
@@ -389,7 +616,7 @@ function captureBuilderStep(){
  if(builderStep===0){d.name=val("bdName")||"Безымянный искатель";const nextRuleset=val("bdRuleset")||"dnd5e-2014";if(b.rulesetId!==nextRuleset){b.speciesChoice=null;b.classChoice=null;b.backgroundChoice=null;b.classSkillChoices=[];b.backgroundAbilityPicks={};b.feats=[];b.references=[];d.species="";d.class="";d.background=""}b.rulesetId=nextRuleset;d.level=Math.max(1,Math.min(20,Number(val("bdLevel"))||1));d.notes=val("bdNotes")||""}
  if(builderStep===1){const name=(val("bdSpecies")||"").trim();d.species=name;if(b.speciesChoice&&b.speciesChoice.name!==name)b.speciesChoice=null}
  if(builderStep===2){const name=(val("bdClass")||"").trim();d.class=name;if(b.classChoice&&b.classChoice.name!==name){b.classChoice=null;b.classSkillChoices=[]}b.classSkillChoices=[...document.querySelectorAll("[data-class-skill]:checked")].map(x=>x.dataset.classSkill)}
- if(builderStep===3){const name=(val("bdBackground")||"").trim();d.background=name;if(b.backgroundChoice&&b.backgroundChoice.name!==name){b.backgroundChoice=null;b.backgroundAbilityPicks={}}if(document.getElementById("bdBackgroundTwo"))b.backgroundAbilityPicks={two:val("bdBackgroundTwo"),one:val("bdBackgroundOne")}}
+ if(builderStep===3){const name=(val("bdBackground")||"").trim();d.background=name;const preset=TAVERN_BACKGROUNDS.find(x=>x.name===name);if(preset)b.backgroundChoice=tavernBackgroundChoice(preset);else if(b.backgroundChoice&&b.backgroundChoice.name!==name){b.backgroundChoice=null;b.backgroundAbilityPicks={}}if(document.getElementById("bdBackgroundTwo"))b.backgroundAbilityPicks={two:val("bdBackgroundTwo"),one:val("bdBackgroundOne")}}
  if(builderStep===4){Object.keys(d.stats||{}).forEach(k=>{const n=Number(val("bdStat_"+k));if(Number.isFinite(n))d.stats[k]=Math.max(1,Math.min(30,n))});d.baseAC=Number(val("bdAC"))||10;d.initiative=Number(val("bdInit"))||0}
  if(builderStep===5)d.notes=val("bdNotesFinal")??d.notes;
 }
