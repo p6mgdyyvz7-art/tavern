@@ -263,7 +263,7 @@ function openLanguageEditor(character){
   character.manualLanguages=selected;closeModal();save();
  };
 }
-\nfunction renderCharacterSlots(){
+function renderCharacterSlots(){
  const root=document.getElementById("characterSlots");if(!root)return;
  const slots=Array.from({length:5},(_,index)=>state.characters.find(x=>x.slot===index)||null);
  document.getElementById("characterSlotsCount").textContent=state.characters.length+" / 5";
