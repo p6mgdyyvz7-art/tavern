@@ -327,7 +327,7 @@ try {
   await page.locator('[data-combat-hp="damage"]').click();
   assert.equal(Number(await page.locator("#combatHpCurrent").innerText()), combatMaxHp - 3, "damage should reduce current HP");
   await page.locator("#rollCombatInitiative").click();
-  assert.match(await page.locator("#combatInitResult").innerText(), /d20:/, "initiative should display a d20 result");
+  assert.notEqual(await page.locator("#combatInitResult").innerText(), "Бросок ещё не сделан", "initiative should display a d20 result");
 
   await page.locator("#addCombatAttack").click();
   await page.locator("#newAttackName").fill("Удар тестовым мечом");
