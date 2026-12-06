@@ -72,7 +72,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 .character-metrics-grid>.stat>b{font-size:19px;line-height:1.1}
 .character-metrics-grid #editSpeed{align-self:flex-start;padding:2px 6px;font-size:10px;min-height:22px}
 @media(max-width:420px){.character-metrics-grid{gap:5px}.character-metrics-grid>.stat{padding:6px;min-height:58px}.character-metrics-grid>.stat>b{font-size:17px}}
-</style>
+.language-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}.language-option{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid var(--line);border-radius:10px;font-size:13px}.language-option input{width:auto}.language-option small{display:block;color:var(--muted);font-size:10px}.language-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.language-chips .builder-pill{font-size:11px}@media(max-width:420px){.language-options{grid-template-columns:1fr}}</style>
 </head>
 <body>
 <header><div><div class="brand">Tavern</div><div class="sub">помощник игрока · тестовая версия</div></div><div class="tiny">v0.1</div></header>
@@ -96,7 +96,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
  <div class="panel">
   <div class="row between"><h2>Карточка персонажа</h2><button class="small" id="editChar">Изменить</button></div>
   <div class="actions"><button class="primary" id="levelUpChar">Повысить уровень</button><button class="small" id="editAbilityScores">Изменить характеристики</button></div>
-  <h3 id="charName">Безымянный искатель</h3><div class="muted" id="charMeta">Персонаж · Уровень 1</div><div class="tiny" id="characterBuildMeta" style="margin-top:5px"></div>
+  <h3 id="charName">Безымянный искатель</h3><div class="muted" id="charMeta">Персонаж · Уровень 1</div><div class="tiny" id="characterBuildMeta" style="margin-top:5px"></div><div class="language-summary" id="characterLanguages" style="margin-top:8px"></div>
   <div class="character-metrics-grid" id="characterMetrics" style="margin-top:12px">
    <div class="stat"><span>Класс брони</span><b id="ac">10</b></div>
    <div class="stat"><span>Инициатива</span><b id="initiative">+0</b></div>
@@ -230,7 +230,39 @@ state.effects=(Array.isArray(state.effects)?state.effects:[]).filter(e=>e&&typeo
 const modifierTargetLabel=key=>modifierTargets.find(x=>x[0]===key)?.[1]||modifierTargets.find(x=>x[0]==="ac"&&key==="ac")?.[1]||key;
 const effectKindLabel=kind=>({info:"Информационный",mechanical:"Механический",mixed:"Смешанный"}[kind]||"Информационный");
 function modifierRowsHtml(modifiers){return modifiers.map((m,i)=>`<div class="modifier-row"><select data-mod-target="${i}">${modifierTargets.map(([key,label])=>`<option value="${key}" ${m.target===key?"selected":""}>${label}</option>`).join("")}</select><input data-mod-amount="${i}" type="number" step="any" value="${Number(m.amount)||0}" aria-label="Величина модификатора"><button type="button" class="small danger" data-remove-mod="${i}" aria-label="Удалить модификатор">×</button></div>`).join("")}
-function renderCharacterSlots(){
+
+const DND_LANGUAGES=["Общий","Дварфийский","Эльфийский","Великаний","Гномий","Гоблинский","Полуросликов","Орочий","Бездонный","Небесный","Драконий","Глубинная речь","Инфернальный","Первичный","Сильван","Подземный общий","Воровской жаргон"];
+function automaticCharacterLanguages(character){
+ const build=character.build||{},sources=[build.speciesChoice,build.classChoice,build.backgroundChoice].filter(Boolean),found=[];
+ const add=name=>{if(name&&!found.includes(name))found.push(name)};
+ const aliases=[["Воровской жаргон",/воровск(?:ой|ого) жаргон|thieves'? cant/i],["Общий",/общ(?:ий|его) язык|common language/i],["Дварфийский",/дварфийск(?:ий|ого)|dwarvish/i],["Эльфийский",/эльфийск(?:ий|ого)|elvish/i],["Великаний",/великан(?:ий|ского)|giant language/i],["Гномий",/гном(?:ий|ьего)|gnomish/i],["Гоблинский",/гоблинск(?:ий|ого)|goblin language/i],["Полуросликов",/язык полуросликов|halfling language/i],["Орочий",/орочь(?:ий|его)|orc language/i],["Бездонный",/бездонн(?:ый|ого)|abyssal/i],["Небесный",/небесн(?:ый|ого)|celestial/i],["Драконий",/дракон(?:ий|ьего)|draconic/i],["Глубинная речь",/глубинн(?:ая речь|ой речи)|deep speech/i],["Инфернальный",/инфернальн(?:ый|ого)|infernal/i],["Первичный",/первичн(?:ый|ого)|primordial/i],["Сильван",/сильван|sylvan/i],["Подземный общий",/подземн(?:ый общий|ого общего)|undercommon/i]];
+ for(const source of sources){
+  const md=String(source.content?.markdown||"");
+  const lines=md.split(/\\r?\\n/).filter(line=>/(?:язык|языки|владение языками|говорите на|знаете язык|thieves'? cant|воровск)/i.test(line));
+  for(const line of lines)for(const [name,re] of aliases)if(re.test(line))add(name);
+ }
+ return found;
+}
+function renderCharacterLanguages(character){
+ const automatic=automaticCharacterLanguages(character),manual=Array.isArray(character.manualLanguages)?character.manualLanguages:[];
+ const all=[...automatic,...manual.filter(x=>typeof x==="string"&&x.trim())].filter((x,i,a)=>a.indexOf(x)===i);
+ const root=document.getElementById("characterLanguages");if(!root)return;
+ root.innerHTML='<div class="row between wrap"><b>Языки</b><button class="small" id="editLanguages">Изменить</button></div><div class="language-chips">'+(all.length?all.map(x=>'<span class="builder-pill">'+esc(x)+'</span>').join(" "):'<span class="tiny muted">Пока не указаны</span>')+'</div>';
+ document.getElementById("editLanguages").onclick=()=>openLanguageEditor(character);
+}
+function openLanguageEditor(character){
+ const automatic=automaticCharacterLanguages(character),manual=Array.isArray(character.manualLanguages)?[...character.manualLanguages]:[];
+ const all=[...new Set([...DND_LANGUAGES,...manual])];
+ const choices=all.map((name,i)=>'<label class="language-option"><input type="checkbox" data-character-language="'+i+'" '+(automatic.includes(name)||manual.includes(name)?"checked":"")+' '+(automatic.includes(name)?"disabled":"")+'><span>'+esc(name)+(automatic.includes(name)?' <small>Автоматически</small>':'')+'</span></label>').join("");
+ modal("Языки персонажа",'<p class="tiny">Языки от расы, класса и предыстории добавляются автоматически. Остальные можно выбрать по договорённости с мастером.</p><div class="language-options">'+choices+'</div><div class="field"><label for="customCharacterLanguage">Добавить другой язык</label><input id="customCharacterLanguage" placeholder="Например, язык древнего народа"></div><div class="actions"><button class="primary" id="saveCharacterLanguages">Сохранить языки</button></div>');
+ document.getElementById("saveCharacterLanguages").onclick=()=>{
+  const selected=[...document.querySelectorAll("[data-character-language]:checked")].map(input=>all[Number(input.dataset.characterLanguage)]).filter(name=>!automatic.includes(name));
+  const custom=document.getElementById("customCharacterLanguage").value.trim();
+  if(custom&&!selected.some(x=>x.toLocaleLowerCase("ru")===custom.toLocaleLowerCase("ru"))&&!automatic.some(x=>x.toLocaleLowerCase("ru")===custom.toLocaleLowerCase("ru")))selected.push(custom);
+  character.manualLanguages=selected;closeModal();save();
+ };
+}
+\nfunction renderCharacterSlots(){
  const root=document.getElementById("characterSlots");if(!root)return;
  const slots=Array.from({length:5},(_,index)=>state.characters.find(x=>x.slot===index)||null);
  document.getElementById("characterSlotsCount").textContent=state.characters.length+" / 5";
@@ -242,6 +274,7 @@ function render(){
  document.getElementById("charMeta").textContent=`${c.class} · Уровень ${c.level}`;
   const build=c.build||{},species=build.speciesChoice?.name||c.species||"",background=build.backgroundChoice?.name||c.background||"",subclass=build.subclassChoice?.name||"",feats=Array.isArray(build.feats)?build.feats.map(x=>x.name).filter(Boolean):[];
   document.getElementById("characterBuildMeta").textContent=[species,background,subclass,feats.length?"Черты: "+feats.join(", "):""].filter(Boolean).join(" · ");
+ renderCharacterLanguages(c);
  const derived=derivedCharacter(c);
  const speedSetting=c.speedSetting&&typeof c.speedSetting==="object"?c.speedSetting:{value:9,unit:"м"};
  const speedValue=Math.max(0,Number(speedSetting.value)||0),speedUnit=speedSetting.unit==="клеток"?"клеток":"м";
