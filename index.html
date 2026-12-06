@@ -72,13 +72,16 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 .character-metrics-grid>.stat>b{font-size:19px;line-height:1.1}
 .character-metrics-grid #editSpeed{align-self:flex-start;padding:2px 6px;font-size:10px;min-height:22px}
 @media(max-width:420px){.character-metrics-grid{gap:5px}.character-metrics-grid>.stat{padding:6px;min-height:58px}.character-metrics-grid>.stat>b{font-size:17px}}
-.language-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}.language-option{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid var(--line);border-radius:10px;font-size:13px}.language-option input{width:auto}.language-option small{display:block;color:var(--muted);font-size:10px}.language-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.language-chips .builder-pill{font-size:11px}@media(max-width:420px){.language-options{grid-template-columns:1fr}}</style>
+.language-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}.language-option{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid var(--line);border-radius:10px;font-size:13px}.language-option input{width:auto}.language-option small{display:block;color:var(--muted);font-size:10px}.language-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.language-chips .builder-pill{font-size:11px}@media(max-width:420px){.language-options{grid-template-columns:1fr}}
+.combat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.combat-box{border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}.combat-hp-line{display:flex;align-items:baseline;gap:8px;margin:8px 0}.combat-hp-line strong{font-size:30px;font-variant-numeric:tabular-nums}.combat-hp-line span{color:var(--muted)}.combat-adjust{display:flex;gap:6px;align-items:center;margin-top:9px;flex-wrap:wrap}.combat-adjust input{width:78px;min-width:64px}.combat-adjust button{flex:1}.combat-init-result{font-size:25px;font-weight:700;margin:14px 0;font-variant-numeric:tabular-nums}.combat-resources{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.combat-resource{min-height:54px}.combat-resource.used{border-color:var(--accent);background:var(--panel-2);text-decoration:line-through;opacity:.72}.combat-death-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.combat-death-pips{display:flex;gap:8px;margin-top:8px}.combat-death-pip{width:18px;height:18px;border:2px solid var(--line);border-radius:50%}.combat-death-pip.filled{background:var(--accent);border-color:var(--accent)}.combat-effects{display:grid;gap:8px}.combat-effect{border:1px solid var(--line);border-radius:10px;padding:10px}@media(max-width:560px){.combat-grid{grid-template-columns:1fr}.combat-resources{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <header><div><div class="brand">Tavern</div><div class="sub">помощник игрока · тестовая версия</div></div><div class="tiny">v0.1</div></header>
 <main>
 <nav class="tabs">
 <button class="tab active" data-tab="character">Персонаж</button>
+<button class="tab" data-tab="combat">Бой</button>
 <button class="tab" data-tab="characters">Персонажи</button>
 <button class="tab" data-tab="bag">Инвентарь</button>
 <button class="tab" data-tab="gear">Экипировка</button>
@@ -90,6 +93,46 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
   <div class="row between"><h2>Персонажи</h2><span class="builder-pill" id="characterSlotsCount">0 / 5</span></div>
   <p class="tiny">До пяти персонажей на этом устройстве. Каждый хранит собственные характеристики, инвентарь, экипировку и эффекты.</p>
   <div id="characterSlots" class="character-slots"></div>
+ </div>
+</section>
+<section id="combat" class="screen hidden">
+ <div class="panel">
+  <div class="row between"><h2>Боевой режим</h2><span class="builder-pill" id="combatCharacterLabel">Персонаж</span></div>
+  <div class="combat-grid">
+   <div class="combat-box">
+    <div class="row between"><b>Хиты</b><span class="tiny" id="combatHpStatus">В строю</span></div>
+    <div class="combat-hp-line"><strong id="combatHpCurrent">—</strong><span>/</span><strong id="combatHpMax">—</strong></div>
+    <div class="tiny" id="combatTempHpLabel">Временные хиты: 0</div>
+    <div class="combat-adjust"><input id="combatHpAmount" type="number" min="1" max="9999" step="1" value="1" aria-label="Количество хитов"><button class="small danger" data-combat-hp="damage">Урон</button><button class="small primary" data-combat-hp="heal">Лечение</button></div>
+    <div class="combat-adjust"><input id="combatTempHpAmount" type="number" min="0" max="9999" step="1" value="0" aria-label="Временные хиты"><button class="small" id="setCombatTempHp">Установить временные хиты</button></div>
+   </div>
+   <div class="combat-box">
+    <div class="row between"><b>Инициатива</b><span class="tiny" id="combatInitBonus">+0</span></div>
+    <div class="combat-init-result" id="combatInitResult">Бросок ещё не сделан</div>
+    <div class="combat-adjust"><button class="small primary" id="rollCombatInitiative">🎲 Бросить d20</button><button class="small" id="resetCombatInitiative">Сбросить</button></div>
+   </div>
+  </div>
+ </div>
+ <div class="panel">
+  <div class="row between"><h2>Ресурсы хода</h2><button class="primary" id="endCombatTurn">Завершить ход</button></div>
+  <div class="combat-resources" id="combatResources">
+   <button class="combat-resource" data-turn-resource="action">Действие</button>
+   <button class="combat-resource" data-turn-resource="bonus">Бонусное действие</button>
+   <button class="combat-resource" data-turn-resource="reaction">Реакция</button>
+   <button class="combat-resource" data-turn-resource="movement">Перемещение</button>
+  </div>
+  <div class="tiny">Отмечай использованные ресурсы. При завершении хода они сбросятся, а длительность эффектов в ходах уменьшится на 1.</div>
+  <button class="small" id="undoCombatTurn" style="margin-top:10px" hidden>↶ Отменить завершение хода</button>
+ </div>
+ <div class="panel" id="combatDeathSavePanel" hidden>
+  <div class="row between"><h2>Спасброски от смерти</h2><span class="tiny" id="combatDeathStatus">При смерти</span></div>
+  <div class="combat-death-grid"><div><b>Успехи</b><div class="combat-death-pips" id="combatDeathSuccesses"></div></div><div><b>Провалы</b><div class="combat-death-pips" id="combatDeathFailures"></div></div></div>
+  <div class="row wrap"><button class="primary" id="rollCombatDeathSave">🎲 Спасбросок d20</button><button class="small" id="resetCombatDeathSaves">Сбросить</button></div>
+  <div class="tiny" id="combatDeathHint">10 и выше: успех. Ниже 10: провал. Натуральная 1: два провала. Натуральная 20: восстановление 1 хита.</div>
+ </div>
+ <div class="panel">
+  <div class="row between"><h2>Эффекты в бою</h2><button class="small" id="combatOpenEffects">Управление эффектами</button></div>
+  <div id="combatEffects" class="combat-effects"></div>
  </div>
 </section>
 <section id="character" class="screen">
@@ -161,7 +204,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 <div id="modalRoot"></div>
 <script>
 const defaultState={
- character:{name:"Безымянный искатель",class:"Приключенец",level:1,experience:0,notes:"",baseAC:10,initiative:0,stats:{СИЛ:10,ЛОВ:10,ТЕЛ:10,ИНТ:10,МДР:10,ХАР:10}},
+ character:{name:"Безымянный искатель",class:"Приключенец",level:1,experience:0,combat:{currentHp:null,tempHp:0,deathSuccesses:0,deathFailures:0,initiativeRoll:null,turnResources:{action:false,bonus:false,reaction:false,movement:false},lastTurnSnapshot:null},notes:"",baseAC:10,initiative:0,stats:{СИЛ:10,ЛОВ:10,ТЕЛ:10,ИНТ:10,МДР:10,ХАР:10}},
  capacity:12,stacking:true,items:[],
  equipment:{Голова:null,Броня:null,Плащ:null,Перчатки:null,Правая:null,Левая:null,Кольцо1:null,Кольцо2:null,Пояс:null,Обувь:null},effects:[]
 };
@@ -170,6 +213,8 @@ let hasExistingSave=false,hasSavedDuringSession=false;
 let selectedBagId=null;
 let pendingBagSlot=null;
 try{const savedState=localStorage.getItem("tavern-state");hasExistingSave=savedState!==null;state=savedState?JSON.parse(savedState):structuredClone(defaultState)}catch(e){state=structuredClone(defaultState)}
+const defaultCombatState=()=>({currentHp:null,tempHp:0,deathSuccesses:0,deathFailures:0,initiativeRoll:null,turnResources:{action:false,bonus:false,reaction:false,movement:false},lastTurnSnapshot:null});
+const normalizeCombatState=value=>{const x=value&&typeof value==="object"&&!Array.isArray(value)?value:{};const n=(v,d=0)=>Number.isFinite(Number(v))?Math.floor(Number(v)):d;const roll=x.initiativeRoll&&typeof x.initiativeRoll==="object"?{d20:n(x.initiativeRoll.d20),bonus:n(x.initiativeRoll.bonus),total:n(x.initiativeRoll.total)}:null;const snap=x.lastTurnSnapshot&&typeof x.lastTurnSnapshot==="object"?{effects:Array.isArray(x.lastTurnSnapshot.effects)?x.lastTurnSnapshot.effects:[],turnResources:x.lastTurnSnapshot.turnResources&&typeof x.lastTurnSnapshot.turnResources==="object"?x.lastTurnSnapshot.turnResources:{}}:null;return {currentHp:x.currentHp===null||x.currentHp===undefined?null:Math.max(0,n(x.currentHp)),tempHp:Math.max(0,n(x.tempHp)),deathSuccesses:Math.min(3,Math.max(0,n(x.deathSuccesses))),deathFailures:Math.min(3,Math.max(0,n(x.deathFailures))),initiativeRoll:roll,turnResources:{action:!!x.turnResources?.action,bonus:!!x.turnResources?.bonus,reaction:!!x.turnResources?.reaction,movement:!!x.turnResources?.movement},lastTurnSnapshot:snap};};
 const normalizeState=raw=>{
  const source=raw&&typeof raw==="object"&&!Array.isArray(raw)?raw:{};
  const base=structuredClone(defaultState);
@@ -193,9 +238,9 @@ const normalizeState=raw=>{
  items.forEach(ensureUniqueId);Object.values(equipment).filter(Boolean).forEach(ensureUniqueId);
  const number=(value,fallback)=>{const n=Number(value);return Number.isFinite(n)?n:fallback};
  const capacity=Math.max(items.reduce((m,x)=>Math.max(m,x.slot+1),0),Math.min(100,Math.max(1,Math.floor(number(source.capacity,base.capacity)))));
- const normalized={...base,...source,character:{...base.character,...character,name:String(character.name||base.character.name),class:String(character.class||base.character.class),level:Math.max(1,number(character.level,1)),experience:Math.max(0,Math.floor(number(character.experience,0))),notes:String(character.notes||""),baseAC:number(character.baseAC,10),initiative:number(character.initiative,0),stats},capacity,stacking:true,items,equipment,effects:Array.isArray(source.effects)?source.effects:[]};
+ const normalized={...base,...source,character:{...base.character,...character,name:String(character.name||base.character.name),class:String(character.class||base.character.class),level:Math.max(1,number(character.level,1)),experience:Math.max(0,Math.floor(number(character.experience,0))),combat:normalizeCombatState(character.combat),notes:String(character.notes||""),baseAC:number(character.baseAC,10),initiative:number(character.initiative,0),stats},capacity,stacking:true,items,equipment,effects:Array.isArray(source.effects)?source.effects:[]};
  const rawSlots=Array.isArray(source.characters)?source.characters:[];
- const slots=rawSlots.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).slice(0,5).map((slot,index)=>({id:String(slot.id||"character-"+(index+1)),slot:Number.isInteger(Number(slot.slot))?Math.max(0,Math.min(4,Number(slot.slot))):index,character:slot.character&&typeof slot.character==="object"?{...slot.character,level:Math.max(1,number(slot.character.level,1)),experience:Math.max(0,Math.floor(number(slot.character.experience,0)))}:{...base.character},capacity:Math.max(1,Math.min(100,number(slot.capacity,12))),items:Array.isArray(slot.items)?slot.items:[],equipment:slot.equipment&&typeof slot.equipment==="object"?slot.equipment:structuredClone(base.equipment),effects:Array.isArray(slot.effects)?slot.effects:[]}));
+ const slots=rawSlots.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).slice(0,5).map((slot,index)=>({id:String(slot.id||"character-"+(index+1)),slot:Number.isInteger(Number(slot.slot))?Math.max(0,Math.min(4,Number(slot.slot))):index,character:slot.character&&typeof slot.character==="object"?{...slot.character,level:Math.max(1,number(slot.character.level,1)),experience:Math.max(0,Math.floor(number(slot.character.experience,0))),combat:normalizeCombatState(slot.character.combat)}:{...base.character},capacity:Math.max(1,Math.min(100,number(slot.capacity,12))),items:Array.isArray(slot.items)?slot.items:[],equipment:slot.equipment&&typeof slot.equipment==="object"?slot.equipment:structuredClone(base.equipment),effects:Array.isArray(slot.effects)?slot.effects:[]}));
  if(!slots.length)slots.push({id:String(source.activeCharacterId||character.starterCharacterId||"character-1"),slot:0,character:normalized.character,capacity,items,equipment,effects:normalized.effects});
  normalized.characters=slots;
  normalized.activeCharacterId=String(source.activeCharacterId||slots[0].id);
@@ -310,7 +355,33 @@ function render(){
  document.getElementById("characterEffects").innerHTML=state.effects.length?state.effects.map(e=>`<div class="effect"><div class="row between"><b>${esc(e.name)}</b><span class="effect-kind">${effectKindLabel(e.kind)}</span></div>${e.description?`<p>${esc(e.description)}</p>`:""}<div class="tiny">Осталось: ${Number(e.remaining)||0} ${esc(e.unit||"ходов")}</div>${(e.modifiers||[]).length?`<div class="tiny" style="margin-top:5px">${e.modifiers.map(m=>`${esc(modifierTargetLabel(m.target))}: ${Number(m.amount)>0?"+":""}${Number(m.amount)||0}`).join(" · ")}</div>`:""}</div>`).join(""):'<span class="muted">Нет действующих эффектов.</span>';
  document.getElementById("equipment").innerHTML=Object.entries(state.equipment).map(([slot,it])=>{return `<div class="equip" data-slot="${esc(slot)}"><span class="name">${esc(slot)}</span><span class="item">${it?esc(it.emoji+" "+it.name):"<span class='muted'>Пусто · нажать</span>"}</span></div>`}).join("");
  document.getElementById("effectsList").innerHTML=state.effects.length?state.effects.map(e=>`<div class="effect"><div class="row between"><div><b>${esc(e.name)}</b><div class="effect-kind">${effectKindLabel(e.kind)}</div></div><button class="small danger" data-end="${e.id}">Завершить</button></div><p>${esc(e.description||"Без описания")}</p>${(e.modifiers||[]).length?`<div class="tiny">Изменения: ${e.modifiers.map(m=>`${esc(modifierTargetLabel(m.target))} ${Number(m.amount)>0?"+":""}${Number(m.amount)||0}`).join(" · ")}</div>`:""}<div class="row between"><span class="tiny">Осталось: ${e.remaining} ${esc(e.unit)}</span><div class="row"><button class="small" data-dec="${e.id}">−</button><button class="small" data-inc="${e.id}">＋</button></div></div></div>`).join(""):'<p class="muted">Пока нет активных эффектов.</p>';
+ renderCombat();
  renderCharacterSlots();
+}
+function renderCombat(){
+ const c=state.character,combat=c.combat||(c.combat=defaultCombatState()),derived=derivedCharacter(c),maxHp=Number.isFinite(Number(derived.hp))?Math.max(1,Number(derived.hp)):null;
+ if(combat.currentHp===null&&maxHp!==null)combat.currentHp=maxHp;
+ if(maxHp!==null&&combat.currentHp!==null&&combat.currentHp>maxHp)combat.currentHp=maxHp;
+ const current=combat.currentHp===null?null:Math.max(0,Number(combat.currentHp)||0);
+ document.getElementById("combatCharacterLabel").textContent=c.name||"Персонаж";
+ document.getElementById("combatHpCurrent").textContent=current===null?"—":current;
+ document.getElementById("combatHpMax").textContent=maxHp===null?"—":maxHp;
+ document.getElementById("combatTempHpLabel").textContent="Временные хиты: "+(combat.tempHp||0);
+ document.getElementById("combatHpStatus").textContent=current===null?"Максимум не определён":current<=0?(combat.deathSuccesses>=3?"Стабилизирован":combat.deathFailures>=3?"Погиб":"При смерти"):current<=Math.max(1,Math.floor((maxHp||1)/4))?"Ранен":"В строю";
+ const initiativeBonus=derived.mod("ЛОВ")+(Number(c.initiative)||0)+effectBonus("initiative");
+ document.getElementById("combatInitBonus").textContent=(initiativeBonus>=0?"+":"")+initiativeBonus;
+ document.getElementById("combatInitResult").textContent=combat.initiativeRoll?combat.initiativeRoll.d20+" "+(combat.initiativeRoll.bonus>=0?"+ ":"− ")+Math.abs(combat.initiativeRoll.bonus)+" = "+combat.initiativeRoll.total:"Бросок ещё не сделан";
+ document.querySelectorAll("[data-turn-resource]").forEach(button=>{const key=button.dataset.turnResource,used=!!combat.turnResources[key];button.classList.toggle("used",used);button.setAttribute("aria-pressed",String(used));button.textContent=({action:"Действие",bonus:"Бонусное действие",reaction:"Реакция",movement:"Перемещение"})[key]+(used?" · использовано":" · доступно")});
+ document.getElementById("undoCombatTurn").hidden=!combat.lastTurnSnapshot;
+ const deathPanel=document.getElementById("combatDeathSavePanel");deathPanel.hidden=current===null||current>0;
+ const pipHtml=n=>Array.from({length:3},(_,i)=>'<span class="combat-death-pip '+(i<n?"filled":"")+'"></span>').join("");
+ document.getElementById("combatDeathSuccesses").innerHTML=pipHtml(combat.deathSuccesses);
+ document.getElementById("combatDeathFailures").innerHTML=pipHtml(combat.deathFailures);
+ const deathDone=combat.deathSuccesses>=3||combat.deathFailures>=3;
+ document.getElementById("combatDeathStatus").textContent=combat.deathSuccesses>=3?"Стабилизирован":combat.deathFailures>=3?"Три провала":"Нужно три успеха";
+ document.getElementById("rollCombatDeathSave").disabled=deathDone;
+ document.getElementById("combatDeathHint").textContent=combat.deathSuccesses>=3?"Персонаж стабилизирован.":combat.deathFailures>=3?"Три провала. Персонаж погиб.":"10 и выше: успех. Ниже 10: провал. Натуральная 1: два провала. Натуральная 20: восстановление 1 хита.";
+ document.getElementById("combatEffects").innerHTML=state.effects.length?state.effects.map(e=>'<div class="combat-effect"><div class="row between"><b>'+esc(e.name)+'</b><span class="effect-kind">'+esc(effectKindLabel(e.kind))+'</span></div>'+(e.description?'<div class="tiny">'+esc(e.description)+'</div>':'')+'<div class="tiny">Осталось: '+Number(e.remaining||0)+' '+esc(e.unit||"ходов")+'</div></div>').join(""):'<span class="muted">Активных эффектов нет.</span>';
 }
 function modal(title,body){document.getElementById("modalRoot").innerHTML=`<div class="modalback" id="back"><div class="modal"><div class="row between"><h2>${title}</h2><button class="small" id="closeModal">✕</button></div>${body}</div></div>`;document.getElementById("closeModal").onclick=closeModal;document.getElementById("back").onclick=e=>{if(e.target.id==="back")closeModal()}}
 function closeModal(){document.getElementById("modalRoot").innerHTML="";pendingBagSlot=null}
@@ -350,7 +421,7 @@ const openLibraryDetails=(item,categoryName)=>{
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".screen").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab))});
 
 let builderDraft=null,builderStep=0,builderTargetId=null,builderTargetSlotIndex=0;
-const emptyCharacter=()=>({name:"Безымянный искатель",class:"Приключенец",level:1,experience:0,notes:"",baseAC:10,initiative:0,stats:{СИЛ:10,ЛОВ:10,ТЕЛ:10,ИНТ:10,МДР:10,ХАР:10}});
+const emptyCharacter=()=>({name:"Безымянный искатель",class:"Приключенец",level:1,experience:0,combat:defaultCombatState(),notes:"",baseAC:10,initiative:0,stats:{СИЛ:10,ЛОВ:10,ТЕЛ:10,ИНТ:10,МДР:10,ХАР:10}});
 function activateCharacter(id){
  snapshotActiveCharacter();
  const entry=state.characters.find(x=>x.id===id);if(!entry)return;
@@ -861,6 +932,22 @@ document.getElementById("addEffect").onclick=()=>{
  };
 };
 document.getElementById("effectsList").onclick=e=>{let id=+(e.target.dataset.dec||e.target.dataset.inc||e.target.dataset.end);if(!id)return;let ef=state.effects.find(x=>x.id===id);if(!ef)return;if(e.target.dataset.end){state.effects=state.effects.filter(x=>x.id!==id)}else if(e.target.dataset.dec){ef.remaining--;if(ef.remaining<=0)state.effects=state.effects.filter(x=>x.id!==id)}else ef.remaining++;save()};
+
+document.getElementById("combat").addEventListener("click",event=>{
+ const button=event.target.closest("button");if(!button)return;
+ const combat=state.character.combat||(state.character.combat=defaultCombatState());
+ const hpAction=button.dataset.combatHp;
+ if(hpAction){const amount=Number(document.getElementById("combatHpAmount").value);if(!Number.isSafeInteger(amount)||amount<1||amount>9999)return alert("Укажи целое число от 1 до 9999.");const maxHp=derivedCharacter(state.character).hp;if(combat.currentHp===null)combat.currentHp=maxHp===null?0:maxHp;if(hpAction==="damage"){const absorbed=Math.min(combat.tempHp,amount);combat.tempHp-=absorbed;combat.currentHp=Math.max(0,combat.currentHp-(amount-absorbed));}else{const wasDown=combat.currentHp<=0;combat.currentHp=Math.min(maxHp===null?Number.MAX_SAFE_INTEGER:maxHp,combat.currentHp+amount);if(wasDown&&combat.currentHp>0){combat.deathSuccesses=0;combat.deathFailures=0;}}save();return;}
+ if(button.id==="setCombatTempHp"){const amount=Number(document.getElementById("combatTempHpAmount").value);if(!Number.isSafeInteger(amount)||amount<0||amount>9999)return alert("Укажи целое число от 0 до 9999.");if(amount>combat.tempHp)combat.tempHp=amount;save();return;}
+ if(button.id==="rollCombatInitiative"){const bonus=derivedCharacter(state.character).mod("ЛОВ")+(Number(state.character.initiative)||0)+effectBonus("initiative"),d20=1+Math.floor(Math.random()*20);combat.initiativeRoll={d20,bonus,total:d20+bonus};save();return;}
+ if(button.id==="resetCombatInitiative"){combat.initiativeRoll=null;save();return;}
+ if(button.dataset.turnResource){const key=button.dataset.turnResource;combat.turnResources[key]=!combat.turnResources[key];save();return;}
+ if(button.id==="endCombatTurn"){combat.lastTurnSnapshot={effects:cloneData(state.effects),turnResources:cloneData(combat.turnResources)};state.effects=state.effects.map(e=>e.unit==="ходов"?{...e,remaining:Math.max(0,Number(e.remaining||0)-1)}:e).filter(e=>e.remaining>0);combat.turnResources={action:false,bonus:false,reaction:false,movement:false};save();return;}
+ if(button.id==="undoCombatTurn"){if(!combat.lastTurnSnapshot)return;state.effects=cloneData(combat.lastTurnSnapshot.effects||[]);combat.turnResources={...defaultCombatState().turnResources,...combat.lastTurnSnapshot.turnResources};combat.lastTurnSnapshot=null;save();return;}
+ if(button.id==="rollCombatDeathSave"){if(combat.currentHp!==0||combat.deathSuccesses>=3||combat.deathFailures>=3)return;const roll=1+Math.floor(Math.random()*20);if(roll===20){combat.currentHp=1;combat.deathSuccesses=0;combat.deathFailures=0;alert("Натуральная 20! Персонаж восстанавливает 1 хит.");}else if(roll===1)combat.deathFailures=Math.min(3,combat.deathFailures+2);else if(roll>=10)combat.deathSuccesses=Math.min(3,combat.deathSuccesses+1);else combat.deathFailures=Math.min(3,combat.deathFailures+1);save();return;}
+ if(button.id==="resetCombatDeathSaves"){combat.deathSuccesses=0;combat.deathFailures=0;save();return;}
+ if(button.id==="combatOpenEffects"){document.querySelector('[data-tab="effects"]').click();return;}
+});
 render();
 </script>
 <script>
