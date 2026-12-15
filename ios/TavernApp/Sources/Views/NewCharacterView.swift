@@ -36,12 +36,13 @@ struct NewCharacterView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Создать") {
-                        let character = TavernCharacter(
+                        let character = TavernCharacter.makeNew(
                             name: name.trimmingCharacters(in: .whitespacesAndNewlines),
                             ancestry: ancestry.trimmingCharacters(in: .whitespacesAndNewlines),
                             characterClass: characterClass.trimmingCharacters(in: .whitespacesAndNewlines),
                             level: level,
-                            edition: edition
+                            edition: edition,
+                            slot: 0
                         )
                         onCreate(character)
                         dismiss()
