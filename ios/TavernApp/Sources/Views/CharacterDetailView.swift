@@ -54,8 +54,11 @@ struct CharacterDetailView: View {
 
             if !equippedItems.isEmpty {
                 Section("Экипировка") {
-                    ForEach(equippedItems, id: \.key) { slot, item in
-                        LabeledContent(slot, value: item.objectValue?["name"]?.stringValue ?? "Предмет")
+                    ForEach(Array(equippedItems.enumerated()), id: \.offset) { entry in
+                        LabeledContent(
+                            entry.element.key,
+                            value: entry.element.value.objectValue?["name"]?.stringValue ?? "Предмет"
+                        )
                     }
                 }
             }
