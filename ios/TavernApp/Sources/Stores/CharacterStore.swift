@@ -31,9 +31,10 @@ final class CharacterStore: ObservableObject {
     func delete(at offsets: IndexSet) {
         let oldCharacters = characters
         let removedIDs = Set(offsets.compactMap { oldCharacters.indices.contains($0) ? oldCharacters[$0].id : nil })
-        let updated = oldCharacters.enumerated()
-            .filter { !removedIDs.contains($0.element.id) }
-            .map(\.element)
+        var updated: [TavernCharacter] = []
+        for (index, character) in oldCharacters.enumerated() where !offsets.contains(index) {
+            updated.append(character)
+        }
         let nextActive = activeCharacterID.flatMap { id in
             updated.contains(where: { $0.id == id }) ? id : updated.first?.id
         }
