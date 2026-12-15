@@ -26,6 +26,7 @@ struct TavernCharacter: Identifiable, Codable, Hashable {
     var items: [JSONValue]
     var equipment: [String: JSONValue]
     var effects: [JSONValue]
+    var extraFields: [String: JSONValue]
 
     var name: String { character["name"]?.stringValue ?? "Безымянный искатель" }
     var ancestry: String { character["species"]?.stringValue ?? "Народ не указан" }
@@ -47,7 +48,8 @@ struct TavernCharacter: Identifiable, Codable, Hashable {
         capacity: Int = 12,
         items: [JSONValue] = [],
         equipment: [String: JSONValue] = [:],
-        effects: [JSONValue] = []
+        effects: [JSONValue] = [],
+        extraFields: [String: JSONValue] = [:]
     ) {
         self.id = id
         self.slot = slot
@@ -56,6 +58,7 @@ struct TavernCharacter: Identifiable, Codable, Hashable {
         self.items = items
         self.equipment = equipment
         self.effects = effects
+        self.extraFields = extraFields
     }
 
     init(from decoder: Decoder) throws {
@@ -68,18 +71,19 @@ struct TavernCharacter: Identifiable, Codable, Hashable {
         items = object["items"]?.arrayValue ?? []
         equipment = object["equipment"]?.objectValue ?? [:]
         effects = object["effects"]?.arrayValue ?? []
+        let knownKeys: Set<String> = ["id", "slot", "character", "capacity", "items", "equipment", "effects"]
+        extraFields = object.filter { !knownKeys.contains($0.key) }
     }
 
     func encode(to encoder: Encoder) throws {
-        let object: [String: JSONValue] = [
-            "id": .string(id),
-            "slot": .number(Double(slot)),
-            "character": .object(character),
-            "capacity": .number(Double(capacity)),
-            "items": .array(items),
-            "equipment": .object(equipment),
-            "effects": .array(effects)
-        ]
+        var object = extraFields
+        object["id"] = .string(id)
+        object["slot"] = .number(Double(slot))
+        object["character"] = .object(character)
+        object["capacity"] = .number(Double(capacity))
+        object["items"] = .array(items)
+        object["equipment"] = .object(equipment)
+        object["effects"] = .array(effects)
         var container = encoder.singleValueContainer()
         try container.encode(JSONValue.object(object))
     }
