@@ -35,8 +35,8 @@ final class CharacterStore: ObservableObject {
             updated.append(character)
         }
         let nextActive = activeCharacterID.flatMap { id in
-            updated.contains(where: { $0.id == id }) ? id : updated.first?.id
-        }
+            updated.contains(where: { $0.id == id }) ? id : nil
+        } ?? updated.first?.id
         document.replaceCharacters(updated, activeID: nextActive)
         save()
     }
