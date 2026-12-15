@@ -114,7 +114,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 <section id="characterSelect" class="screen">
  <div class="panel">
   <div class="row between"><h2>Мои персонажи</h2><span class="builder-pill" id="characterSlotsCount">0 / 5</span></div>
-  <div class="row between"><p class="tiny">Выбери героя, чтобы войти в его игровое пространство, или создай нового.</p><button class="small" id="exportTavernSave">Экспортировать сохранение</button></div>
+  <p class="tiny">Выбери героя, чтобы войти в его игровое пространство, или создай нового.</p>
   <div id="characterSlots" class="character-slots"></div>
  </div>
 </section>
@@ -307,21 +307,6 @@ const snapshotActiveCharacter=()=>{
  if(existing)Object.assign(existing,slot);else if(state.characters.length<5)state.characters.push(slot);
 };
 const save=()=>{hasSavedDuringSession=true;snapshotActiveCharacter();localStorage.setItem("tavern-state",JSON.stringify(state));render()};
-const exportTavernSave=async()=>{
- snapshotActiveCharacter();
- const filename="tavern-save-"+new Date().toISOString().slice(0,10)+".json";
- const data=JSON.stringify(state,null,2);
- const file=new File([data],filename,{type:"application/json"});
- if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
-  try{await navigator.share({files:[file],title:"Сохранение Tavern",text:"Резервная копия персонажей Tavern"});return}
-  catch(error){if(error?.name==="AbortError")return}
- }
- const url=URL.createObjectURL(new Blob([data],{type:"application/json"}));
- const link=document.createElement("a");link.href=url;link.download=filename;
- document.body.appendChild(link);link.click();link.remove();
- setTimeout(()=>URL.revokeObjectURL(url),1500);
-};
-document.getElementById("exportTavernSave")?.addEventListener("click",()=>exportTavernSave().catch(error=>alert("Не удалось экспортировать сохранение: "+(error?.message||error))));
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const weight=()=>state.items.reduce((s,i)=>s+(+i.weight||0)*(+i.qty||1),0);
 const nextItemId=()=>{const used=new Set(state.items.concat(Object.values(state.equipment).filter(Boolean)).map(item=>Number(item.id)));let id=1;while(used.has(id)&&id<Number.MAX_SAFE_INTEGER)id++;return id};
