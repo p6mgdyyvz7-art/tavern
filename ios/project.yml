@@ -23,3 +23,16 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Automatic
+
+  TavernDataTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: TavernApp/Tests
+    resources:
+      - path: TavernApp/Resources
+    dependencies:
+      - target: Tavern
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tavern.ios.tests
