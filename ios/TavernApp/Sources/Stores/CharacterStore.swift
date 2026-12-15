@@ -30,7 +30,6 @@ final class CharacterStore: ObservableObject {
 
     func delete(at offsets: IndexSet) {
         let oldCharacters = characters
-        let removedIDs = Set(offsets.compactMap { oldCharacters.indices.contains($0) ? oldCharacters[$0].id : nil })
         var updated: [TavernCharacter] = []
         for (index, character) in oldCharacters.enumerated() where !offsets.contains(index) {
             updated.append(character)
