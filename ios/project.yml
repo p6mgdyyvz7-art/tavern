@@ -36,3 +36,12 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tavern.ios.tests
+
+schemes:
+  Tavern:
+    build:
+      targets:
+        Tavern: all
+    test:
+      targets:
+        - TavernDataTests
