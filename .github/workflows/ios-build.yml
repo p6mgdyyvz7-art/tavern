@@ -35,3 +35,12 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
             build
+
+      - name: Test data import and round-trip
+        run: |
+          xcodebuild \
+            -project ios/Tavern.xcodeproj \
+            -scheme Tavern \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            CODE_SIGNING_ALLOWED=NO \
+            test
