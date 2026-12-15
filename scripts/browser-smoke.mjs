@@ -86,6 +86,19 @@ try {
   assert.equal(starterState.character.build.subclassChoice.name, "Коллегия знаний");
   assert.equal(starterState.character.companion.name, "Клякса");
   assert.ok(starterState.items.some(item => item.name === "Камертон последней ноты"));
+
+  // A browser save export must include the active character and the complete slot payload.
+  const [saveDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#exportTavernSave").click()
+  ]);
+  const exportedPath = await saveDownload.path();
+  assert.ok(exportedPath, "save export should produce a downloadable JSON file");
+  const exportedSave = JSON.parse(await readFile(exportedPath, "utf8"));
+  assert.equal(exportedSave.activeCharacterId, "eiren-betweenstars");
+  assert.equal(exportedSave.characters[0].character.name, "Эйрен Междузвёздный");
+  assert.ok(exportedSave.characters[0].equipment.Броня, "export should retain equipped armor");
+  assert.ok(exportedSave.characters[0].character.spellcasting, "export should retain spellcasting data");
   await page.locator(".character-slot").filter({ hasText: "Эйрен Междузвёздный" }).locator("[data-open-character]").click();
   assert.equal(await page.locator("#starterStoryPanel").isVisible(), true);
   await page.locator("#removeStarterCharacter").click();
