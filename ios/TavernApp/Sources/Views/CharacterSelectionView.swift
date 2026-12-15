@@ -6,6 +6,7 @@ struct CharacterSelectionView: View {
     @State private var isCreatingCharacter = false
     @State private var isImportingSave = false
     @State private var importMessage: String?
+    @State private var pendingImportData: Data?
 
     var body: some View {
         NavigationStack {
@@ -56,7 +57,6 @@ struct CharacterSelectionView: View {
                         } label: {
                             Label("Импортировать сохранение", systemImage: "square.and.arrow.down")
                         }
-                        .disabled(store.characters.count >= 5)
                     } label: {
                         Image(systemName: "plus")
                     }
@@ -81,14 +81,43 @@ struct CharacterSelectionView: View {
                         if didAccess { url.stopAccessingSecurityScopedResource() }
                     }
                     do {
-                        try store.importSave(from: Data(contentsOf: url))
-                        importMessage = "Персонажи импортированы. Исходные поля сохранены, даже если iOS-версия пока не умеет их отображать."
+                        let data = try Data(contentsOf: url)
+                        if store.characters.isEmpty {
+                            try store.importSave(from: data)
+                            importMessage = "Персонажи импортированы. Исходные поля сохранены, даже если iOS-версия пока не умеет их отображать."
+                        } else {
+                            pendingImportData = data
+                        }
                     } catch {
                         importMessage = error.localizedDescription
                     }
                 case .failure(let error):
                     importMessage = error.localizedDescription
                 }
+            }
+            .confirmationDialog(
+                "Заменить текущих персонажей?",
+                isPresented: Binding(
+                    get: { pendingImportData != nil },
+                    set: { if !$0 { pendingImportData = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button("Заменить", role: .destructive) {
+                    guard let data = pendingImportData else { return }
+                    do {
+                        try store.importSave(from: data)
+                        importMessage = "Персонажи импортированы. Исходные поля сохранены, даже если iOS-версия пока не умеет их отображать."
+                    } catch {
+                        importMessage = error.localizedDescription
+                    }
+                    pendingImportData = nil
+                }
+                Button("Отмена", role: .cancel) {
+                    pendingImportData = nil
+                }
+            } message: {
+                Text("Текущий список персонажей на этом iPhone будет заменён данными из выбранного файла.")
             }
             .alert("Импорт Tavern", isPresented: Binding(
                 get: { importMessage != nil },
