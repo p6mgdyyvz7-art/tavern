@@ -128,7 +128,12 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 #character #stats .stat>small{color:#e5dfce}
 #character #skillsList .stat.skill-cell{min-width:0;height:auto;min-height:34px;gap:6px;padding:4px 6px}
 #character #skillsList .skill-cell .skill-name{flex:1;min-width:0;color:#e5dfce;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
-#character #skillsList .skill-cell .skill-ability{font-size:9px;flex-shrink:0}
+#character .skills-groups{display:grid;gap:12px}
+#character .skill-group{min-width:0}
+#character .skill-group h3{margin:0 0 5px;color:#e5dfce;font-size:12px;font-weight:650}
+#character .skill-group .skills-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#character .skill-group:has(.skill-cell:only-child) .skills-grid{grid-template-columns:1fr}
+@media(min-width:650px){#character .skills-groups{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}}
 #bag #gear{scroll-margin-top:68px}
 #bag #gear h2{margin-bottom:0}
 #bag .gear-intro{margin:6px 0 10px}
@@ -242,7 +247,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
  </div>
  <div class="panel"><div class="row between"><h2>Эффекты персонажа</h2><button class="small primary" id="addEffect">＋ Добавить эффект</button></div><div class="tiny">Постоянные и внебоевые эффекты. Их длительность меняется вручную.</div><div id="characterEffectsList" class="effects-list"></div></div>
  <div class="panel"><h2>Характеристики</h2><div class="stats" id="stats"></div></div>
- <div class="panel"><div class="row between"><h2>Навыки</h2><button class="small" id="editSkills">Изменить навыки</button></div><p class="tiny">Все 18 навыков персонажа. Значения можно менять независимо от характеристик и уровня.</p><div class="skills-grid" id="skillsList"></div></div>
+ <div class="panel"><div class="row between"><h2>Навыки</h2><button class="small" id="editSkills">Изменить навыки</button></div><p class="tiny">Все 18 навыков персонажа. Значения можно менять независимо от характеристик и уровня.</p><div class="skills-groups" id="skillsList"></div></div>
  <div class="panel"><h2>Активные эффекты и состояния</h2><div id="characterEffects" class="muted">Нет действующих эффектов.</div></div>
  <div class="panel"><div class="row between"><h2>Журнал персонажа</h2><span class="tiny" id="notesSaveStatus">Сохраняется автоматически</span></div><div class="field"><label for="characterNotes">Текстовые записи</label><textarea id="characterNotes" rows="6" placeholder="Мы встретили торговца у северных ворот..."></textarea></div><div class="row between wrap"><b>Голосовые заметки</b><button class="primary" id="recordVoiceNote">● Записать голос</button></div><div class="tiny" id="voiceRecordStatus">Записи доступны только на этом устройстве.</div><div id="voiceNotesList" style="margin-top:10px"><span class="muted">Голосовых записей пока нет.</span></div></div>
  <div class="panel hidden" id="starterStoryPanel"><div class="row between"><h2>История Эйрена</h2><span class="builder-pill">Первый хранитель Таверны</span></div><div id="starterStory" class="knowledge-markdown"></div><div id="starterCompanion" class="builder-summary"></div><div id="starterSpellbook" class="builder-summary"></div><div class="actions"><button class="small danger" id="removeStarterCharacter">Убрать Эйрена из персонажей</button></div><p class="tiny">Его можно оставить, изменить или убрать. Удаление запоминается на этом устройстве.</p></div>
@@ -493,7 +498,7 @@ function render(){
   if(typeof renderVoiceNotes==="function")renderVoiceNotes();
  const storyPanel=document.getElementById("starterStoryPanel");if(storyPanel){storyPanel.classList.toggle("hidden",!c.starterCharacterId);if(c.starterCharacterId){document.getElementById("starterStory").textContent=c.biography||"";const companion=c.companion||{};document.getElementById("starterCompanion").innerHTML='<b>Спутник: '+esc(companion.name||"")+'</b><div class="tiny">'+esc(companion.kind||"")+' · '+esc(companion.role||"")+'</div><p class="tiny">'+esc(companion.description||"")+'</p><div class="tiny">Статблок: '+esc(companion.statBlockId||"")+'</div>';const magic=(state.items||[]).find(x=>x.name==="Камертон последней ноты");const casting=c.spellcasting||{};document.getElementById("starterSpellbook").innerHTML='<b>Магия и особенности</b><div class="tiny">СЛ спасброска: '+esc(casting.saveDC??"—")+' · Атака заклинанием: +'+esc(casting.attackBonus??"—")+' · Ячейки: 1-й уровень '+esc(casting.spellSlots?.["1"]??0)+', 2-й уровень '+esc(casting.spellSlots?.["2"]??0)+'</div><div class="tiny"><b>Заговоры:</b> '+(casting.cantrips||[]).map(x=>esc(x.name)).join(", ")+'</div><div class="tiny"><b>Известные заклинания:</b> '+(casting.knownSpells||[]).map(x=>esc(x.name)).join(", ")+'</div><div class="tiny"><b>Особенности:</b> '+(c.features||[]).map(esc).join(" · ")+'</div>'+(magic?'<p class="tiny"><b>Авторский предмет:</b> '+esc(magic.name)+'. '+esc(magic.description)+'</p>':"");}}
  document.getElementById("stats").innerHTML=Object.entries(c.stats).map(([k])=>{let v=derivedCharacter(c).stats[k],bonus=effectBonus("stat:"+k),mod=Math.floor((v-10)/2);return `<div class="stat" data-ability="${esc(k)}"><span>${esc(k)}</span><b>${v}</b><small>${mod>=0?"+":""}${mod}${bonus?` · ${bonus>0?"+":""}${bonus} эфф.`:""}</small></div>`}).join("");
- document.getElementById("skillsList").innerHTML=derived.skills.map(skill=>`<div class="stat skill-cell" data-ability="${esc(skillAbilityMap[skill.name]||"")}"><span class="skill-name">${esc(skill.name)}</span><span class="skill-ability">${esc(skillAbilityMap[skill.name]||"")}</span><b>${skill.value>=0?"+":""}${skill.value}</b><small>${skill.manual?"Изменён вручную":"По характеристике и владению"}</small></div>`).join("");
+ document.getElementById("skillsList").innerHTML=renderGroupedSkills(derived.skills);
  document.getElementById("inventory").innerHTML=Array.from({length:state.capacity},(_,i)=>{let it=state.items.find(x=>x.slot===i);return `<div class="slot ${it?"filled":""} ${selectedBagId===it?.id?"selected":""}" data-id="${it?it.id:""}" data-slot="${i}" draggable="${!!it}">${it?`<span class="emoji">${esc(it.emoji)}</span><strong>${esc(it.name)}</strong><small>× ${it.qty}</small>`:`<span class="muted">＋</span><small>Пусто</small>`}</div>`}).join("");
  document.getElementById("capacityLabel").textContent=state.capacity+" клеток";
  document.getElementById("weightLabel").textContent=weight().toFixed(2)+" кг";
@@ -716,6 +721,16 @@ function openCharacterBuilder(){
 
 const skillAbilityMap={"Акробатика":"ЛОВ","Анализ":"ИНТ","Атлетика":"СИЛ","Внимательность":"МДР","Выживание":"МДР","Выступление":"ХАР","Запугивание":"ХАР","История":"ИНТ","Ловкость рук":"ЛОВ","Магия":"ИНТ","Медицина":"МДР","Обман":"ХАР","Природа":"ИНТ","Проницательность":"МДР","Религия":"ИНТ","Скрытность":"ЛОВ","Убеждение":"ХАР","Уход за животными":"МДР"};
 const skillNamesAll=Object.keys(skillAbilityMap);
+function renderGroupedSkills(skills){
+ const groups=[["СИЛ","Сила"],["ЛОВ","Ловкость"],["ТЕЛ","Телосложение"],["ИНТ","Интеллект"],["МДР","Мудрость"],["ХАР","Харизма"],["","Прочие"]];
+ const cell=(skill,key)=>'<div class="stat skill-cell" data-ability="'+esc(key)+'"><span class="skill-name">'+esc(skill.name)+'</span><b>'+(skill.value>=0?"+":"")+esc(skill.value)+'</b><small>'+(skill.manual?"Изменён вручную":"По характеристике и владению")+'</small></div>';
+ return groups.map(([key,label],i)=>{
+  const members=skills.filter(skill=>(skillAbilityMap[skill.name]||"")===key);
+  if(!members.length)return "";
+  return '<section class="skill-group" aria-labelledby="skill-group-'+i+'"><h3 id="skill-group-'+i+'">'+label+'</h3><div class="skills-grid">'+members.map(skill=>cell(skill,key)).join("")+'</div></section>';
+ }).join("");
+}
+
 const abilityNamesRu={"Сила":"СИЛ","Силы":"СИЛ","Ловкость":"ЛОВ","Телосложение":"ТЕЛ","Телосложения":"ТЕЛ","Интеллект":"ИНТ","Интеллекта":"ИНТ","Мудрость":"МДР","Мудрости":"МДР","Харизма":"ХАР","Харизмы":"ХАР"};
 const choiceMarkdown=x=>String(x?.content?.markdown||"");
 function classRuleData(choice){
