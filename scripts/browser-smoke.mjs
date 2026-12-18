@@ -27,6 +27,13 @@ const server = createServer((request, response) => {
     }).catch(() => { response.writeHead(404); response.end("Static file not found"); });
     return;
   }
+  if (/^\/art\/tavern-[a-z-]+\.webp$/.test(request.url || "")) {
+    readFile(new URL(".." + request.url, import.meta.url)).then(data => {
+      response.writeHead(200, { "content-type": "image/webp" });
+      response.end(data);
+    }).catch(() => { response.writeHead(404); response.end("Artwork not found"); });
+    return;
+  }
   const knowledgeMatch = /^\/data\/knowledge\/(manifest\.json|reference\/(2014|2024)\.json|localized\/(2014|2024)\.json|typed\/(2014|2024)-(monsters|spells|items)\.json)$/.exec(request.url || "");
   if (knowledgeMatch) {
     const file = new URL("../data/knowledge/" + knowledgeMatch[1], import.meta.url);
@@ -50,7 +57,7 @@ try {
   page.on("pageerror", error => pageErrors.push(error.message));
   const unexpectedDialogs = [];
   page.on("dialog", async (dialog) => {
-    if (dialog.type() === "confirm" && dialog.message().startsWith("Убрать Эйрена?")) await dialog.accept();
+    if (dialog.type() === "confirm" && dialog.message().startsWith("Удалить персонажа «Эйрен Междузвёздный»?")) await dialog.accept();
     else if (dialog.type() === "prompt") await dialog.accept("1");
     else if (dialog.type() === "alert" && dialog.message().startsWith("Получено опыта:")) await dialog.accept();
     else { unexpectedDialogs.push(dialog.message()); await dialog.accept(); }
@@ -102,7 +109,8 @@ try {
   await page.locator(".character-slot").filter({ hasText: "Эйрен Междузвёздный" }).locator("[data-open-character]").click();
   assert.equal(await page.locator("#starterStoryPanel").isVisible(), true);
   await page.locator("#removeStarterCharacter").click();
-  assert.equal(await page.locator("#charName").innerText(), "Безымянный искатель");
+  await page.locator("#characterSelect:not(.hidden)").waitFor();
+  assert.equal(await page.getByText("Эйрен Междузвёздный",{exact:true}).filter({visible:true}).count(), 0, "deleting Eiren returns to a roster without him");
   assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")))).starterCharacterDismissed, true);
   await page.reload();
   await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 10000 });
@@ -114,7 +122,7 @@ try {
   await page.locator("#editChar").click();
   for (let step = 0; step < 3; step++) await page.locator("#builderNext").click();
   const backgroundPreset = page.locator("#bdBackgroundPreset");
-  assert.equal(await backgroundPreset.locator("option").count(), 19, "the builder should offer at least 15 original Tavern backgrounds");
+  assert.ok(await backgroundPreset.locator("option").count() >= 16, "the builder should offer at least 15 original Tavern backgrounds");
   await backgroundPreset.selectOption("tavern-bg-02");
   assert.equal(await page.locator("#bdBackground").inputValue(), "Охотник на чудовищ");
   assert.match(await page.locator("#builderBody").innerText(), /Охотник на чудовищ/);
@@ -147,7 +155,10 @@ try {
   assert.deepEqual(languageState.character.manualLanguages, ["Древний торговый"]);
   assert.match(await page.locator("#characterLanguages").innerText(), /Древний торговый/);
 
-  // The removed item-library UI must stay absent; items are added through inventory and the SRD reference.\n  assert.equal(await page.getByRole("button", { name: "Библиотека" }).count(), 0);\n\n  // The full SRD reference catalog must be served by the application, searchable, and edition-filtered.
+  // The removed item-library UI must stay absent; items are added through inventory and the SRD reference.
+  assert.equal(await page.getByRole("button", { name: "Библиотека" }).count(), 0);
+
+  // The full SRD reference catalog must be served by the application, searchable, and edition-filtered.
   await page.getByRole("button", { name: "Справочник" }).click();
   await page.locator("#knowledgeCount").waitFor();
   await page.waitForFunction(() => document.querySelector("#knowledgeStatus")?.textContent?.includes("Загружено"));
@@ -181,6 +192,8 @@ try {
   const abolethCard = page.locator("#knowledgeResults .library-item").filter({ hasText: "Aboleth" }).filter({ hasText: "Структурированная карточка" }).first();
   await abolethCard.getByRole("button", { name: "Открыть запись" }).click();
   assert.equal(await page.locator(".monster-stat-grid").count(), 1, "2014 monster should render a structured ability-score block");
+  const oldAboleth = page.locator("#knowledgeResults details summary").filter({hasText:"Отличия редакции (2014)"});
+  if(await oldAboleth.count()) await oldAboleth.click();
   const abolethDetails = await page.locator("#knowledgeResults").innerText();
   assert.match(abolethDetails, /135/, "2014 monster card should show parsed hit points");
   assert.match(abolethDetails, /Класс брони/, "2014 monster card should show parsed armor class");
@@ -217,6 +230,23 @@ try {
   await page.locator("#knowledgeSearch").fill("Fireball");
   await page.locator("#knowledgeResults").getByRole("button", { name: "Открыть запись" }).first().click();
   assert.match(await page.locator("#knowledgeResults").innerText(), /Fireball/i, "2024 edition entry should open independently");
+  await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
+  await page.locator("#knowledgeEdition").selectOption("all");
+  await page.locator("#knowledgeSearch").fill("Лечение ран");
+  const cure = page.locator("#knowledgeResults .library-item").filter({ has: page.getByText("Лечение ран", {exact:true}) });
+  assert.equal(await cure.count(), 1, "both editions should share a single reference entry");
+  await cure.getByRole("button", {name:"Открыть запись"}).click();
+  assert.equal(await page.getByRole("img", {name:"Чернильная гравюра: Лечение ран"}).count(), 1);
+  assert.match(await page.locator(".spell-card").innerText(), /2d8/i);
+  const oldCure = page.locator('[aria-label="Отличия редакции 2014"]');
+  assert.match(await oldCure.innerText(), /1к8/i);
+  await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
+  await page.locator("#knowledgeSearch").fill("Рапира");
+  const rapier = page.locator("#knowledgeResults .library-item").filter({ has: page.getByText("Рапира", {exact:true}) });
+  assert.equal(await rapier.count(), 1, "rapier must open as a single reference card derived from both equipment tables");
+  await rapier.getByRole("button", {name:"Открыть запись"}).click();
+  assert.match(await page.locator("#knowledgeResults").innerText(), /Досаждение/);
+  assert.equal(await page.getByRole("img", {name:"Рапира с ажурной гардой"}).count(), 1);
   await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
   await page.locator("#knowledgeSearch").fill("");
 

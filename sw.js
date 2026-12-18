@@ -43,7 +43,7 @@ self.addEventListener("fetch",event=>{
     const cached=await cache.match(event.request);
     if(cached)return cached;
     const response=await fetch(event.request);
-    if(response.ok&&url.pathname.includes("/data/knowledge/")){
+    if(response.ok&&url.origin===self.location.origin&&(url.pathname.includes("/data/knowledge/")||url.pathname.includes("/art/"))){
       await cache.put(event.request,response.clone());
     }
     return response;

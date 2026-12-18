@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#171915">
-<title>Tavern · тестовая версия</title>
+<title>Tavern · помощник игрока</title>
 <style>
 :root{--bg:#171915;--panel:#22251f;--panel2:#2b2f27;--line:#414638;--text:#eee9dc;--muted:#aaa995;--gold:#c8a96b;--green:#9da77b;--red:#c77d6e}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -18,6 +18,11 @@ main{max-width:900px;margin:auto;padding:0 14px 90px}
 .tab{white-space:nowrap;flex:1;min-width:max-content}.tab.active{border-color:var(--gold);color:var(--gold);background:#333025}
 .tabs .tab{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px}
 .tab-icon{width:18px;height:18px;flex:none;display:block}
+.tavern-engraving{max-width:290px;width:100%;margin:12px auto}.tavern-engraving-image{width:100%;border-radius:8px;background-color:#f0dfc1;background-image:url("./art/tavern-style-proof.webp");background-repeat:no-repeat}.tavern-engraving figcaption{text-align:center;margin-top:3px}
+.tavern-engraving--elf{aspect-ratio:500/392;background-size:204.8% 391.837%;background-position:0.763% 0.437%}
+.tavern-engraving--bard{aspect-ratio:500/390;background-size:204.8% 393.846%;background-position:0.763% 35.515%}
+.tavern-engraving--rapier{aspect-ratio:500/336;background-size:204.8% 457.143%;background-position:0.763% 67.583%}
+.tavern-engraving--potion{aspect-ratio:500/365;background-size:204.8% 420.822%;background-position:0.763% 99.061%}
 .tabs .tab:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 @media(max-width:480px){.tabs{gap:4px}.tabs .tab{flex:1 1 0;min-width:0;flex-direction:column;gap:3px;padding:6px 2px;font-size:clamp(10px,2.9vw,13px);line-height:1.15}.tab-icon{width:17px;height:17px}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px;margin-bottom:12px}
@@ -144,6 +149,10 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 #bag #gearAC{color:var(--gold);font-variant-numeric:tabular-nums}
 @media(min-width:650px){#bag #equipment{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:480px){#appWorkspace .tabs{gap:4px}#appWorkspace .tab{font-size:clamp(10px,2.9vw,13px);padding:9px 5px}}
+.tavern-vector-engraving{overflow:hidden;border-radius:8px;border:1px solid #c0aa82;background:#ecddbf}.tavern-vector-engraving svg{display:block;width:100%;height:auto}.tavern-engraving-atlas{aspect-ratio:1;background-size:400% 400%;}
+.tavern-engraving-atlas--ancestry{background-image:url("./art/tavern-atlas-ancestry.webp");}
+.tavern-engraving-atlas--classes{background-image:url("./art/tavern-atlas-classes.webp");}
+.tavern-engraving-atlas--adventure{background-image:url("./art/tavern-atlas-adventure.webp");}
 </style>
 </head>
 <body>
@@ -1846,6 +1855,23 @@ render();
    const typedById=new Map(typedRecords.map(record=>[record.id,record]));
    const typedByName=new Map(typedRecords.map(record=>[record.rulesetId+"|"+String(record.name||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,""),record]));
    const referenceRecords=files.flatMap(data=>data.records||[]);
+   // Index individual weapons from the existing licensed edition tables, without altering the source catalogs.
+   for(const table of referenceRecords.filter(r=>r.tags?.includes("equipment")&&/[.](06|09)-equipment-md[.]entry[.]0$/.test(r.id))){
+    const lines=String(table.content?.markdown||"").split(/\r?\n/);
+    const cells=line=>line.trim().replace(/^\||\|$/g,"").split("|").map(s=>s.trim());
+    for(const [title,english,key] of [["Рапира","Rapier","rapier"],["Длинный меч","Longsword","longsword"],["Длинный лук","Longbow","longbow"]]){
+     if(referenceRecords.some(r=>r.rulesetId===table.rulesetId&&r.tags?.includes("equipment")&&[r.name,...(r.aliases||[])].some(n=>String(n).trim().toLowerCase()===title.toLowerCase()||String(n).trim().toLowerCase()===english.toLowerCase())))continue;
+     const i=lines.findIndex(l=>l.trim().startsWith("|")&&cells(l)[0]===title);
+     if(i<0)continue;
+     let j=i;while(j>0&&lines[j-1].trim().startsWith("|"))j--;
+     const heads=cells(lines[j]),values=cells(lines[i]);
+     if(heads.length!==values.length)continue;
+     const properties=heads.slice(1).map((head,k)=>[head==="Стоимость"?"Цена":head,values[k+1]]);
+     const summary=properties.map(([head,value])=>head+": "+value).join(" · ");
+     const markdown=properties.map(([head,value])=>"**"+head+":** "+value).join("\n\n");
+     referenceRecords.push({id:table.rulesetId+".tavern.weapon."+key,name:title,aliases:[english],rulesetId:table.rulesetId,type:"rule",tags:["equipment"],sourceId:table.sourceId,licenseId:table.licenseId,summary,content:{documentType:"equipment",sourcePath:table.content.sourcePath,markdown}});
+    }
+   }
    const referenceIds=new Set(referenceRecords.map(record=>record.id));
    state.records=referenceRecords.map(record=>{
     const typed=typedById.get(record.id)||(record.aliases||[]).map(alias=>typedByName.get(record.rulesetId+"|"+String(alias).normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,""))).find(Boolean);
@@ -1894,29 +1920,101 @@ render();
   }
   return ranked.sort((a,b)=>a.rank-b.rank).map(x=>x.record);
  };
+ // Keep edition-specific underlying records for the character wizard and inventory.
+ let pairedCatalogSource=null, pairedOlderByNewer=new Map(), pairedNewerByOlder=new Map();
+ function prepareEditionPairs(){
+  if(pairedCatalogSource===state.records)return;
+  pairedCatalogSource=state.records;pairedOlderByNewer=new Map();pairedNewerByOlder=new Map();
+  const index=(keyFor)=>{
+   const byKey=new Map();
+   for(const record of state.records){
+    if(record.rulesetId!=="dnd5e-2014"&&record.rulesetId!=="dnd5e-2024")continue;
+    for(const key of new Set(keyFor(record))){
+     const scope=categoryOf(record)+"|"+key;
+     if(!byKey.has(scope))byKey.set(scope,[[],[]]);
+     byKey.get(scope)[record.rulesetId==="dnd5e-2014"?0:1].push(record);
+    }
+   }
+   return byKey;
+  };
+  const names=r=>[normalizeKnowledgeQuery(r.name)].filter(Boolean);
+  const english=r=>(r.aliases||[]).map(normalizeKnowledgeQuery).filter(s=>/^[a-z0-9][a-z0-9 ,'’:+()\-]*$/i.test(s));
+  const pair=(older,newer)=>{pairedOlderByNewer.set(newer.id,older);pairedNewerByOlder.set(older.id,newer)};
+  // Avoid merging ambiguous siblings or similarly named objects from different categories.
+  for(const [oldRecords,newRecords] of index(names).values()){
+   if(oldRecords.length!==1||newRecords.length!==1)continue;
+   const [older]=oldRecords,[newer]=newRecords,oldAliases=english(older),newAliases=english(newer);
+   if(oldAliases.length&&newAliases.length&&!oldAliases.some(a=>newAliases.includes(a)))continue;
+   pair(older,newer);
+  }
+  const oldCandidates=new Map(),newCandidates=new Map();
+  const candidate=(map,id,record)=>{if(!map.has(id))map.set(id,new Map());map.get(id).set(record.id,record)};
+  for(const [oldRecords,newRecords] of index(english).values()){
+   if(oldRecords.length!==1||newRecords.length!==1)continue;
+   const [older]=oldRecords,[newer]=newRecords;
+   if(pairedNewerByOlder.has(older.id)||pairedOlderByNewer.has(newer.id))continue;
+   candidate(oldCandidates,older.id,newer);candidate(newCandidates,newer.id,older);
+  }
+  for(const [oldId,matches] of oldCandidates){
+   if(matches.size!==1)continue;
+   const [newer]=matches.values(),reciprocal=newCandidates.get(newer.id);
+   if(reciprocal.size===1)pair(reciprocal.get(oldId),newer);
+  }
+ }
+ function searchKnowledgeCards(query,{edition,category}){
+  prepareEditionPairs();
+  const result=new Map();
+  for(const match of searchKnowledgeRecords(query,{category})){
+   const current=pairedNewerByOlder.get(match.id)||match;
+   const older=pairedOlderByNewer.get(current.id);
+   if(edition!=="all"&&edition!==current.rulesetId&&edition!==older?.rulesetId)continue;
+   if(!result.has(current.id))result.set(current.id,{current,older});
+  }
+  const cards=[...result.values()];
+  if(!normalizeKnowledgeQuery(query))cards.sort((a,b)=>a.current.name.localeCompare(b.current.name,"ru"));
+  return cards;
+ }
+ const knowledgeEditionCaption=(record,older)=>older?"2024 · (2014)":record.rulesetId==="dnd5e-2014"?"2014":"2024";
+ function olderEditionNotes(current,older){
+  if(!older)return "";
+  const chunks=r=>String(r.content?.markdown||r.summary||"").split(/\r?\n\s*\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const key=s=>normalizeKnowledgeQuery(s).replace(/[\x60*_]/g,"").replace(/(\d)[dк](?=\d)/g,"$1к");
+  const shared=new Set(chunks(current).map(key));
+  const changes=chunks(older).filter((part,i)=>!(i===0&&/^#{1,6}\s/.test(part))&&!shared.has(key(part)));
+  const renamed=normalizeKnowledgeQuery(current.name)!==normalizeKnowledgeQuery(older.name);
+  if(renamed)changes.unshift("Название: "+older.name);
+  const source='<div class="tiny">Источник 2014: '+escapeHtml(older.sourceId||"")+' · '+escapeHtml(older.licenseId||"")+' · '+escapeHtml(older.content?.sourcePath||"")+'</div>';
+  if(!changes.length)return '<p class="tiny">(2014: в тексте записи отличий не найдено.)</p>'+source;
+  const note=part=>'<div class="knowledge-markdown"><span>(2014:</span>'+markdownHtml(part)+'<span>)</span></div>';
+  const total=changes.reduce((sum,part)=>sum+part.length,0);
+  return total<=1100?'<section aria-label="Отличия редакции 2014">'+changes.map(note).join("")+source+'</section>':
+   '<details><summary>Отличия редакции (2014)</summary>'+changes.map(note).join("")+source+'</details>';
+ }
  function render(){
   if(!state.loaded)return;
   const query=$("knowledgeSearch").value;
   const edition=$("knowledgeEdition").value,category=$("knowledgeCategory").value;
-  const filtered=searchKnowledgeRecords(query,{edition:edition==="all"?"all":"dnd5e-"+edition,category});
+  const filtered=searchKnowledgeCards(query,{edition:edition==="all"?"all":"dnd5e-"+edition,category});
   const visible=filtered.slice(0,state.visible);
-  $("knowledgeResults").innerHTML=visible.length?visible.map((r,i)=>'<article class="library-item"><div class="library-item-head"><div class="library-item-icon">'+(r.type==="monster"?"🐉":r.type==="spell"?"✨":r.type==="armor"?"🛡️":r.type==="item"?"🎒":"📜")+'</div><div style="min-width:0;flex:1"><b>'+escapeHtml(r.name)+'</b>'+(r.aliases?.length?'<div class="tiny">Английское название: '+escapeHtml(r.aliases.join(", "))+'</div>':"")+'<div class="library-item-meta">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"2014":"2024")+(r.isTyped?' · Структурированная карточка':'')+'</div><div class="library-item-description">'+escapeHtml(r.summary||"")+'</div><button class="small" data-knowledge-open="'+i+'">Открыть запись</button></div></div></article>').join(""):'<div class="library-empty">Ничего не найдено. Попробуй изменить запрос или фильтры.</div>';
+  $("knowledgeResults").innerHTML=visible.length?visible.map(({current:r,older},i)=>'<article class="library-item"><div class="library-item-head"><div class="library-item-icon">'+(r.type==="monster"?"🐉":r.type==="spell"?"✨":r.type==="armor"?"🛡️":r.type==="item"?"🎒":"📜")+'</div><div style="min-width:0;flex:1"><b>'+escapeHtml(r.name)+'</b>'+(r.aliases?.length?'<div class="tiny">Английское название: '+escapeHtml(r.aliases.join(", "))+'</div>':"")+'<div class="library-item-meta">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+knowledgeEditionCaption(r,older)+(r.isTyped?' · Структурированная карточка':'')+'</div><div class="library-item-description">'+escapeHtml(r.summary||"")+'</div><button class="small" data-knowledge-open="'+i+'">Открыть запись</button></div></div></article>').join(""):'<div class="library-empty">Ничего не найдено. Попробуй изменить запрос или фильтры.</div>';
   $("knowledgeMore").classList.toggle("hidden",filtered.length<=state.visible);
   $("knowledgeMore").textContent="Показать ещё ("+(filtered.length-state.visible).toLocaleString("ru-RU")+")";
-  $("knowledgeResults").dataset.filtered=JSON.stringify(filtered.slice(0,state.visible).map(r=>r.id));
+  $("knowledgeResults").dataset.filtered=JSON.stringify(filtered.slice(0,state.visible).map(card=>card.current.id));
   $("knowledgeCount").textContent=filtered.length.toLocaleString("ru-RU")+" результатов";
   $("knowledgeResults").querySelectorAll("[data-knowledge-open]").forEach(btn=>btn.addEventListener("click",()=>{
-   const r=visible[Number(btn.dataset.knowledgeOpen)];if(!r)return;
+   const card=visible[Number(btn.dataset.knowledgeOpen)];if(!card)return;
+   const {current:r,older}=card;
    const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";
    const entryBody=r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent,r.content?.markdown||null):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>';
-   $("knowledgeResults").innerHTML='<div class="panel"><button class="small" id="knowledgeBack">← К результатам</button><h3 style="margin-top:12px">'+escapeHtml(r.name)+'</h3>'+(r.aliases?.length?'<div class="tiny">Английское название: '+escapeHtml(r.aliases.join(", "))+'</div>':"")+'<div class="tiny">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"D&D 5e 2014":"D&D 5e 2024")+(r.isTyped?' · Структурированная карточка':'')+'</div><p class="muted">'+escapeHtml(r.summary||"")+'</p>'+entryBody+'<div class="tiny">Источник: '+escapeHtml(r.sourceId)+' · '+escapeHtml(r.licenseId)+' · '+escapeHtml(r.content?.sourcePath||"")+'</div></div>';
+   $("knowledgeResults").innerHTML='<div class="panel"><button class="small" id="knowledgeBack">← К результатам</button><h3 style="margin-top:12px">'+escapeHtml(r.name)+'</h3>'+(r.aliases?.length?'<div class="tiny">Английское название: '+escapeHtml(r.aliases.join(", "))+'</div>':"")+'<div class="tiny">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+('D&D 5e '+knowledgeEditionCaption(r,older))+(r.isTyped?' · Структурированная карточка':'')+'</div><p class="muted">'+escapeHtml(r.summary||"")+'</p>' +tavernEngraving(r)+entryBody+olderEditionNotes(r,older)+'<div class="tiny">Источник: '+escapeHtml(r.sourceId)+' · '+escapeHtml(r.licenseId)+' · '+escapeHtml(r.content?.sourcePath||"")+'</div></div>';
    $("knowledgeBack").onclick=render;
-   if(["item","armor"].includes(r.type)){
+   const inventoryRecords=(edition==="2014"&&older?[older,r]:[r,older]).filter(record=>record&&["item","armor"].includes(record.type));
+   for(const inventoryRecord of inventoryRecords){
     const addButton=document.createElement("button");
     addButton.className="primary";
-    addButton.textContent="Добавить в инвентарь";
+    addButton.textContent="Добавить в инвентарь"+(inventoryRecords.length>1?" · "+(inventoryRecord.rulesetId==="dnd5e-2014"?"2014":"2024"):"");
     addButton.style.marginTop="12px";
-    addButton.onclick=()=>{if(typeof window.tavernAddKnowledgeItem==="function")window.tavernAddKnowledgeItem(r);else alert("Инвентарь ещё загружается. Попробуй ещё раз.")};
+    addButton.onclick=()=>{if(typeof window.tavernAddKnowledgeItem==="function")window.tavernAddKnowledgeItem(inventoryRecord);else alert("Инвентарь ещё загружается. Попробуй ещё раз.")};
     $("knowledgeResults").querySelector(".panel").appendChild(addButton);
    }
   }));
@@ -1925,14 +2023,159 @@ render();
  $("knowledgeEdition").addEventListener("change",()=>{state.visible=40;render()});
  $("knowledgeCategory").addEventListener("change",()=>{state.visible=40;render()});
  $("knowledgeMore").addEventListener("click",()=>{state.visible+=40;render()});
+
+const tavernMotifs={
+ book:["Раскрытая книга","M76 59Q114 44 156 67Q198 44 237 59L237 151Q200 140 156 160Q115 141 76 151ZM156 68V160M84 70Q121 63 148 76M84 84Q117 76 148 90M84 98Q117 89 148 104M84 112Q119 103 148 118M164 77Q197 63 229 71M164 90Q198 76 229 85M164 104Q198 89 229 98M164 118Q198 103 229 112M69 68V157Q113 149 155 167Q195 149 245 157V69"],
+ sword:["Клинок","M102 143L209 47L232 39L223 65L117 158ZM113 147L217 54M92 137L123 168L118 174L85 142ZM100 156L79 178L72 171L94 150M73 174L67 180L72 186L79 180"],
+ axe:["Секира","M87 169L184 64L193 72L96 178ZM179 71Q155 48 164 30Q188 41 218 30Q211 65 197 84L185 75M165 38L183 53M169 46L188 62M193 75Q209 59 213 40"],
+ bow:["Лук со стрелой","M104 162Q91 138 107 109Q121 85 115 56Q143 68 156 101Q171 137 204 143Q191 157 163 151Q135 142 104 162ZM115 56L204 143M99 142L214 69L205 73M214 69L211 79M109 135L111 124M109 135L122 137"],
+ armor:["Доспех","M109 52L134 44Q154 60 174 44L199 52L216 83L194 96L191 157Q156 177 121 157L118 96L95 83ZM128 64Q154 81 181 64M120 116Q153 134 192 115M122 130Q154 149 191 130M123 145Q156 161 190 144M108 60L121 85M112 54L129 86M194 59L182 85"],
+ shield:["Щит с геральдической звездой","M107 53L156 43L205 53V102Q202 143 156 171Q111 143 107 102ZM116 62L156 53L196 62V100Q192 136 156 160Q120 139 116 100ZM156 72L163 90L182 95L167 107L168 127L156 115L143 127L144 107L130 95L149 90Z"],
+ potion:["Флакон с настоем","M142 49H170V79L196 110Q207 126 197 151Q187 175 155 174Q121 173 112 149Q102 127 119 110L142 79ZM139 48V38H173V48ZM114 132Q134 120 153 133T198 132M124 143L139 159M133 138L156 166M144 137L169 164M158 140L180 161M173 140L189 153M123 122Q119 117 131 103"],
+ jewel:["Огранённый самоцвет","M121 61H190L214 94L157 159L98 94ZM121 61L134 94L157 159L178 94L190 61M98 94H214M134 94L157 61L178 94M186 112L199 100M173 128L191 109M155 51V36M217 62L228 50M88 62L76 49"],
+ wand:["Волшебный жезл","M98 160L191 67L199 75L106 168ZM102 155L111 164M111 145L119 153M202 29L206 47L224 51L206 55L202 73L197 55L179 51L197 47ZM225 76V91M218 83H232M159 60V75M152 67H167"],
+ instrument:["Щипковый инструмент","M118 103Q103 92 90 107Q76 123 88 146Q101 174 125 169Q145 166 144 147Q151 131 136 120L198 53L191 46ZM105 137A12 12 0 1 1 129 137A12 12 0 1 1 105 137ZM111 150L196 51M115 153L199 54M104 156L118 161M188 49L197 38L205 45L198 55"],
+ tool:["Молоток и кузнечные клещи","M97 66L128 45L156 57L149 73L132 75L93 150L83 144L121 70L113 69L105 78ZM119 67L132 72M155 57L139 48M172 150L213 80Q217 64 207 56L194 45L196 65L185 78L176 71L174 50L162 65Q157 76 173 87L147 148L155 153L181 93L189 97L164 148ZM182 84L193 90"],
+ lamp:["Походный фонарь","M143 63Q137 39 155 37Q173 39 168 63M135 65H176L190 83H121ZM124 86H187L180 153H130ZM120 157H192V167H120ZM137 93V151M175 93V151M150 140Q139 127 154 112Q151 122 163 133Q166 144 156 147M129 91L135 96M129 104L135 110M181 126L186 120"],
+ pack:["Дорожный ранец","M111 72Q113 57 132 55L175 55Q196 57 198 76L209 148Q208 169 188 171H122Q101 168 102 149ZM138 56V47Q155 31 172 47V56M111 82Q155 106 199 82M131 73V116H141V77M168 77V116H178V74M131 132H179V154Q154 166 131 154ZM106 114L115 125M108 126L117 137M189 147L198 136"],
+ flame:["Язык пламени","M159 34Q146 60 179 82Q213 114 190 151Q170 174 140 163Q106 154 113 122Q119 101 138 79Q130 109 146 113Q167 105 154 81Q144 60 159 34ZM151 152Q133 141 149 123Q146 138 157 137Q167 133 164 120Q185 141 167 152M119 126L133 143M123 114L139 132M166 90L181 106M173 99L191 120"],
+ eye:["Око за завесой","M73 111Q156 42 239 111Q156 177 73 111ZM131 111A25 25 0 1 1 181 111A25 25 0 1 1 131 111ZM145 111A11 11 0 1 1 167 111A11 11 0 1 1 145 111ZM91 86L100 82M101 141L110 145M122 64L130 58M183 65L190 71M20 111H52M260 111H292M155 42V25M156 173V188"],
+ moon:["Луна над завесой","M176 44Q123 56 124 107Q126 152 183 158Q159 177 127 163Q87 146 93 98Q98 58 133 44Q153 36 176 44ZM204 63L209 78L224 83L209 88L204 103L199 88L184 83L199 78ZM190 126V143M181 134H199M108 88L126 79M102 100L123 88M101 113L123 101M104 126L126 115M111 138L131 127"],
+ heart:["Сердце и узлы чар","M156 158Q116 135 99 108Q83 77 105 62Q132 42 156 71Q176 43 202 61Q227 78 212 106Q193 138 156 158ZM101 91Q130 104 156 121Q187 137 214 102M111 108Q145 96 167 87Q194 72 210 92M154 124Q147 145 156 158"],
+ skull:["Череп среди сухих ветвей","M113 103Q102 74 119 56Q140 36 166 42Q200 47 205 78Q208 96 196 111L182 118L181 141L169 150H143L130 140L130 118ZM126 94Q132 77 150 88Q151 105 138 108Q124 108 126 94ZM186 94Q180 77 162 88Q161 105 175 108Q189 108 186 94ZM156 105L149 119H163ZM143 125V149M152 124V151M161 124V151M170 125V149M127 65L140 58M124 73L147 58M186 63L195 77M81 161L115 122M90 151L77 137M100 140L99 126M230 161L198 125M222 151L235 137M212 140L213 127"],
+ portal:["Каменная арка","M100 167V103Q100 43 156 37Q211 43 211 103V167M118 167V105Q118 57 156 55Q195 58 195 105V167M91 167H221M98 139H117M100 112H119M104 85L123 91M114 61L131 75M136 45L144 63M172 44L165 62M197 61L181 77M207 86L191 92M211 112H194M210 139H193M147 101Q164 83 178 101Q189 119 169 135Q149 154 135 139Q123 124 147 101ZM149 119L161 103M144 132L170 101M153 138L176 111"],
+ leaf:["Лист и ветви","M101 151Q115 95 212 53Q209 130 153 158Q127 171 101 151ZM100 169Q133 127 198 66M136 130L137 101M151 115L160 83M166 102L194 107M139 130L170 134M117 153L144 154"],
+ paw:["След зверя","M124 128Q121 113 130 105Q143 93 154 104Q161 112 168 106Q183 94 194 108Q207 126 193 141Q182 153 169 146Q157 139 146 146Q131 150 124 128ZM107 91A12 18 -25 1 1 130 84A12 18 -25 1 1 107 91ZM135 71A12 19 -8 1 1 159 68A12 19 -8 1 1 135 71ZM166 68A12 19 10 1 1 189 73A12 19 10 1 1 166 68ZM194 85A12 17 26 1 1 216 94A12 17 26 1 1 194 85ZM137 118L155 136M142 111L168 138M160 114L181 137M174 109L191 127"],
+ dragon:["Крылатый дракон","M154 145Q164 117 180 89L172 78L178 58L187 65L203 59L207 74L227 77L211 95L193 94Q177 121 189 145Q174 171 154 145ZM171 116Q106 49 67 52Q105 80 96 113Q124 99 145 137M78 58L156 118M103 80L116 104M110 86L126 107M123 95L135 117M194 79H198M166 135L180 146M171 126L180 134M150 147Q132 165 114 157Q100 148 123 137"],
+ hood:["Портрет путешественника","M100 163Q113 145 137 137Q126 123 124 101Q115 72 140 50Q155 34 174 51Q198 74 192 103Q190 127 178 137Q207 146 217 162ZM130 94Q152 62 180 92M132 100Q154 80 181 101Q178 126 157 139Q137 128 132 100ZM143 101H149M164 101H171M151 120Q157 124 164 120M119 139L139 151M113 147L133 159M175 143L192 157M183 140L204 158"],
+ tower:["Башня и дорога","M83 153Q111 128 138 153Q180 177 227 144M91 157Q121 139 151 161M126 151V91L115 85V68H126V77H137V68H147V77H158V68H169V77H180V68H191V85L181 92V153M149 151V121Q156 110 164 121V156M138 97H169M138 103H169M146 67V58L154 40L165 58V67M203 131L207 83L214 131M207 89L195 109M209 99L221 113"],
+ key:["Ключ и печать","M115 79A24 24 0 1 0 162 79A24 24 0 1 0 115 79ZM122 79A17 17 0 1 0 156 79A17 17 0 1 0 122 79ZM157 96L207 147L200 155L191 147L182 156L173 147L182 138L148 102M91 139A17 17 0 1 0 125 139A17 17 0 1 0 91 139ZM96 139L103 145L119 131"],
+ dice:["Грани игральной кости","M156 48L204 76L211 129L156 161L102 129L110 76ZM156 48L156 104L110 76M156 104L204 76M156 104L156 161M102 129L156 104L211 129M119 85L145 101M120 94L134 104M170 106L197 91M174 113L199 99M165 124L183 137M166 132L176 140"],
+ emblem:["Геральдическая роза","M156 52L164 85L193 63L180 95L217 100L181 111L198 143L169 128L156 165L145 128L113 144L129 113L93 102L131 96L118 64L148 85ZM133 108A23 23 0 1 1 179 108A23 23 0 1 1 133 108Z"],
+ hourglass:["Песочные часы","M122 53H190V62H122ZM122 150H190V159H122ZM133 62Q134 88 154 101V110Q134 122 133 150M179 62Q178 88 158 101V110Q178 122 179 150M139 142Q155 121 173 142ZM136 75Q154 82 176 75M143 86L151 92M167 83L161 91"],
+ feather:["Перо и чернильница","M122 139Q137 74 211 40Q204 87 169 113Q150 128 134 128M112 148Q160 81 211 40M139 113L141 92M151 101L152 82M163 89L172 70M159 95L184 94M172 81L198 74M106 149H135L142 172H98ZM109 154H131M104 164H137"],
+ chest:["Сундук с кованым замком","M104 107Q105 74 130 72H186Q212 73 215 107V154H104ZM105 107H214M119 76V154M200 76V154M144 105H174V129H144ZM156 114A3 3 0 1 0 162 114A3 3 0 1 0 156 114ZM159 117V124M125 135H192M125 144H191"],
+ ship:["Парусное судно","M79 139Q155 151 225 130L206 156Q154 177 99 153ZM155 50V140M151 59L110 123H151ZM160 64L202 121H160ZM155 50L183 55L155 63M94 163Q113 152 131 165T169 164T207 161M102 170Q125 161 146 173T184 171"],
+};
+function tavernMotifFor(r,category){
+ const normalize=value=>String(value??"").toLocaleLowerCase("ru").replace(/ё/g,"е");
+ const t=r.typedContent||{};
+ const name=normalize([r.name,...(Array.isArray(r.aliases)?r.aliases:[])].join(" "));
+ const subtype=normalize([t.school,t.category,t.itemType,t.weaponType,t.creatureType,t.type,t.armorType].filter(v=>typeof v==="string").join(" "));
+ const has=pattern=>pattern.test(name);
+ const meta=pattern=>pattern.test(subtype);
+ if(category==="spells"||r.type==="spell"){
+  if(has(/огнен|fireball|fire bolt|пламя|burning|flame/))return "flame";
+  if(has(/исцелен|лечен|cure wounds|healing|restoration/))return "heart";
+  if(has(/телепорт|portal|dimension door|переход/))return "portal";
+  if(meta(/abjur|огражд/))return "shield";
+  if(meta(/conjur|вызов/))return "portal";
+  if(meta(/divin|прориц/))return "eye";
+  if(meta(/enchant|очарован/))return "heart";
+  if(meta(/evocat|воплощен/))return "flame";
+  if(meta(/illus|иллюз/))return "moon";
+  if(meta(/necro|некром/))return "skull";
+  if(meta(/transmut|преобразов/))return "leaf";
+  return "wand";
+ }
+ if(category==="bestiary"||r.type==="monster"){
+  if(has(/dragon|дракон|виверн|wyvern/)||meta(/dragon|дракон/))return "dragon";
+  if(has(/undead|скелет|гуль|зомби|вампир|лич\b|skeleton|zombie|wraith/)||meta(/undead|нежить/))return "skull";
+  if(meta(/elemental|стихийн/))return "flame";
+  if(meta(/humanoid|гуманоид/))return "hood";
+  if(meta(/construct|конструкт/))return "armor";
+  if(meta(/fey|фея|plant|растен/))return "leaf";
+  return "paw";
+ }
+ if(category==="equipment"||category==="magic-items"||["item","armor","weapon"].includes(r.type)){
+  if(has(/зелье|настой|эликсир|potion|elixir/)||meta(/potion/))return "potion";
+  if(has(/щит|shield/)||meta(/shield/))return "shield";
+  if(has(/доспех|кольчуг|кирас|латы|шлем|armor|armour|mail\b|helmet|breastplate/)||meta(/armor|armour/))return "armor";
+  if(has(/арбалет|лук\b|стрел|bow\b|crossbow|arrow|sling/))return "bow";
+  if(has(/секир|топор|алебард|axe|halberd/))return "axe";
+  if(has(/меч|рапир|клинок|кинжал|сабл|sword|rapier|dagger|scimitar|spear|копье|пик\b/))return "sword";
+  if(has(/лютн|лир[аы]|флейт|барабан|волын|музыкальн|lute|lyre|flute|drum|instrument/))return "instrument";
+  if(has(/свиток|книг|scroll|spellbook|tome/)||meta(/scroll/))return "book";
+  if(has(/посох|жезл|палочк|staff|wand|rod\b/)||meta(/wand|staff|rod/))return "wand";
+  if(has(/кольцо|амулет|самоцвет|ожерель|gem|amulet|ring\b|necklace/)||meta(/ring/))return "jewel";
+  if(has(/судно|корабл|лодк|галер|boat|ship\b|galley/))return "ship";
+  if(has(/фонар|ламп|факел|lantern|lamp|torch/))return "lamp";
+  if(has(/сундук|кувшин|бочк|chest|barrel/))return "chest";
+  if(has(/набор|инструмент|молот|клещи|tool|kit\b|hammer|tinker/)||meta(/tool/))return "tool";
+  if(meta(/weapon/))return "sword";
+  return category==="magic-items"?"jewel":"pack";
+ }
+ if(category==="classes"){
+  if(has(/бард|bard|music/))return "instrument";
+  if(has(/друид|следопыт|druid|ranger/))return "leaf";
+  if(has(/плут|rogue|thief/))return "key";
+  if(has(/варвар|barbarian/))return "axe";
+  if(has(/воин|fighter/))return "sword";
+  if(has(/жрец|паладин|cleric|paladin/))return "shield";
+  if(has(/волшебник|wizard/))return "book";
+  if(has(/чародей|колдун|sorcerer|warlock/))return "wand";
+  if(has(/монах|monk/))return "emblem";
+  return "emblem";
+ }
+ if(category==="origins"){
+  if(has(/dragonborn|драконорожден/))return "dragon";
+  if(has(/elf|эльф|фей/))return "leaf";
+  if(has(/dwarf|дварф|дворф/))return "tool";
+  if(has(/tiefling|тифлинг/))return "flame";
+  return "hood";
+ }
+ if(category==="backgrounds"){
+  if(has(/моряк|пира[тс]|sailor|pirate/))return "ship";
+  if(has(/солдат|soldier|страж/))return "armor";
+  if(has(/писец|учен|мудрец|sage|scribe|scholar/))return "feather";
+  if(has(/ремесл|artisan/))return "tool";
+  if(has(/артист|entertainer/))return "instrument";
+  if(has(/преступ|шарлатан|criminal|charlatan/))return "key";
+  return "tower";
+ }
+ if(category==="feats")return has(/щит|shield/)? "shield":has(/лучник|archer|стрел/)? "bow":has(/маг|magic|spell/)? "wand":"emblem";
+ if(category==="glossary")return "feather";
+ if(category==="mechanics")return has(/время|time|ход|round|отдых|rest/)? "hourglass":"dice";
+ return "book";
+}
+function tavernFallbackEngraving(record,category){
+ const key=tavernMotifFor(record,category);
+ const [label,paths]=tavernMotifs[key]||tavernMotifs.emblem;
+ const hatching=Array.from({length:16},(_,i)=>'<path d="M'+(75+i*9)+' 181l'+(5+i%3)+' -4"/>').join("");
+ return '<figure class="tavern-engraving"><div class="tavern-vector-engraving"><svg viewBox="0 0 312 210" role="img" aria-label="'+label+'" xmlns="http://www.w3.org/2000/svg"><rect width="312" height="210" fill="#ecddbf"/><g fill="none" stroke="#382d23" stroke-width="1" opacity=".52"><path d="M16 21L37 19M12 35l12-12M276 19l21 2M288 23l12 12M16 190l18 1M12 176l13 14M276 191l21-1M288 189l12-13M46 177Q156 191 267 177"/>'+hatching+'</g><g fill="none" stroke="#2b231b" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths+'"/></g></svg></div><figcaption class="tiny">Гравюра-символ: '+label.toLocaleLowerCase("ru")+'</figcaption></figure>';
+}
+
+ const tavernAtlases={"ancestry":[["origins","человек","human"],["origins","дварф","дворф","dwarf"],["origins","полурослик","halfling"],["origins","тифлинг","tiefling"],["origins","драконорождённый","драконорождённые","dragonborn"],["origins","орк","orc"],["origins","гном","gnome"],["origins","голиаф","goliath"],["classes","волшебник","wizard"],["classes","воин","fighter"],["classes","плут","rogue"],["classes","паладин","paladin"],["spells","огненный шар","fireball"],["spells","щит","shield"],["equipment","рюкзак","backpack"],["equipment","длинный меч","longsword"]],"classes":[["classes","варвар","barbarian"],["classes","жрец","cleric"],["classes","друид","druid"],["classes","монах","monk"],["classes","следопыт","ranger"],["classes","чародей","sorcerer"],["classes","колдун","warlock"],["bestiary","взрослый красный дракон","adult red dragon"],["bestiary","бурый медведь","brown bear"],["bestiary","волк","wolf"],["bestiary","гоблин","goblin","goblin warrior"],["bestiary","скелет","skeleton"],["equipment","щит","shield"],["equipment","длинный лук","longbow"],["magic-items/equipment","свиток заклинания","spell scroll"],["equipment","книга","book"]],"adventure":[["origins/backgrounds","послушник","acolyte"],["origins/backgrounds","преступник","criminal"],["origins/backgrounds","мудрец","sage"],["origins/backgrounds","солдат","soldier"],["spells","молния","lightning bolt"],["spells","магическая стрела","magic missile"],["spells","лечение ран","cure wounds"],["spells","волна грома","thunderwave"],["spells","маскировка","disguise self"],["spells","полёт","fly"],["spells","сотворение пламени","produce flame"],["spells","врата","gate"],["magic-items","кольцо защиты","ring of protection"],["magic-items","амулет здоровья","amulet of health"],["equipment","верёвка","rope","hempen rope","крюк-кошка","grappling hook"],["equipment","закрытый фонарь","фонарь с заслонкой","hooded lantern","lantern, hooded"]]};
+ function tavernAtlas(record, type){
+  const normal=value=>String(value??"").normalize("NFC").trim().toLocaleLowerCase("ru").replace(/ё/g,"е");
+  const names=[record.name,...(record.aliases||[])].map(normal);
+  for(const [sheet, cells] of Object.entries(tavernAtlases)){
+   const index=cells.findIndex(([category,...aliases])=>(category.split("/").includes(type)||
+    category==="origins"&&/[.]04-(races|characterorigins)-md[.]entry[.]/.test(record.id||"")||
+    category==="bestiary"&&record.type==="monster"||
+    category==="equipment"&&record.type==="armor")&&aliases.some(a=>names.includes(normal(a))));
+   if(index<0)continue;
+   const col=(index%4)*100/3,row=Math.floor(index/4)*100/3;
+   return '<figure class="tavern-engraving"><div class="tavern-engraving-image tavern-engraving-atlas tavern-engraving-atlas--'+sheet+'" style="background-position:'+col+'% '+row+'%" role="img" aria-label="'+escapeHtml('Чернильная гравюра: '+record.name)+'"></div></figure>';
+  }
+  return "";
+ }
+ function tavernEngraving(record){
+  const words=[record.name,...(record.aliases||[])].map(value=>String(value||"").trim().toLocaleLowerCase("ru"));
+  const type=categoryOf(record);
+  const isExact=(...names)=>names.some(name=>words.includes(name));
+  const code=(type==="origins"||/[.]04-(races|characterorigins)-md[.]entry[.]/.test(record.id||""))&&isExact("эльф","elf")?"elf":type==="classes"&&isExact("бард","bard")?"bard":isExact("рапира","rapier")&&type==="equipment"?"rapier":isExact("зелье лечения","зелье исцеления","potion of healing")&&(type==="equipment"||type==="magic-items"||record.type==="item")?"potion":"";
+  if(!code){const atlas=tavernAtlas(record,type);if(atlas)return atlas;return tavernFallbackEngraving(record,type);}
+  const descriptions={"elf":"Эльф в дорожном плаще","bard":"Бард с лютней","rapier":"Рапира с ажурной гардой","potion":"Флакон с красным зельем"};
+  return '<figure class="tavern-engraving"><div class="tavern-engraving-image tavern-engraving--'+code+'" role="img" aria-label="'+descriptions[code]+'"></div><figcaption class="tiny">Чернильная гравюра Tavern</figcaption></figure>';
+ }
  const ensureLoaded=async()=>{if(state.loaded)return state.records;if(state.loading){await new Promise(resolve=>{const check=()=>state.loaded||!state.loading?resolve():setTimeout(check,40);check()});return state.records}await load();return state.records};
-  window.tavernKnowledge={load:ensureLoaded,records:()=>state.records||[],categoryOf,categoryLabel,searchRecords:searchKnowledgeRecords,renderRecord:r=>{const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";return r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent,r.content?.markdown||null):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>'}};
+  window.tavernKnowledge={load:ensureLoaded,records:()=>state.records||[],categoryOf,categoryLabel,searchRecords:searchKnowledgeRecords,renderRecord:r=>{const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";return tavernEngraving(r)+(r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent,r.content?.markdown||null):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>')}};
  document.querySelector('[data-tab="knowledge"]').addEventListener("click",load);
 })();
 </script>
 <script>
 (() => {
-  if (!("serviceWorker" in navigator)) return;
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js", { scope: "./" })
       .then(registration => registration.update())
