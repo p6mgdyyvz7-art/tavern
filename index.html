@@ -266,6 +266,27 @@ let pendingBagSlot=null;
 try{const savedState=localStorage.getItem("tavern-state");hasExistingSave=savedState!==null;state=savedState?JSON.parse(savedState):structuredClone(defaultState)}catch(e){state=structuredClone(defaultState)}
 const defaultCombatState=()=>({currentHp:null,tempHp:0,deathSuccesses:0,deathFailures:0,initiativeRoll:null,turnResources:{action:false,bonus:false,reaction:false,movement:false},lastTurnSnapshot:null,spentHitDice:0,attacks:[],featureStates:{},lastFeatureAction:""});
 const normalizeCombatState=value=>{const x=value&&typeof value==="object"&&!Array.isArray(value)?value:{};const n=(v,d=0)=>Number.isFinite(Number(v))?Math.floor(Number(v)):d;const roll=x.initiativeRoll&&typeof x.initiativeRoll==="object"?{d20:n(x.initiativeRoll.d20),bonus:n(x.initiativeRoll.bonus),total:n(x.initiativeRoll.total)}:null;const snap=x.lastTurnSnapshot&&typeof x.lastTurnSnapshot==="object"?{effects:Array.isArray(x.lastTurnSnapshot.effects)?x.lastTurnSnapshot.effects:[],turnResources:x.lastTurnSnapshot.turnResources&&typeof x.lastTurnSnapshot.turnResources==="object"?x.lastTurnSnapshot.turnResources:{}}:null;return {currentHp:x.currentHp===null||x.currentHp===undefined?null:Math.max(0,n(x.currentHp)),tempHp:Math.max(0,n(x.tempHp)),deathSuccesses:Math.min(3,Math.max(0,n(x.deathSuccesses))),deathFailures:Math.min(3,Math.max(0,n(x.deathFailures))),initiativeRoll:roll,turnResources:{action:!!x.turnResources?.action,bonus:!!x.turnResources?.bonus,reaction:!!x.turnResources?.reaction,movement:!!x.turnResources?.movement},lastTurnSnapshot:snap,spentHitDice:Math.max(0,Math.min(20,n(x.spentHitDice))),classResources:x.classResources&&typeof x.classResources==="object"?Object.fromEntries(Object.entries(x.classResources).slice(0,30).map(([k,v])=>[k,{max:Math.max(0,n(v?.max)),current:Math.max(0,Math.min(Math.max(0,n(v?.max)),n(v?.current)))}])):{},spellSlotsUsed:x.spellSlotsUsed&&typeof x.spellSlotsUsed==="object"?Object.fromEntries(Object.entries(x.spellSlotsUsed).slice(0,10).map(([k,v])=>[String(k),Math.max(0,n(v))])):{},featureStates:x.featureStates&&typeof x.featureStates==="object"?Object.fromEntries(Object.entries(x.featureStates).slice(0,30).map(([k,v])=>[String(k),{active:!!v?.active,form:String(v?.form||"").slice(0,60)}])):{},lastFeatureAction:String(x.lastFeatureAction||"").slice(0,160),attacks:(Array.isArray(x.attacks)?x.attacks:[]).filter(a=>a&&typeof a==="object").slice(0,30).map(a=>({id:String(a.id||("custom-"+Math.random().toString(36).slice(2))),name:String(a.name||"Своя атака").slice(0,80),bonus:n(a.bonus),damage:String(a.damage||"").slice(0,40),damageType:String(a.damageType||"").slice(0,40),kind:"custom"}))};};
+// Reserve existing valid positions before placing older items that have no slot.
+const placeBagItems=(items,capacity)=>{
+ const occupied=new Set();
+ const placed=items.filter(item=>item&&typeof item==="object"&&!Array.isArray(item)).map(item=>{
+  const notBlank=(typeof item.slot==="number")||(typeof item.slot==="string"&&item.slot.trim()!=="");
+  const slot=notBlank?Number(item.slot):NaN;
+  if(Number.isInteger(slot)&&slot>=0&&slot<100&&!occupied.has(slot)){
+   occupied.add(slot);
+   return {...item,slot};
+  }
+  return {...item,slot:null};
+ });
+ let next=0;
+ for(const item of placed){
+  if(item.slot!==null)continue;
+  while(occupied.has(next))next++;
+  item.slot=next;occupied.add(next++);
+ }
+ const size=Math.min(100,Math.max(1,Math.floor(Number(capacity)||12)));
+ return {items:placed,capacity:placed.reduce((max,item)=>Math.max(max,item.slot+1),size)};
+};
 const normalizeState=raw=>{
  const source=raw&&typeof raw==="object"&&!Array.isArray(raw)?raw:{};
  const base=structuredClone(defaultState);
@@ -279,8 +300,7 @@ const normalizeState=raw=>{
   const id=Number(item.id);return {...item,id:Number.isFinite(id)?id:Date.now()+index,name:String(item.name||"Без названия"),emoji:String(item.emoji||"🎒"),qty:Math.min(Number.MAX_SAFE_INTEGER,Math.max(1,Math.floor(number(item.qty,1)))),weight:Math.max(0,number(item.weight,0)),ac:number(item.ac,0),description:String(item.description||"")};
  };
  const rawItems=Array.isArray(source.items)?source.items:base.items;
- const items=rawItems.map(normalizeItem).filter(Boolean);
- const occupiedSlots=new Set();items.forEach((item,index)=>{let slot=Number(item.slot);if(!Number.isInteger(slot)||slot<0||slot>=100||occupiedSlots.has(slot)){slot=0;while(occupiedSlots.has(slot)&&slot<100)slot++}item.slot=slot;occupiedSlots.add(slot)});
+ const {items,capacity}=placeBagItems(rawItems.map(normalizeItem).filter(Boolean),source.capacity??base.capacity);
  const rawEquipment=source.equipment&&typeof source.equipment==="object"&&!Array.isArray(source.equipment)?source.equipment:{};
  const equipment={...base.equipment,...rawEquipment};
  Object.keys(equipment).forEach(slot=>{const item=equipment[slot];equipment[slot]=item&&typeof item==="object"&&!Array.isArray(item)?normalizeItem(item,items.length+Object.keys(equipment).indexOf(slot)):null;if(equipment[slot])equipment[slot].qty=1});
@@ -288,10 +308,9 @@ const normalizeState=raw=>{
  const ensureUniqueId=item=>{let id=Number(item.id);if(!Number.isSafeInteger(id)||id<1||usedIds.has(id)){while(usedIds.has(nextId)&&nextId<Number.MAX_SAFE_INTEGER)nextId++;id=nextId++}item.id=id;usedIds.add(id)};
  items.forEach(ensureUniqueId);Object.values(equipment).filter(Boolean).forEach(ensureUniqueId);
  const number=(value,fallback)=>{const n=Number(value);return Number.isFinite(n)?n:fallback};
- const capacity=Math.max(items.reduce((m,x)=>Math.max(m,x.slot+1),0),Math.min(100,Math.max(1,Math.floor(number(source.capacity,base.capacity)))));
  const normalized={...base,...source,character:{...base.character,...character,name:String(character.name||base.character.name),class:String(character.class||base.character.class),level:Math.max(1,number(character.level,1)),experience:Math.max(0,Math.floor(number(character.experience,0))),combat:normalizeCombatState(character.combat),notes:String(character.notes||""),baseAC:number(character.baseAC,10),initiative:number(character.initiative,0),stats},capacity,stacking:true,items,equipment,effects:Array.isArray(source.effects)?source.effects.map(e=>({...e,category:e.category==="combat"||(!e.category&&e.unit==="ходов")?"combat":"character"})):[]};
  const rawSlots=Array.isArray(source.characters)?source.characters:[];
- const slots=rawSlots.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).slice(0,5).map((slot,index)=>({id:String(slot.id||"character-"+(index+1)),slot:Number.isInteger(Number(slot.slot))?Math.max(0,Math.min(4,Number(slot.slot))):index,character:slot.character&&typeof slot.character==="object"?{...slot.character,level:Math.max(1,number(slot.character.level,1)),experience:Math.max(0,Math.floor(number(slot.character.experience,0))),combat:normalizeCombatState(slot.character.combat)}:{...base.character},capacity:Math.max(1,Math.min(100,number(slot.capacity,12))),items:Array.isArray(slot.items)?slot.items:[],equipment:slot.equipment&&typeof slot.equipment==="object"?slot.equipment:structuredClone(base.equipment),effects:Array.isArray(slot.effects)?slot.effects.map(e=>({...e,category:e.category==="combat"||(!e.category&&e.unit==="ходов")?"combat":"character"})):[]}));
+ const slots=rawSlots.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).slice(0,5).map((slot,index)=>({id:String(slot.id||"character-"+(index+1)),slot:Number.isInteger(Number(slot.slot))?Math.max(0,Math.min(4,Number(slot.slot))):index,character:slot.character&&typeof slot.character==="object"?{...slot.character,level:Math.max(1,number(slot.character.level,1)),experience:Math.max(0,Math.floor(number(slot.character.experience,0))),combat:normalizeCombatState(slot.character.combat)}:{...base.character},...placeBagItems(Array.isArray(slot.items)?slot.items:[],slot.capacity),equipment:slot.equipment&&typeof slot.equipment==="object"?slot.equipment:structuredClone(base.equipment),effects:Array.isArray(slot.effects)?slot.effects.map(e=>({...e,category:e.category==="combat"||(!e.category&&e.unit==="ходов")?"combat":"character"})):[]}));
  if(!slots.length)slots.push({id:String(source.activeCharacterId||character.starterCharacterId||"character-1"),slot:0,character:normalized.character,capacity,items,equipment,effects:normalized.effects});
  normalized.characters=slots;
  normalized.activeCharacterId=String(source.activeCharacterId||slots[0].id);
@@ -1162,7 +1181,7 @@ document.getElementById("combat").addEventListener("click",event=>{
  if(button.id==="rollCombatDeathSave"){if(combat.currentHp!==0||combat.deathSuccesses>=3||combat.deathFailures>=3)return;const roll=1+Math.floor(Math.random()*20);if(roll===20){combat.currentHp=1;combat.deathSuccesses=0;combat.deathFailures=0;alert("Натуральная 20! Персонаж восстанавливает 1 хит.");}else if(roll===1)combat.deathFailures=Math.min(3,combat.deathFailures+2);else if(roll>=10)combat.deathSuccesses=Math.min(3,combat.deathSuccesses+1);else combat.deathFailures=Math.min(3,combat.deathFailures+1);save();return;}
  if(button.id==="resetCombatDeathSaves"){combat.deathSuccesses=0;combat.deathFailures=0;save();return;}
 
- if(button.dataset.rollAttack||button.dataset.rollDamage){const id=button.dataset.rollAttack||button.dataset.rollDamage,all=combatAttackProfiles(state.character,combat),attack=all.find(a=>a.id===id);if(!attack)return;const result=document.getElementById("attackResult-"+CSS.escape(id));if(button.dataset.rollAttack){const d20=1+Math.floor(Math.random()*20),total=d20+Number(attack.bonus||0);if(result)result.textContent="d20: "+d20+" "+(Number(attack.bonus)>=0?"+":"−")+" "+Math.abs(Number(attack.bonus||0))+" = "+total+(d20===20?" · Натуральная 20!":d20===1?" · Натуральная 1":"");}else{const expression=String(attack.damage||"").replace(/\s/g,"");if(/^\d+$/.test(expression)){if(result)result.textContent="Урон: "+Number(expression);return;}const match=expression.match(/^(\d{1,2})d(\d{1,3})([+-]\d{1,3})?$/i);if(!match)return alert("Формат урона: например 2d6+3.");const count=Number(match[1]),sides=Number(match[2]),mod=Number(match[3]||0);if(count<1||count>20||sides<2||sides>1000)return alert("Проверь формулу урона.");const rolls=Array.from({length:count},()=>1+Math.floor(Math.random()*sides)),total=Math.max(0,rolls.reduce((a,b)=>a+b,0)+mod);if(result)result.textContent="Урон: "+rolls.join(" + ")+(mod?(mod>0?" + ":" − ")+Math.abs(mod):"")+" = "+total;}return;}
+ if(button.dataset.rollAttack||button.dataset.rollDamage){const id=button.dataset.rollAttack||button.dataset.rollDamage,all=combatAttackProfiles(state.character,combat),attack=all.find(a=>a.id===id);if(!attack)return;const result=document.getElementById("attackResult-"+CSS.escape(id));if(button.dataset.rollAttack){const d20=1+Math.floor(Math.random()*20),total=d20+Number(attack.bonus||0);if(result)result.textContent="d20: "+d20+" "+(Number(attack.bonus)>=0?"+":"−")+" "+Math.abs(Number(attack.bonus||0))+" = "+total+(d20===20?" · Натуральная 20!":d20===1?" · Натуральная 1":"");}else{const expression=String(attack.damage||"").replace(/\s/g,"").replace(/[кК]/g,"d").replace(/−/g,"-");if(/^\d+$/.test(expression)){if(result)result.textContent="Урон: "+Number(expression);return;}const match=expression.match(/^(\d{1,2})d(\d{1,3})([+-]\d{1,3})?$/i);if(!match)return alert("Формат урона: например 2d6+3.");const count=Number(match[1]),sides=Number(match[2]),mod=Number(match[3]||0);if(count<1||count>20||sides<2||sides>1000)return alert("Проверь формулу урона.");const rolls=Array.from({length:count},()=>1+Math.floor(Math.random()*sides)),total=Math.max(0,rolls.reduce((a,b)=>a+b,0)+mod);if(result)result.textContent="Урон: "+rolls.join(" + ")+(mod?(mod>0?" + ":" − ")+Math.abs(mod):"")+" = "+total;}return;}
  if(button.dataset.castSpell!==undefined){
   const i=Number(button.dataset.castSpell),sp=[...(state.character.spellcasting?.cantrips||[]),...(state.character.spellcasting?.knownSpells||[])][i];if(!sp)return;
   const cost=spellCastingAvailability(state.character,combat,sp);if(!cost.available)return alert("Нет доступной ячейки для этого заклинания.");
@@ -1518,7 +1537,7 @@ render();
     if(state.starterCharacterDismissed||state.characters.some(x=>x.character?.starterCharacterId==="eiren-betweenstars"))return;
     const occupied=new Set(state.characters.map(x=>x.slot)),free=[0,1,2,3,4].find(index=>!occupied.has(index));
     if(free===undefined)return;
-    const id="eiren-betweenstars",entry={id,slot:free,character:starter.character,capacity:starter.capacity||12,items:starter.items||[],equipment:starter.equipment||defaultState.equipment,effects:[]};
+    const id="eiren-betweenstars",entry={id,slot:free,character:starter.character,...placeBagItems(Array.isArray(starter.items)?starter.items:[],starter.capacity),equipment:starter.equipment||defaultState.equipment,effects:[]};
     if(!hasExistingSave&&!hasSavedDuringSession&&state.character?.name==="Безымянный искатель"){
       state.characters=[];state.character=cloneData(starter.character);state.activeCharacterId=id;state.capacity=entry.capacity;state.items=cloneData(entry.items);state.equipment=cloneData(entry.equipment);state.effects=[];state.characters.push(entry);
     }else state.characters.push(entry);
