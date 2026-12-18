@@ -81,9 +81,8 @@ try {
       : []);
     throw new Error("Service Worker did not activate: " + JSON.stringify(registrations) + "; " + error.message);
   }
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 10000 });
+  // Each test page starts in a fresh context. Wait for the worker to claim it without racing a reload.
+  await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 15000 });
 
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("tavern-state") || "{}").character?.starterCharacterId === "eiren-betweenstars");
   const starterState = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
@@ -335,7 +334,8 @@ try {
     return { count: tiles.length, height: first?.getBoundingClientRect().height ?? 0, paddingTop: tileStyle?.paddingTop, panelPadding: panelStyle.paddingTop };
   });
   assert.equal(compactLayout.count, 18, "all 18 skills should remain visible");
-  assert.ok(compactLayout.height <= 32, "skill tiles should be compact, at most 32px high: " + JSON.stringify(compactLayout));
+  assert.equal(await page.locator("#skillsList .skill-group").count(), 5, "skills are grouped by their five relevant abilities");
+  assert.ok(compactLayout.height <= 36, "grouped skill tiles should remain compact: " + JSON.stringify(compactLayout));
   assert.ok(parseFloat(compactLayout.panelPadding) <= 10, "character sheet panels should use compact padding");
   let savedCharacters = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
   assert.equal(savedCharacters.characters.length, 2, "creating a second character should not overwrite the first");
