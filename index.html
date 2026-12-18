@@ -6,6 +6,14 @@
 <meta name="theme-color" content="#171915">
 <title>Tavern · помощник игрока</title>
 <style>
+.devotion-card{margin-top:12px;padding:10px 12px;border:1px solid #6f5c3a;border-radius:11px;background:#282519}
+.devotion-card h3{margin:0;color:var(--gold)}
+.devotion-card strong{overflow-wrap:anywhere}
+.devotion-oath{white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0 0}
+.workspace-devotion{display:block;width:100%;margin:0 0 9px;padding:6px 10px;text-align:left;background:#282519;color:#ead6a9;white-space:normal;overflow-wrap:anywhere}
+.devotion-matches{display:grid;gap:4px;margin:6px 0}
+.devotion-matches button{text-align:left;overflow-wrap:anywhere;min-height:40px}
+.devotion-matches .tiny{display:block}
 :root{--bg:#171915;--panel:#22251f;--panel2:#2b2f27;--line:#414638;--text:#eee9dc;--muted:#aaa995;--gold:#c8a96b;--green:#9da77b;--red:#c77d6e}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 button,input,textarea,select{font:inherit}button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:10px 13px;cursor:pointer}
@@ -214,6 +222,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 </section>
 <div id="appWorkspace" class="hidden">
  <div class="workspace-topbar"><button class="small" id="backToCharacters">← Все персонажи</button><strong id="workspaceCharacterName">Таверна</strong></div>
+ <button type="button" class="small hidden workspace-devotion" id="workspaceDevotion"></button>
 <nav class="tabs">
 <button class="tab active" data-tab="character"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.25"/><path d="M5 20v-1.6c0-2.7 3.2-4.9 7-4.9s7 2.2 7 4.9V20"/></svg><span>Персонаж</span></button>
 <button class="tab" data-tab="combat"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 16 1.5-5 7.7-7.7L21 3l-.3 3.8-7.7 7.7L8 16Zm-3-3 6 6M8 16l-4 4m-1 0 1 1 1-1"/></svg><span>Бой</span></button>
@@ -290,6 +299,12 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
   <div class="row between"><h2>Карточка персонажа</h2><button class="small" id="editChar">Изменить</button></div>
   <div class="actions"><button class="small" id="editAbilityScores">Изменить характеристики</button></div>
   <h3 id="charName">Безымянный искатель</h3><div class="muted" id="charMeta">Персонаж · Уровень 1</div><div class="tiny" id="characterBuildMeta" style="margin-top:5px"></div><div class="language-summary" id="characterLanguages" style="margin-top:8px"></div>
+  <section class="devotion-card" id="characterDevotion" aria-labelledby="characterDevotionTitle">
+   <div class="row between wrap"><h3 id="characterDevotionTitle">Вера и клятва</h3><button type="button" class="small" id="editDevotion">Записать</button></div>
+   <div id="devotionFaithLine" class="hidden"><span class="tiny">Почитает: </span><strong id="devotionFaithValue"></strong></div>
+   <div id="devotionOathLine" class="hidden"><span class="tiny">Личная клятва</span><p class="devotion-oath" id="devotionOathValue"></p></div>
+   <div class="tiny" id="devotionEmpty">Не записаны. Можно указать только веру или только клятву.</div>
+  </section>
   <div class="character-metrics-grid" id="characterMetrics" style="margin-top:12px">
    <div class="stat"><span>Класс брони</span><b id="ac">10</b></div>
    <div class="stat"><span>Инициатива</span><b id="initiative">+0</b></div>
@@ -603,8 +618,55 @@ function renderCharacterSlots(){
  root.querySelectorAll("[data-delete-character]").forEach(button=>button.onclick=()=>deleteTavernCharacter(button.dataset.deleteCharacter));
  root.querySelectorAll("[data-create-character]").forEach(button=>{button.addEventListener("click",event=>{event.preventDefault();openCharacterBuilderForSlot(Number(button.dataset.createCharacter))})});
 }
+function readDevotion(character){
+ const value=character?.devotion;
+ const str=(key,max)=>typeof value?.[key]==="string"?value[key].trim().slice(0,max):"";
+ return {faith:str("faith",120),faithId:str("faithId",140),oath:str("oath",1500)};
+}
+function renderDevotion(character){
+ const {faith,oath}=readDevotion(character);
+ const header=document.getElementById("workspaceDevotion");
+ header.classList.toggle("hidden",!faith&&!oath);
+ header.textContent=faith?"Почитает: "+faith:"Дал личную клятву";
+ document.getElementById("devotionFaithLine").classList.toggle("hidden",!faith);
+ document.getElementById("devotionOathLine").classList.toggle("hidden",!oath);
+ document.getElementById("devotionEmpty").classList.toggle("hidden",!!(faith||oath));
+ document.getElementById("devotionFaithValue").textContent=faith;
+ document.getElementById("devotionOathValue").textContent=oath;
+ document.getElementById("editDevotion").textContent=faith||oath?"Изменить":"Записать";
+}
+function openDevotionEditor(prefill=null){
+ const current=readDevotion(state.character);
+ let faithId=prefill?.id||current.faithId;
+ modal("Вера и клятва",'<form id="devotionForm"><div class="field"><label for="devotionFaithInput">Кому поклоняется герой</label><input id="devotionFaithInput" maxlength="120" type="text" autocomplete="off" placeholder="Например, Латандер" value="'+esc(prefill?.name||current.faith)+'"><div class="tiny">Начни вводить имя божества или веры из справочника либо впиши свой вариант.</div><div class="devotion-matches" id="devotionMatches"></div></div><div class="field"><label for="devotionOathInput">Личная клятва</label><textarea id="devotionOathInput" rows="4" maxlength="1500" placeholder="Клянусь защищать тех, кто не может защитить себя…">'+esc(current.oath)+'</textarea></div><p class="tiny">Любое поле можно оставить пустым. Это запись для отыгрыша, она не меняет подкласс или способности.</p><div class="actions"><button type="submit" class="primary" id="saveDevotion">Сохранить</button></div></form>');
+ const input=document.getElementById("devotionFaithInput"),matches=document.getElementById("devotionMatches");
+ const syncMatches=()=>{
+  const result=window.tavernKnowledge?.findFaith?.(input.value)||[];
+  matches.replaceChildren();
+  for(const record of result){
+   const b=document.createElement("button"),origin=document.createElement("span");
+   b.type="button";b.className="small";b.textContent=record.name;origin.className="tiny";origin.textContent=record.world;
+   b.appendChild(origin);b.onclick=()=>{input.value=record.name;faithId=record.id;matches.replaceChildren();document.getElementById("devotionOathInput").focus()};
+   matches.appendChild(b);
+  }
+ };
+ input.oninput=()=>{faithId="";syncMatches()};
+ document.getElementById("devotionForm").onsubmit=event=>{
+  event.preventDefault();
+  const c=state.character,previous=c.devotion,faith=input.value.trim().slice(0,120),oath=document.getElementById("devotionOathInput").value.trim().slice(0,1500);
+  if(faith||oath)c.devotion={faith,faithId:faith?faithId:"",oath};else delete c.devotion;
+  try{save(false)}catch(error){
+   if(previous===undefined)delete c.devotion;else c.devotion=previous;
+   snapshotActiveCharacter();return alert("Не удалось сохранить веру и клятву на этом устройстве.");
+  }
+  closeModal();renderDevotion(c);
+ };
+}
+document.getElementById("editDevotion").onclick=()=>openDevotionEditor();
+document.getElementById("workspaceDevotion").onclick=()=>openDevotionEditor();
 function render(){
  let c=state.character;
+ renderDevotion(c);
  document.getElementById("workspaceCharacterName").textContent=c.name||"Таверна";
  document.getElementById("charName").textContent=c.name;
  document.getElementById("charMeta").textContent=`${c.class} · Уровень ${c.level}`;
@@ -2673,8 +2735,9 @@ render();
    const {current:r,older}=card;
    if(r.lore){
     const l=r.lore;
-    $("knowledgeResults").innerHTML='<div class="panel"><button class="small" id="knowledgeBack">← К результатам</button><h3 style="margin-top:12px">'+escapeHtml(r.name)+'</h3><div class="library-item-meta">'+escapeHtml(faithWorlds[l.world].name+' · '+faithKinds[l.kind])+'</div><p>'+escapeHtml(r.summary)+'</p><p class="tiny">Другие названия: '+escapeHtml(r.aliases.join(", "))+'</p><p class="tiny">Источник: <a href="'+escapeHtml(l.url)+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(l.source)+'</a></p></div>';
-    $("knowledgeBack").onclick=render;return;
+    $("knowledgeResults").innerHTML='<div class="panel"><button class="small" id="knowledgeBack">← К результатам</button><h3 style="margin-top:12px">'+escapeHtml(r.name)+'</h3><div class="library-item-meta">'+escapeHtml(faithWorlds[l.world].name+' · '+faithKinds[l.kind])+'</div><p>'+escapeHtml(r.summary)+'</p><p class="tiny">Другие названия: '+escapeHtml(r.aliases.join(", "))+'</p><div class="actions"><button type="button" class="primary" id="chooseDevotionFromReference">Выбрать веру для героя</button></div><p class="tiny">Источник: <a href="'+escapeHtml(l.url)+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(l.source)+'</a></p></div>';
+    $("knowledgeBack").onclick=render;
+    $("chooseDevotionFromReference").onclick=()=>openDevotionEditor({name:r.name,id:r.id});return;
    }
    const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";
    const entryBody=r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent,r.content?.markdown||null):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>';
@@ -2854,7 +2917,15 @@ function tavernFallbackEngraving(record,category){
   return '<figure class="tavern-engraving"><div class="tavern-engraving-image tavern-engraving--'+code+'" role="img" aria-label="'+descriptions[code]+'"></div><figcaption class="tiny">Чернильная гравюра Tavern</figcaption></figure>';
  }
  const ensureLoaded=async()=>{if(state.loaded)return state.records;if(state.loading){await new Promise(resolve=>{const check=()=>state.loaded||!state.loading?resolve():setTimeout(check,40);check()});return state.records}await load();return state.records};
-  window.tavernKnowledge={load:ensureLoaded,records:()=>state.records||[],categoryOf,categoryLabel,searchRecords:searchKnowledgeRecords,renderArt:r=>{const art=tavernEngraving(r);return art.includes("tavern-vector-engraving")?"":art},renderRecord:r=>{const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";return tavernEngraving(r)+(r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent,r.content?.markdown||null):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>')}};
+  const findFaith=query=>{
+   const normalize=value=>normalizeKnowledgeQuery(value).normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+   const q=normalize(query);if(q.length<2)return [];
+   return faithRecords().map(r=>({r,names:[r.name,...r.aliases].map(normalize)}))
+    .map(({r,names})=>({r,rank:names.includes(q)?0:names.some(n=>n.startsWith(q))?1:names.some(n=>n.includes(q))?2:3}))
+    .filter(x=>x.rank<3).sort((a,b)=>a.rank-b.rank||a.r.name.localeCompare(b.r.name,"ru")).slice(0,6)
+    .map(({r})=>({name:r.name,id:r.id,world:faithWorlds[r.lore.world].name}));
+  };
+  window.tavernKnowledge={load:ensureLoaded,findFaith,records:()=>state.records||[],categoryOf,categoryLabel,searchRecords:searchKnowledgeRecords,renderArt:r=>{const art=tavernEngraving(r);return art.includes("tavern-vector-engraving")?"":art},renderRecord:r=>{const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";return tavernEngraving(r)+(r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent,r.content?.markdown||null):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>')}};
  document.querySelector('[data-tab="knowledge"]').addEventListener("click",load);
 })();
 </script>
