@@ -113,10 +113,15 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 #character .tiny,#character .muted,#character .stat span{color:#c3c0ac}
 #character .stat{border-color:transparent;background:#1a1d17}
 #character .stat b{color:#f5efdf;font-variant-numeric:tabular-nums}
-#character [data-ability="СИЛ"]{--ability:#f29389}#character [data-ability="ЛОВ"]{--ability:#a7d383}
-#character [data-ability="ТЕЛ"]{--ability:#e9ae72}#character [data-ability="ИНТ"]{--ability:#8dc5fb}
-#character [data-ability="МДР"]{--ability:#87d8c9}#character [data-ability="ХАР"]{--ability:#dab1fa}
-#character #stats .stat>span,#character #skillsList .skill-cell .skill-ability{color:var(--ability,#c3c0ac);font-weight:700}
+#character [data-ability="СИЛ"]{--ability-tile:#583934}
+#character [data-ability="ЛОВ"]{--ability-tile:#38492e}
+#character [data-ability="ТЕЛ"]{--ability-tile:#57402c}
+#character [data-ability="ИНТ"]{--ability-tile:#2c435b}
+#character [data-ability="МДР"]{--ability-tile:#2b4946}
+#character [data-ability="ХАР"]{--ability-tile:#4a385b}
+#character #stats .stat,#character #skillsList .skill-cell{background:var(--ability-tile,#1a1d17)}
+#character #stats .stat>span,#character #skillsList .skill-cell .skill-ability{color:#f5efdf;font-weight:700}
+#character #stats .stat>small{color:#e5dfce}
 #character #skillsList .stat.skill-cell{min-width:0;height:auto;min-height:34px;gap:6px;padding:4px 6px}
 #character #skillsList .skill-cell .skill-name{flex:1;min-width:0;color:#e5dfce;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
 #character #skillsList .skill-cell .skill-ability{font-size:9px;flex-shrink:0}
