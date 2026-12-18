@@ -114,12 +114,12 @@ try {
   assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")))).starterCharacterDismissed, true);
   await page.reload();
   await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 10000 });
-  await page.locator(".character-slot").filter({ hasText: "Безымянный искатель" }).locator("[data-open-character]").click();
-  assert.equal(await page.locator("#charName").innerText(), "Безымянный искатель", "dismissed Eiren must not return after reload");
-  assert.equal(await page.locator("#starterStoryPanel").isVisible(), false);
+  assert.equal(await page.locator("#characterSlotsCount").innerText(), "0 / 5", "a dismissed starter must leave the roster empty after reload");
+  assert.equal(await page.locator("#characterSlots [data-open-character]").count(), 0);
 
   // Tavern's original background presets must be selectable and saved as functional background snapshots.
-  await page.locator("#editChar").click();
+  await page.locator('[data-create-character="0"]').click();
+  await page.locator("#bdName").fill("Безымянный искатель");
   for (let step = 0; step < 3; step++) await page.locator("#builderNext").click();
   const backgroundPreset = page.locator("#bdBackgroundPreset");
   assert.ok(await backgroundPreset.locator("option").count() >= 16, "the builder should offer at least 15 original Tavern backgrounds");
