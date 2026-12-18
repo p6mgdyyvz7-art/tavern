@@ -146,6 +146,18 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 #bag #equipment .equip{min-height:48px;min-width:0;gap:2px;text-align:left;padding:5px 6px;justify-content:center}
 #bag #equipment .equip .name{font-size:10px}
 #bag #equipment .equip .item{font-size:11px;overflow-wrap:anywhere}
+.bag-wallet{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.bag-wallet h3{color:var(--gold);margin-bottom:3px}
+.wallet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(139px,100%),1fr));gap:8px;margin-top:8px}
+.wallet-coin{min-width:0;padding:7px;border:1px solid var(--line);border-radius:10px;background:#1a1d17}
+.wallet-label{display:flex;align-items:center;min-height:32px;font-size:13px;font-weight:650;margin-bottom:4px;padding:0 2px}
+.wallet-coin[data-wallet-coin="gold"] .wallet-label{color:#e1c085}
+.wallet-coin[data-wallet-coin="silver"] .wallet-label{color:#d2d6d5}
+.wallet-coin[data-wallet-coin="copper"] .wallet-label{color:#efb292}
+.wallet-grid input.wallet-name{padding:0 5px;width:100%;min-width:0;min-height:32px;font-size:16px}
+.wallet-controls{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:3px}
+.wallet-controls button{padding:0;min-height:44px;font-size:21px}
+.wallet-controls input{width:100%;min-width:0;min-height:44px;padding:0 2px;font-size:16px;text-align:center;font-variant-numeric:tabular-nums}
 #bag #gearAC{color:var(--gold);font-variant-numeric:tabular-nums}
 @media(min-width:650px){#bag #equipment{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:480px){#appWorkspace .tabs{gap:4px}#appWorkspace .tab{font-size:clamp(10px,2.9vw,13px);padding:9px 5px}}
@@ -296,6 +308,11 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
   <div class="row between"><h2>Сумка</h2><button class="primary" id="addItem">＋ Добавить предмет</button></div>
   <div class="row between tiny"><span>Единая сетка предметов</span><span id="capacityLabel">12 клеток</span></div>
   <div class="inventory" id="inventory" style="margin-top:12px"></div><div class="tiny" style="margin-top:8px">Перетащи предмет на другую ячейку. На телефоне коснись предмета, затем ячейки назначения. Повторное касание выбранного предмета открывает его карточку.</div>
+  <section class="bag-wallet" aria-labelledby="walletTitle">
+   <h3 id="walletTitle">Кошелёк</h3>
+   <div class="tiny">Впиши сумму или меняй её кнопками по одной монете.</div>
+   <div class="wallet-grid" id="walletGrid"></div>
+  </section>
   <div class="row between" style="margin-top:12px"><span class="tiny">Вес сумки</span><b id="weightLabel">0 кг</b></div>
   <div class="tiny">Нажми на предмет, чтобы посмотреть его описание и действия. В этой версии предметы можно перемещать между сумкой и экипировкой через карточку предмета.</div>
  </div>
@@ -356,6 +373,17 @@ const placeBagItems=(items,capacity)=>{
  const size=Math.min(100,Math.max(1,Math.floor(Number(capacity)||12)));
  return {items:placed,capacity:placed.reduce((max,item)=>Math.max(max,item.slot+1),size)};
 };
+const walletCoins=[["gold","Золото"],["silver","Серебро"],["copper","Медяки"],["custom","Своя валюта"]];
+const walletMax=999999999;
+const walletAmount=value=>{
+ const v=(typeof value==="string"||typeof value==="number")?String(value).trim():"";
+ return /^\d+$/.test(v)?Math.min(walletMax,Number(v)):0;
+};
+const normalizeWallet=value=>({
+ gold:walletAmount(value?.gold),silver:walletAmount(value?.silver),
+ copper:walletAmount(value?.copper),custom:walletAmount(value?.custom),
+ customName:typeof value?.customName==="string"?value.customName.trim().slice(0,28):""
+});
 const normalizeState=raw=>{
  const source=raw&&typeof raw==="object"&&!Array.isArray(raw)?raw:{};
  const base=structuredClone(defaultState);
@@ -395,7 +423,7 @@ const snapshotActiveCharacter=()=>{
  const slot={id,slot:existing?.slot??Math.max(0,...state.characters.map(x=>Number(x.slot)||0))+1,character:cloneData(state.character),capacity:state.capacity,items:cloneData(state.items),equipment:cloneData(state.equipment),effects:cloneData(state.effects)};
  if(existing)Object.assign(existing,slot);else if(state.characters.length<5)state.characters.push(slot);
 };
-const save=()=>{hasSavedDuringSession=true;snapshotActiveCharacter();localStorage.setItem("tavern-state",JSON.stringify(state));render()};
+const save=(renderView=true)=>{snapshotActiveCharacter();localStorage.setItem("tavern-state",JSON.stringify(state));hasSavedDuringSession=true;if(renderView!==false)render()};
 const exportTavernSave=async()=>{
  snapshotActiveCharacter();
  const filename="tavern-save-"+new Date().toISOString().slice(0,10)+".json";
@@ -533,6 +561,7 @@ function render(){
  document.getElementById("stats").innerHTML=Object.entries(c.stats).map(([k])=>{let v=derivedCharacter(c).stats[k],bonus=effectBonus("stat:"+k),mod=Math.floor((v-10)/2);return `<div class="stat" data-ability="${esc(k)}"><span>${esc(k)}</span><b>${v}</b><small>${mod>=0?"+":""}${mod}${bonus?` · ${bonus>0?"+":""}${bonus} эфф.`:""}</small></div>`}).join("");
  document.getElementById("skillsList").innerHTML=renderGroupedSkills(derived.skills);
  document.getElementById("inventory").innerHTML=Array.from({length:state.capacity},(_,i)=>{let it=state.items.find(x=>x.slot===i);return `<div class="slot ${it?"filled":""} ${selectedBagId===it?.id?"selected":""}" data-id="${it?it.id:""}" data-slot="${i}" draggable="${!!it}">${it?`<span class="emoji">${esc(it.emoji)}</span><strong>${esc(it.name)}</strong><small>× ${it.qty}</small>`:`<span class="muted">＋</span><small>Пусто</small>`}</div>`}).join("");
+ renderWallet();
  document.getElementById("capacityLabel").textContent=state.capacity+" клеток";
  document.getElementById("weightLabel").textContent=weight().toFixed(2)+" кг";
  document.getElementById("bagWeight").textContent=weight().toFixed(2)+" кг";
@@ -1701,6 +1730,63 @@ document.getElementById("combat").addEventListener("click",event=>{
  if(button.id==="longCombatRest"){classCombatResourceDefinitions(state.character).filter(d=>d.rest==="short"||d.rest==="long").forEach(d=>{combatResourceState(combat,d).current=d.max});combat.monkStunningStrikeUsed=false;Object.values(combat.featureStates||{}).forEach(feature=>{if(feature&&typeof feature==="object")feature.active=false});combat.spellSlotsUsed={};const level=Math.max(1,Number(state.character.level)||1),regain=Math.max(1,Math.floor(level/2));combat.spentHitDice=Math.max(0,combat.spentHitDice-regain);combat.currentHp=derivedCharacter(state.character).hp;combat.tempHp=0;combat.deathSuccesses=0;combat.deathFailures=0;combat.turnResources={action:false,bonus:false,reaction:false,movement:false};combat.initiativeRoll=null;save();return;}
  if(button.id==="spendCombatHitDice"){const available=Math.max(0,(Number(state.character.level)||1)-(combat.spentHitDice||0)),amount=Number(document.getElementById("combatHitDiceAmount").value),die=derivedCharacter(state.character).die,con=derivedCharacter(state.character).mod("ТЕЛ"),maxHp=derivedCharacter(state.character).hp;if(!Number.isInteger(amount)||amount<1||amount>available||!die||combat.currentHp===null)return alert("Проверь количество доступных костей хитов.");const rolls=Array.from({length:amount},()=>1+Math.floor(Math.random()*die)),healing=rolls.reduce((sum,n)=>sum+Math.max(0,n+con),0);combat.currentHp=Math.min(maxHp,combat.currentHp+healing);combat.spentHitDice+=amount;document.getElementById("combatHitDieResult").textContent=rolls.join(" + ")+(con?(con>0?" + ":" − ")+Math.abs(con)+" × "+amount:"")+" = "+healing;save();return;}
  
+});
+const walletGrid=document.getElementById("walletGrid");
+walletGrid.innerHTML=walletCoins.map(([key,label])=>`
+ <div class="wallet-coin" data-wallet-coin="${key}">
+  ${key==="custom"?'<input class="wallet-label wallet-name" id="walletCustomName" type="text" maxlength="28" placeholder="Своя валюта" aria-label="Название своей валюты">':`<label class="wallet-label" for="wallet-${key}">${label}</label>`}
+  <div class="wallet-controls">
+   <button type="button" data-wallet-delta="-1" aria-label="${label}: убавить одну монету">−</button>
+   <input id="wallet-${key}" aria-label="${label}: количество" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="9" value="0">
+   <button type="button" data-wallet-delta="1" aria-label="${label}: прибавить одну монету">+</button>
+  </div>
+ </div>`).join("");
+const walletName=document.getElementById("walletCustomName");
+function renderWallet(){
+ const wallet=normalizeWallet(state.character.wallet);
+ walletName.value=wallet.customName;
+ for(const [key,label] of walletCoins){
+  const cell=walletGrid.querySelector(`[data-wallet-coin="${key}"]`);
+  const named=key==="custom"?(wallet.customName||label):label;
+  const amount=document.getElementById("wallet-"+key);
+  amount.value=String(wallet[key]);
+  amount.setAttribute("aria-label",named+": количество");
+  cell.querySelector('[data-wallet-delta="-1"]').setAttribute("aria-label",named+": убавить одну монету");
+  cell.querySelector('[data-wallet-delta="1"]').setAttribute("aria-label",named+": прибавить одну монету");
+ }
+}
+function setWalletValue(key,value){
+ const previous=state.character.wallet;
+ const wallet=normalizeWallet(previous);
+ const next=normalizeWallet({...wallet,[key]:value});
+ if(next[key]!==wallet[key]){
+  state.character.wallet=next;
+  try{save(false)}catch(error){
+   if(previous===undefined)delete state.character.wallet;else state.character.wallet=previous;
+   snapshotActiveCharacter();alert("Не удалось сохранить кошелёк на этом устройстве.");
+  }
+ }
+ renderWallet();
+}
+walletName.addEventListener("change",()=>setWalletValue("customName",walletName.value));
+for(const [key] of walletCoins){
+ const input=document.getElementById("wallet-"+key);
+ input.addEventListener("focus",()=>input.select());
+ input.addEventListener("change",()=>{
+  const text=input.value.trim();
+  if(text&&!/^\d+$/.test(text)){renderWallet();return}
+  setWalletValue(key,text);
+ });
+}
+walletGrid.addEventListener("keydown",event=>{
+ if(event.key==="Enter"&&event.target.matches("input")){event.preventDefault();event.target.blur()}
+});
+walletGrid.addEventListener("click",event=>{
+ const button=event.target.closest("[data-wallet-delta]");if(!button)return;
+ if(walletGrid.contains(document.activeElement)&&document.activeElement.matches("input"))document.activeElement.blur();
+ const key=button.closest("[data-wallet-coin]").dataset.walletCoin;
+ const amount=normalizeWallet(state.character.wallet)[key];
+ setWalletValue(key,Math.max(0,amount+Number(button.dataset.walletDelta)));
 });
 render();
 </script>
