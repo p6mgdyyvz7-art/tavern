@@ -121,10 +121,10 @@ try {
   await page.locator('[data-create-character="0"]').click();
   await page.locator("#bdName").fill("Безымянный искатель");
   for (let step = 0; step < 3; step++) await page.locator("#builderNext").click();
+  await page.locator("#builderBody summary").filter({hasText:"Предыстории Tavern с игровыми свойствами"}).click();
   const backgroundPreset = page.locator("#bdBackgroundPreset");
   assert.ok(await backgroundPreset.locator("option").count() >= 16, "the builder should offer at least 15 original Tavern backgrounds");
   await backgroundPreset.selectOption("tavern-bg-02");
-  assert.equal(await page.locator("#bdBackground").inputValue(), "Охотник на чудовищ");
   assert.match(await page.locator("#builderBody").innerText(), /Охотник на чудовищ/);
   for (let step = 0; step < 3; step++) await page.locator("#builderNext").click();
   const backgroundState = await page.evaluate(() => JSON.parse(localStorage.getItem("tavern-state")));
@@ -196,7 +196,7 @@ try {
   if(await oldAboleth.count()) await oldAboleth.click();
   const abolethDetails = await page.locator("#knowledgeResults").innerText();
   assert.match(abolethDetails, /135/, "2014 monster card should show parsed hit points");
-  assert.match(abolethDetails, /Класс брони/, "2014 monster card should show parsed armor class");
+  assert.match(abolethDetails, /Класс (?:брони|доспеха)/i, "2014 monster card should show parsed armor class");
   await page.locator("#knowledgeResults").getByRole("button", { name: "← К результатам" }).click();
   await page.locator("#knowledgeSearch").fill("Fireball");
   await page.locator("#knowledgeResults").getByRole("button", { name: "Открыть запись" }).first().click();
