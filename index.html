@@ -87,6 +87,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 .character-metrics-grid>.stat{min-width:0;min-height:62px;padding:7px 8px;display:flex;flex-direction:column;justify-content:center;gap:3px}
 .character-metrics-grid>.stat>span{font-size:11px;line-height:1.15;color:var(--muted)}
 .character-metrics-grid>.stat>b{font-size:19px;line-height:1.1}
+.character-metrics-grid>.initiative-metric{align-items:center;font:inherit;cursor:pointer}.initiative-metric small{color:var(--gold);font-size:11px;line-height:1.15}.initiative-metric:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .character-metrics-grid #editSpeed{align-self:flex-start;padding:2px 6px;font-size:10px;min-height:22px}
 @media(max-width:420px){.character-metrics-grid{gap:5px}.character-metrics-grid>.stat{padding:6px;min-height:58px}.character-metrics-grid>.stat>b{font-size:17px}}
 .language-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}.language-option{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid var(--line);border-radius:10px;font-size:13px}.language-option input{width:auto}.language-option small{display:block;color:var(--muted);font-size:10px}.language-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.language-chips .builder-pill{font-size:11px}@media(max-width:420px){.language-options{grid-template-columns:1fr}}
@@ -307,7 +308,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
   </section>
   <div class="character-metrics-grid" id="characterMetrics" style="margin-top:12px">
    <div class="stat"><span>Класс брони</span><b id="ac">10</b></div>
-   <div class="stat"><span>Инициатива</span><b id="initiative">+0</b></div>
+   <button type="button" class="stat initiative-metric" id="editInitiative" aria-label="Изменить инициативу"><span>Инициатива</span><b id="initiative">+0</b><small>Изменить</small></button>
    <div class="stat"><span>Максимум хитов</span><b id="metricHp">—</b></div>
    <div class="stat"><span>Бонус мастерства</span><b id="metricProf">+2</b></div>
    <div class="stat"><span>Кость хитов</span><b id="metricHitDie">—</b></div>
@@ -688,9 +689,10 @@ function render(){
   document.getElementById("saveSpeed").onclick=()=>{const value=Number(document.getElementById("speedValue").value),unit=document.getElementById("speedUnit").value;if(!Number.isFinite(value)||value<0||value>999)return alert("Укажи скорость от 0 до 999.");state.character.speedSetting={value,unit};closeModal();save()};
  };
 
- const initiative=derivedCharacter(c).mod("ЛОВ")+(Number(c.initiative)||0)+effectBonus("initiative");
+ const initiative=initiativeParts(c,derived).total;
  const armorClass=armorClassValue();
- document.getElementById("initiative").textContent=(initiative>=0?"+":"")+initiative;
+ document.getElementById("initiative").textContent=initiativeSigned(initiative);
+ document.getElementById("editInitiative").onclick=editCharacterInitiative;
  document.getElementById("ac").textContent=armorClass;
  document.getElementById("gearAC").textContent=armorClass;
  const notesInput=document.getElementById("characterNotes");if(notesInput&&notesInput!==document.activeElement)notesInput.value=c.notes||"";
@@ -827,7 +829,7 @@ function renderCombat(){
  document.getElementById("combatHpMax").textContent=maxHp===null?"—":maxHp;
  document.getElementById("combatTempHpLabel").textContent="Временные хиты: "+(combat.tempHp||0);
  document.getElementById("combatHpStatus").textContent=current===null?"Максимум не определён":current<=0?(combat.deathSuccesses>=3?"Стабилизирован":combat.deathFailures>=3?"Погиб":"При смерти"):current<=Math.max(1,Math.floor((maxHp||1)/4))?"Ранен":"В строю";
- const initiativeBonus=derived.mod("ЛОВ")+(Number(c.initiative)||0)+effectBonus("initiative");
+ const initiativeBonus=initiativeParts(c,derived).total;
  document.getElementById("combatInitBonus").textContent=(initiativeBonus>=0?"+":"")+initiativeBonus;
  document.getElementById("combatInitResult").textContent=combat.initiativeRoll?combat.initiativeRoll.d20+" "+(combat.initiativeRoll.bonus>=0?"+ ":"− ")+Math.abs(combat.initiativeRoll.bonus)+" = "+combat.initiativeRoll.total:"Бросок ещё не сделан";
  document.querySelectorAll("[data-turn-resource]").forEach(button=>{const key=button.dataset.turnResource,used=!!combat.turnResources[key];button.classList.toggle("used",used);button.setAttribute("aria-pressed",String(used));button.textContent=({action:"Действие",bonus:"Бонусное действие",reaction:"Реакция",movement:"Перемещение"})[key]+(used?" · использовано":" · доступно")});
@@ -860,6 +862,38 @@ function renderCombat(){
  const renderEffectCards=(category)=>{const list=state.effects.filter(e=>(e.category||"character")===category);return list.length?list.map(e=>'<div class="effect"><div class="row between"><div><b>'+esc(e.name)+'</b><div class="effect-kind">'+esc(effectKindLabel(e.kind))+'</div></div><button class="small danger" data-effect-end="'+e.id+'">Завершить</button></div><p>'+esc(e.description||"Без описания")+'</p>'+((e.modifiers||[]).length?'<div class="tiny">Изменения: '+e.modifiers.map(m=>esc(modifierTargetLabel(m.target))+' '+(Number(m.amount)>0?"+":"")+(Number(m.amount)||0)).join(" · ")+'</div>':"")+'<div class="row between"><span class="tiny">Осталось: '+Number(e.remaining||0)+' '+esc(e.unit||"ходов")+'</span><div class="row"><button class="small" data-effect-dec="'+e.id+'">−</button><button class="small" data-effect-inc="'+e.id+'">＋</button></div></div></div>').join(""):'<span class="muted">Пока нет эффектов.</span>'};
 document.getElementById("combatEffects").innerHTML=renderEffectCards("combat");
 document.getElementById("characterEffectsList").innerHTML=renderEffectCards("character");
+}
+function initiativeSigned(value){return value>=0?"+"+value:String(value)}
+function initiativeParts(c=state.character,derived=derivedCharacter(c)){
+ const dex=derived.mod("ЛОВ"),manual=Number(c.initiative)||0;
+ const relics=relicBonus("initiative",c),effects=effectBonus("initiative",c)-relics;
+ return {score:derived.stats["ЛОВ"],dex,manual,relics,effects,total:dex+manual+effects+relics};
+}
+function editCharacterInitiative(){
+ const c=state.character,parts=initiativeParts(c);
+ const row=(label,value)=>'<div class="row between"><span>'+label+'</span><b>'+initiativeSigned(value)+'</b></div>';
+ modal("Инициатива",'<form id="initiativeForm"><div class="builder-summary">'+row("Ловкость ("+parts.score+")",parts.dex)+row("Активные эффекты",parts.effects)+row("Реликвии при себе",parts.relics)+'</div><div class="field"><label for="initiativeAdjustment">Ручная поправка</label><input id="initiativeAdjustment" type="number" step="1" required value="'+parts.manual+'" aria-describedby="initiativeHelp"><div class="tiny" id="initiativeHelp">Поставь 0, если отдельной поправки нет. Ловкость и эффекты учитываются автоматически.</div></div><div class="row between"><strong>Итого к броску</strong><output id="initiativePreview" for="initiativeAdjustment" aria-live="polite">'+initiativeSigned(parts.total)+'</output></div><div class="actions"><button type="submit" class="primary" id="saveInitiative">Сохранить</button></div></form>');
+ const form=document.getElementById("initiativeForm"),input=document.getElementById("initiativeAdjustment"),preview=document.getElementById("initiativePreview"),button=document.getElementById("saveInitiative");
+ const valid=()=>input.validity.valid&&Number.isSafeInteger(input.valueAsNumber);
+ input.addEventListener("input",()=>{
+  button.disabled=!valid();
+  preview.textContent=valid()?initiativeSigned(parts.dex+parts.effects+parts.relics+input.valueAsNumber):"—";
+ });
+ form.addEventListener("submit",e=>{
+  e.preventDefault();
+  if(!valid()||state.character!==c)return;
+  const previous=c.initiative;
+  c.initiative=input.valueAsNumber;
+  try{save(false)}catch{
+   c.initiative=previous;
+   snapshotActiveCharacter();
+   alert("Не удалось сохранить поправку. Старое значение осталось.");
+   return;
+  }
+  closeModal();
+  render();
+  document.getElementById("editInitiative").focus({preventScroll:true});
+ });
 }
 function modal(title,body){document.getElementById("modalRoot").innerHTML=`<div class="modalback" id="back"><div class="modal"><div class="row between"><h2>${title}</h2><button class="small" id="closeModal">✕</button></div>${body}</div></div>`;document.getElementById("closeModal").onclick=closeModal;document.getElementById("back").onclick=e=>{if(e.target.id==="back")closeModal()}}
 function closeModal(){document.getElementById("modalRoot").innerHTML="";pendingBagSlot=null}
@@ -1481,7 +1515,7 @@ function renderCharacterBuilder(scrollTop=false){
    +'<div class="field"><label for="bdStoryIdea">Идея для истории · без изменения правил</label><p class="tiny">Готовый текст можно вставить и переписать под своего героя.</p><div class="builder-field-actions"><select id="bdStoryIdea"><option value="">Выбери идею</option>'+stories.map(([title],i)=>'<option value="'+i+'">'+esc(title)+'</option>').join("")+'</select><button type="button" id="bdUseStory">Вставить в черновик</button></div></div>'
    +'<div class="field"><label for="bdBiography">Твоя история</label><textarea id="bdBiography" rows="9" placeholder="Напиши свою историю или выбери заготовку…">'+esc(d.biography??b.backgroundChoice?.content?.markdown??"")+'</textarea></div>'+backgroundAbilityChoicesHtml();
  }
- if(builderStep===4)body='<h3>Характеристики</h3><div class="builder-grid">'+Object.entries(d.stats||{}).map(([k,v])=>field(esc(k),"bdStat_"+k,v,"number")).join("")+'</div><div class="builder-summary"><b>Черты (Feats)</b><div>'+ (b.feats.length?b.feats.map((f,i)=>'<div class="row between reference-result"><span>'+esc(f.name)+'</span><button class="small danger" data-remove-feat="'+i+'">Убрать</button></div>').join(""):"Пока не выбраны")+'</div><div class="tiny">Черты D&D являются отдельным каталогом, не расовыми или классовыми особенностями.</div></div><div class="builder-field-actions"><button type="button" class="primary" id="bdBrowseFeat">Выбрать черту</button></div>'+field("Базовый КД","bdAC",d.baseAC||10,"number")+field("Инициатива","bdInit",d.initiative||0,"number");
+ if(builderStep===4)body='<h3>Характеристики</h3><div class="builder-grid">'+Object.entries(d.stats||{}).map(([k,v])=>field(esc(k),"bdStat_"+k,v,"number")).join("")+'</div><div class="builder-summary"><b>Черты (Feats)</b><div>'+ (b.feats.length?b.feats.map((f,i)=>'<div class="row between reference-result"><span>'+esc(f.name)+'</span><button class="small danger" data-remove-feat="'+i+'">Убрать</button></div>').join(""):"Пока не выбраны")+'</div><div class="tiny">Черты D&D являются отдельным каталогом, не расовыми или классовыми особенностями.</div></div><div class="builder-field-actions"><button type="button" class="primary" id="bdBrowseFeat">Выбрать черту</button></div>'+field("Базовый КД","bdAC",d.baseAC||10,"number")+field("Поправка к инициативе","bdInit",d.initiative||0,"number");
  if(builderStep===5)body='<div class="builder-summary"><b>'+esc(d.name||"Безымянный искатель")+'</b><div>'+esc(b.speciesChoice?.name||d.species||"Раса не выбрана")+' · '+esc(b.classChoice?.name||d.class||"Класс не выбран")+' · '+esc(b.backgroundChoice?.name||d.background||"Предыстория не выбрана")+'</div><div class="tiny">Уровень '+(Number(d.level)||1)+' · редакция '+(b.rulesetId==="dnd5e-2024"?"2024":"2014")+'</div></div><div class="builder-summary"><b>Расчёт персонажа</b><div>Максимум хитов: <b>'+(derived.hp??"не определён")+'</b> · Бонус мастерства: <b>+'+derived.prof+'</b> · Кость хитов: <b>'+(derived.die?"d"+derived.die:"не определена")+'</b></div><div class="tiny">Спасброски: '+(derived.saves.length?derived.saves.map(x=>esc(x.name)+" "+(x.value>=0?"+":"")+x.value).join(" · "):"Не рассчитаны") +'</div><div class="tiny">Классовые умения: '+(derived.classFeatures.length?derived.classFeatures.map(x=>"Ур. "+x.level+": "+esc(x.text)).join(" · "):"Нет данных") +'</div></div><h3>Черты</h3>'+(b.feats.length?b.feats.map(f=>'<div class="reference-result"><b>'+esc(f.name)+'</b><div class="tiny">'+esc(f.summary||"")+'</div></div>').join(""):'<p class="muted">Черты пока не выбраны.</p>')+'<p class="tiny">Сохранено снимков записей справочника: '+b.references.length+'.</p><div class="field"><label>Предыстория персонажа · финальная редакция</label><textarea id="bdBiographyFinal" rows="12" placeholder="История твоего героя...">'+esc(d.biography??b.backgroundChoice?.content?.markdown??"")+'</textarea><div class="tiny">Это текст, который останется в листе персонажа. Можешь внести последние изменения перед сохранением.</div></div><div class="field"><label>Заметки</label><textarea id="bdNotesFinal">'+esc(d.notes||"")+'</textarea></div>';
  const steps=builderStepNames.map((name,i)=>'<button type="button" class="builder-step '+(i===builderStep?"active":"")+'" data-builder-step="'+i+'" '+(i===builderStep?'aria-current="step"':'')+'>'+(i+1)+'. '+name+'</button>').join("");
  const screen=document.getElementById("builderScreen"),wasHidden=screen.classList.contains("hidden");
@@ -1934,7 +1968,7 @@ document.getElementById("combat").addEventListener("click",event=>{
  const hpAction=button.dataset.combatHp;
  if(hpAction){const amount=Number(document.getElementById("combatHpAmount").value);if(!Number.isSafeInteger(amount)||amount<1||amount>9999)return alert("Укажи целое число от 1 до 9999.");const maxHp=derivedCharacter(state.character).hp;if(combat.currentHp===null)combat.currentHp=maxHp===null?0:maxHp;if(hpAction==="damage"){const absorbed=Math.min(combat.tempHp,amount);combat.tempHp-=absorbed;combat.currentHp=Math.max(0,combat.currentHp-(amount-absorbed));}else{const wasDown=combat.currentHp<=0;combat.currentHp=Math.min(maxHp===null?Number.MAX_SAFE_INTEGER:maxHp,combat.currentHp+amount);if(wasDown&&combat.currentHp>0){combat.deathSuccesses=0;combat.deathFailures=0;}}save();return;}
  if(button.id==="setCombatTempHp"){const amount=Number(document.getElementById("combatTempHpAmount").value);if(!Number.isSafeInteger(amount)||amount<0||amount>9999)return alert("Укажи целое число от 0 до 9999.");if(amount===0)combat.tempHp=0;else if(amount>combat.tempHp)combat.tempHp=amount;save();return;}
- if(button.id==="rollCombatInitiative"){const bonus=derivedCharacter(state.character).mod("ЛОВ")+(Number(state.character.initiative)||0)+effectBonus("initiative"),d20=1+Math.floor(Math.random()*20);combat.initiativeRoll={d20,bonus,total:d20+bonus};save();return;}
+ if(button.id==="rollCombatInitiative"){const bonus=initiativeParts(state.character).total,d20=1+Math.floor(Math.random()*20);combat.initiativeRoll={d20,bonus,total:d20+bonus};save();return;}
  if(button.id==="resetCombatInitiative"){combat.initiativeRoll=null;save();return;}
  if(button.dataset.turnResource){const key=button.dataset.turnResource;combat.turnResources[key]=!combat.turnResources[key];save();return;}
  if(button.id==="endCombatTurn"){combat.lastTurnSnapshot={effects:cloneData(state.effects.filter(e=>(e.category||"character")==="combat")),turnResources:cloneData(combat.turnResources)};state.effects=state.effects.map(e=>(e.category||"character")==="combat"&&e.unit==="ходов"?{...e,remaining:Math.max(0,Number(e.remaining||0)-1)}:e).filter(e=>e.remaining>0);combat.turnResources={action:false,bonus:false,reaction:false,movement:false};combat.monkStunningStrikeUsed=false;save();return;}
