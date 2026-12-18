@@ -46,7 +46,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 .item-card,.armor-card{border:1px solid var(--line);border-radius:11px;padding:12px;background:#191c17}.item-facts,.armor-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}.item-facts>div,.armor-facts>div{border:1px solid var(--line);border-radius:9px;padding:9px}.item-facts span,.armor-facts span{display:block;color:var(--muted);font-size:11px}.item-facts b,.armor-facts b{display:block;color:var(--gold);font-size:14px;margin-top:3px}.item-description,.armor-description{font-size:14px;line-height:1.55;margin-top:12px}.item-source summary,.armor-source summary{color:var(--muted);cursor:pointer;font-size:12px;margin-top:12px}@media(max-width:420px){.monster-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* Character builder and always-available reference browser */
-.builder-modal{max-width:760px!important;max-height:92vh!important}.builder-steps{display:flex;gap:6px;overflow:auto;padding:8px 0}.builder-step{white-space:nowrap;font-size:12px;padding:7px 9px}.builder-step.active{border-color:var(--gold);color:var(--gold)}.builder-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.builder-summary{padding:10px;border:1px solid var(--line);border-radius:10px;background:#191c17;margin:8px 0}.reference-overlay{position:fixed;inset:0;background:#10120fee;z-index:40;display:flex;align-items:flex-end;justify-content:center;padding:10px}.reference-drawer{width:100%;max-width:760px;max-height:94vh;overflow:auto;background:var(--panel);border:1px solid var(--gold);border-radius:16px;padding:14px}.reference-list{max-height:42vh;overflow:auto;margin-top:8px}.reference-result{padding:10px;border:1px solid var(--line);border-radius:9px;margin:6px 0;background:#191c17}.reference-detail{max-height:55vh;overflow:auto}.reference-detail-actions{position:sticky;top:-14px;z-index:2;background:var(--panel);padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:10px}.reference-detail-actions .primary{width:100%}/* action stays reachable while reading long entries */.builder-help{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}#starterStory{white-space:pre-line}.builder-pill{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:4px 8px}
+.builder-screen{max-width:760px;margin:0 auto;min-height:calc(100dvh - 112px);padding-bottom:env(safe-area-inset-bottom,0px)}.builder-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:8px 0}.builder-header h2{margin:0}.builder-field-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.builder-nav{position:sticky;bottom:0;display:flex;justify-content:space-between;gap:12px;padding:12px 0 max(12px,env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);z-index:3}.builder-nav button,.builder-field-actions button{min-height:44px}.builder-screen input,.builder-screen textarea,.builder-screen select,.builder-picker input{font-size:16px}.reference-overlay.builder-picker{align-items:stretch;padding:0;background:var(--bg)}.builder-picker>.reference-drawer{width:100%;max-width:760px;max-height:none;min-height:0;border:0;border-radius:0;padding:max(14px,env(safe-area-inset-top,0px)) 14px max(16px,env(safe-area-inset-bottom,0px));overscroll-behavior:contain}.builder-picker>.reference-drawer>.reference-list{max-height:none;overflow:visible}.builder-picker .reference-detail{max-height:100dvh}.builder-picker .reference-result button{min-height:40px}.builder-steps{display:flex;gap:6px;overflow:auto;padding:8px 0}.builder-step{white-space:nowrap;font-size:12px;padding:7px 9px}.builder-step.active{border-color:var(--gold);color:var(--gold)}.builder-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.builder-summary{padding:10px;border:1px solid var(--line);border-radius:10px;background:#191c17;margin:8px 0}.reference-overlay{position:fixed;inset:0;background:#10120fee;z-index:40;display:flex;align-items:flex-end;justify-content:center;padding:10px}.reference-drawer{width:100%;max-width:760px;max-height:94vh;overflow:auto;background:var(--panel);border:1px solid var(--gold);border-radius:16px;padding:14px}.reference-list{max-height:42vh;overflow:auto;margin-top:8px}.reference-result{padding:10px;border:1px solid var(--line);border-radius:9px;margin:6px 0;background:#191c17}.reference-detail{max-height:55vh;overflow:auto}.reference-detail-actions{position:sticky;top:-14px;z-index:2;background:var(--panel);padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:10px}.reference-detail-actions .primary{width:100%}/* action stays reachable while reading long entries */.builder-help{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}#starterStory{white-space:pre-line}.builder-pill{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:4px 8px}
 .character-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
 .character-slot{border:1px solid var(--line);border-radius:12px;background:#191c17;padding:11px;min-width:0}
 .character-slot.active{border-color:var(--gold);background:#292d24}
@@ -106,6 +106,30 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 #combat .combat-resource b,#combat .combat-resource span{display:block}
 #combat .combat-resource span{font-size:12px;color:var(--muted);margin-top:5px}
 @media(max-width:560px){#combat .combat-grid{grid-template-columns:1fr}#combat .combat-attacks{grid-template-columns:1fr}}
+.character-more{position:relative;margin:0}.character-more summary{cursor:pointer;list-style:none;border:1px solid var(--line);border-radius:8px;min-width:42px;min-height:42px;display:grid;place-items:center}.character-more summary::-webkit-details-marker{display:none}.character-more[open] .character-more-actions{position:absolute;right:0;top:calc(100% + 4px);z-index:5;width:max-content;max-width:70vw;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}.character-more-actions button{white-space:normal}
+
+/* Quiet typography and redundant (text + colour) ability markers. */
+#character .panel{border-color:transparent}
+#character .tiny,#character .muted,#character .stat span{color:#c3c0ac}
+#character .stat{border-color:transparent;background:#1a1d17}
+#character .stat b{color:#f5efdf;font-variant-numeric:tabular-nums}
+#character [data-ability="СИЛ"]{--ability:#f29389}#character [data-ability="ЛОВ"]{--ability:#a7d383}
+#character [data-ability="ТЕЛ"]{--ability:#e9ae72}#character [data-ability="ИНТ"]{--ability:#8dc5fb}
+#character [data-ability="МДР"]{--ability:#87d8c9}#character [data-ability="ХАР"]{--ability:#dab1fa}
+#character #stats .stat>span,#character #skillsList .skill-cell .skill-ability{color:var(--ability,#c3c0ac);font-weight:700}
+#character #skillsList .stat.skill-cell{min-width:0;height:auto;min-height:34px;gap:6px;padding:4px 6px}
+#character #skillsList .skill-cell .skill-name{flex:1;min-width:0;color:#e5dfce;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+#character #skillsList .skill-cell .skill-ability{font-size:9px;flex-shrink:0}
+#bag #gear{scroll-margin-top:68px}
+#bag #gear h2{margin-bottom:0}
+#bag .gear-intro{margin:6px 0 10px}
+#bag #equipment{gap:5px}
+#bag #equipment .equip{min-height:48px;min-width:0;gap:2px;text-align:left;padding:5px 6px;justify-content:center}
+#bag #equipment .equip .name{font-size:10px}
+#bag #equipment .equip .item{font-size:11px;overflow-wrap:anywhere}
+#bag #gearAC{color:var(--gold);font-variant-numeric:tabular-nums}
+@media(min-width:650px){#bag #equipment{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:480px){#appWorkspace .tabs{gap:4px}#appWorkspace .tab{font-size:clamp(10px,2.9vw,13px);padding:9px 5px}}
 </style>
 </head>
 <body>
@@ -124,7 +148,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 <button class="tab active" data-tab="character">Персонаж</button>
 <button class="tab" data-tab="combat">Бой</button>
 <button class="tab" data-tab="bag">Инвентарь</button>
-<button class="tab" data-tab="gear">Экипировка</button>
+
 <button class="tab" data-tab="knowledge">Справочник</button>
 </nav>
 <section id="combat" class="screen hidden">
@@ -216,6 +240,11 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
  <div class="panel"><h2>Сводка</h2><div class="row between"><span class="muted">Предметов в сумке</span><b id="bagCount">0</b></div><div class="row between"><span class="muted">Общий вес</span><b id="bagWeight">0 кг</b></div><div class="row between"><span class="muted">Эффектов активно</span><b id="effectCount">0</b></div></div>
 </section>
 <section id="bag" class="screen hidden">
+<div class="panel" id="gear" aria-labelledby="gearTitle">
+  <div class="row between"><h2 id="gearTitle">Надето</h2><span class="tiny">Класс брони: <b id="gearAC">10</b></span></div>
+  <p class="tiny gear-intro">Коснись ячейки, чтобы надеть или снять предмет.</p>
+  <div class="equipment" id="equipment"></div>
+ </div>
  <div class="panel">
   <div class="row between"><h2>Сумка</h2><button class="primary" id="addItem">＋ Добавить предмет</button></div>
   <div class="row between tiny"><span>Единая сетка предметов</span><span id="capacityLabel">12 клеток</span></div>
@@ -224,14 +253,6 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
   <div class="tiny">Нажми на предмет, чтобы посмотреть его описание и действия. В этой версии предметы можно перемещать между сумкой и экипировкой через карточку предмета.</div>
  </div>
  <div class="panel"><div class="row between"><h3>Правила сумки</h3><button class="small" id="bagSettings">Настроить</button></div><div class="tiny">Вместимость сумки можно настроить. Одинаковые предметы всегда объединяются в стопки.</div></div>
-</section>
-<section id="gear" class="screen hidden">
- <div class="panel">
-  <h2>Экипировка</h2><div class="tiny" style="margin-bottom:12px">Нажми на слот, чтобы надеть предмет из сумки или снять уже надетый.</div>
-  <div class="equipment" id="equipment"></div>
-  <div class="notice">Бонусы экипировки в тестовой версии складываются автоматически. Сейчас поддерживается бонус к КД.</div>
-  <div class="row between"><span class="muted">Итоговый класс брони</span><b id="gearAC" style="color:var(--gold);font-size:22px">10</b></div>
- </div>
 </section>
 
 <section id="knowledge" class="screen hidden">
@@ -251,6 +272,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 </section>
 </div>
 <div class="footer">Tavern · ранний прототип. Правила и база предметов пока демонстрационные.</div>
+  <section id="builderScreen" class="hidden builder-screen" aria-labelledby="builderTitle"></section>
 </main>
 <div id="modalRoot"></div>
 <script>
@@ -311,15 +333,16 @@ const normalizeState=raw=>{
  const normalized={...base,...source,character:{...base.character,...character,name:String(character.name||base.character.name),class:String(character.class||base.character.class),level:Math.max(1,number(character.level,1)),experience:Math.max(0,Math.floor(number(character.experience,0))),combat:normalizeCombatState(character.combat),notes:String(character.notes||""),baseAC:number(character.baseAC,10),initiative:number(character.initiative,0),stats},capacity,stacking:true,items,equipment,effects:Array.isArray(source.effects)?source.effects.map(e=>({...e,category:e.category==="combat"||(!e.category&&e.unit==="ходов")?"combat":"character"})):[]};
  const rawSlots=Array.isArray(source.characters)?source.characters:[];
  const slots=rawSlots.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).slice(0,5).map((slot,index)=>({id:String(slot.id||"character-"+(index+1)),slot:Number.isInteger(Number(slot.slot))?Math.max(0,Math.min(4,Number(slot.slot))):index,character:slot.character&&typeof slot.character==="object"?{...slot.character,level:Math.max(1,number(slot.character.level,1)),experience:Math.max(0,Math.floor(number(slot.character.experience,0))),combat:normalizeCombatState(slot.character.combat)}:{...base.character},...placeBagItems(Array.isArray(slot.items)?slot.items:[],slot.capacity),equipment:slot.equipment&&typeof slot.equipment==="object"?slot.equipment:structuredClone(base.equipment),effects:Array.isArray(slot.effects)?slot.effects.map(e=>({...e,category:e.category==="combat"||(!e.category&&e.unit==="ходов")?"combat":"character"})):[]}));
- if(!slots.length)slots.push({id:String(source.activeCharacterId||character.starterCharacterId||"character-1"),slot:0,character:normalized.character,capacity,items,equipment,effects:normalized.effects});
+ if(!slots.length&&source.characterRosterEmpty!==true)slots.push({id:String(source.activeCharacterId||character.starterCharacterId||"character-1"),slot:0,character:normalized.character,capacity,items,equipment,effects:normalized.effects});
  normalized.characters=slots;
- normalized.activeCharacterId=String(source.activeCharacterId||slots[0].id);
- if(!slots.some(slot=>slot.id===normalized.activeCharacterId))normalized.activeCharacterId=slots[0].id;
+ normalized.activeCharacterId=String(source.activeCharacterId||slots[0]?.id||"");
+ if(!slots.some(slot=>slot.id===normalized.activeCharacterId))normalized.activeCharacterId=slots[0]?.id||null;
  return normalized;
 };
 state=normalizeState(state);
 const cloneData=value=>JSON.parse(JSON.stringify(value??{}));
 const snapshotActiveCharacter=()=>{
+ if(!state.activeCharacterId&&!state.characters.length&&state.characterRosterEmpty===true)return;
  const id=String(state.activeCharacterId||"character-1");
  const existing=state.characters.find(x=>x.id===id);
  const slot={id,slot:existing?.slot??Math.max(0,...state.characters.map(x=>Number(x.slot)||0))+1,character:cloneData(state.character),capacity:state.capacity,items:cloneData(state.items),equipment:cloneData(state.equipment),effects:cloneData(state.effects)};
@@ -393,12 +416,40 @@ function openLanguageEditor(character){
   character.manualLanguages=selected;closeModal();save();
  };
 }
+function deleteTavernCharacter(id){
+ const entry=state.characters.find(record=>record.id===id);
+ if(!entry)return;
+ const name=entry.character?.name||"Безымянный искатель";
+ if(!confirm("Удалить персонажа «"+name+"»? Его данные будут удалены с этого устройства. Это действие нельзя отменить."))return;
+ const previous=state;
+ state=cloneData(state);
+ snapshotActiveCharacter();
+ state.characters=state.characters.filter(record=>record.id!==id);
+ if(entry.character?.starterCharacterId||id==="eiren-betweenstars"||!state.characters.length)state.starterCharacterDismissed=true;
+ state.characterRosterEmpty=state.characters.length===0;
+ if(state.activeCharacterId===id){
+  const next=state.characters.slice().sort((a,b)=>a.slot-b.slot)[0];
+  state.activeCharacterId=next?.id||null;
+  state.character=next?cloneData(next.character):emptyCharacter();
+  state.capacity=next?.capacity||12;
+  state.items=cloneData(next?.items||[]);
+  state.equipment=cloneData(next?.equipment||defaultState.equipment);
+  state.effects=cloneData(next?.effects||[]);
+ }
+ try{localStorage.setItem("tavern-state",JSON.stringify(state))}
+ catch(error){state=previous;alert("Не удалось сохранить изменения. Персонаж не удалён.");return}
+ hasSavedDuringSession=true;selectedBagId=null;pendingBagSlot=null;
+ document.getElementById("appWorkspace").classList.add("hidden");
+ document.getElementById("characterSelect").classList.remove("hidden");
+ if(state.activeCharacterId)render();else renderCharacterSlots();
+}
 function renderCharacterSlots(){
  const root=document.getElementById("characterSlots");if(!root)return;
  const slots=Array.from({length:5},(_,index)=>state.characters.find(x=>x.slot===index)||null);
  document.getElementById("characterSlotsCount").textContent=state.characters.length+" / 5";
- root.innerHTML=slots.map((entry,index)=>entry?'<article class="character-slot '+(entry.id===state.activeCharacterId?"active":"")+'"><div class="row between"><span class="tiny">Ячейка '+(index+1)+'</span>'+(entry.id===state.activeCharacterId?'<span class="builder-pill">Активен</span>':'')+'</div><div class="slot-title">'+esc(entry.character?.name||"Безымянный искатель")+'</div><div class="slot-meta">'+esc(entry.character?.class||"Приключенец")+' · Уровень '+(Number(entry.character?.level)||1)+'</div><div class="actions"><button type="button" data-open-character="'+esc(entry.id)+'" class="primary">Войти в Таверну</button></div></article>':'<article class="character-slot"><div class="tiny">Ячейка '+(index+1)+'</div><div class="slot-title muted">Свободна</div><div class="slot-meta">Здесь может появиться новый герой</div><button type="button" class="primary" data-create-character="'+index+'">＋ Создать персонажа</button></article>').join("");
+ root.innerHTML=slots.map((entry,index)=>entry?'<article class="character-slot '+(entry.id===state.activeCharacterId?"active":"")+'"><div class="row between"><span class="tiny">Ячейка '+(index+1)+'</span>'+(entry.id===state.activeCharacterId?'<span class="builder-pill">Активен</span>':'')+'</div><div class="slot-title">'+esc(entry.character?.name||"Безымянный искатель")+'</div><div class="slot-meta">'+esc(entry.character?.class||"Приключенец")+' · Уровень '+(Number(entry.character?.level)||1)+'</div><div class="actions"><button type="button" data-open-character="'+esc(entry.id)+'" class="primary">Войти в Таверну</button><details class="character-more"><summary aria-label="Действия персонажа: '+esc(entry.character?.name||"Безымянный искатель")+'">⋯</summary><div class="character-more-actions"><button type="button" class="danger" data-delete-character="'+esc(entry.id)+'">Удалить персонажа</button></div></details></div></article>':'<article class="character-slot"><div class="tiny">Ячейка '+(index+1)+'</div><div class="slot-title muted">Свободна</div><div class="slot-meta">Здесь может появиться новый герой</div><button type="button" class="primary" data-create-character="'+index+'">＋ Создать персонажа</button></article>').join("");
  root.querySelectorAll("[data-open-character]").forEach(button=>{button.addEventListener("click",event=>{event.preventDefault();activateCharacter(button.dataset.openCharacter)})});
+ root.querySelectorAll("[data-delete-character]").forEach(button=>button.onclick=()=>deleteTavernCharacter(button.dataset.deleteCharacter));
  root.querySelectorAll("[data-create-character]").forEach(button=>{button.addEventListener("click",event=>{event.preventDefault();openCharacterBuilderForSlot(Number(button.dataset.createCharacter))})});
 }
 function render(){
@@ -432,8 +483,8 @@ function render(){
  const notesInput=document.getElementById("characterNotes");if(notesInput&&notesInput!==document.activeElement)notesInput.value=c.notes||"";
   if(typeof renderVoiceNotes==="function")renderVoiceNotes();
  const storyPanel=document.getElementById("starterStoryPanel");if(storyPanel){storyPanel.classList.toggle("hidden",!c.starterCharacterId);if(c.starterCharacterId){document.getElementById("starterStory").textContent=c.biography||"";const companion=c.companion||{};document.getElementById("starterCompanion").innerHTML='<b>Спутник: '+esc(companion.name||"")+'</b><div class="tiny">'+esc(companion.kind||"")+' · '+esc(companion.role||"")+'</div><p class="tiny">'+esc(companion.description||"")+'</p><div class="tiny">Статблок: '+esc(companion.statBlockId||"")+'</div>';const magic=(state.items||[]).find(x=>x.name==="Камертон последней ноты");const casting=c.spellcasting||{};document.getElementById("starterSpellbook").innerHTML='<b>Магия и особенности</b><div class="tiny">СЛ спасброска: '+esc(casting.saveDC??"—")+' · Атака заклинанием: +'+esc(casting.attackBonus??"—")+' · Ячейки: 1-й уровень '+esc(casting.spellSlots?.["1"]??0)+', 2-й уровень '+esc(casting.spellSlots?.["2"]??0)+'</div><div class="tiny"><b>Заговоры:</b> '+(casting.cantrips||[]).map(x=>esc(x.name)).join(", ")+'</div><div class="tiny"><b>Известные заклинания:</b> '+(casting.knownSpells||[]).map(x=>esc(x.name)).join(", ")+'</div><div class="tiny"><b>Особенности:</b> '+(c.features||[]).map(esc).join(" · ")+'</div>'+(magic?'<p class="tiny"><b>Авторский предмет:</b> '+esc(magic.name)+'. '+esc(magic.description)+'</p>':"");}}
- document.getElementById("stats").innerHTML=Object.entries(c.stats).map(([k])=>{let v=derivedCharacter(c).stats[k],bonus=effectBonus("stat:"+k),mod=Math.floor((v-10)/2);return `<div class="stat"><span>${k}</span><b>${v}</b><small>${mod>=0?"+":""}${mod}${bonus?` · ${bonus>0?"+":""}${bonus} эфф.`:""}</small></div>`}).join("");
- document.getElementById("skillsList").innerHTML=derived.skills.map(skill=>`<div class="stat skill-cell"><span>${esc(skill.name)}</span><b>${skill.value>=0?"+":""}${skill.value}</b><small>${skill.manual?"Изменён вручную":"По характеристике и владению"}</small></div>`).join("");
+ document.getElementById("stats").innerHTML=Object.entries(c.stats).map(([k])=>{let v=derivedCharacter(c).stats[k],bonus=effectBonus("stat:"+k),mod=Math.floor((v-10)/2);return `<div class="stat" data-ability="${esc(k)}"><span>${esc(k)}</span><b>${v}</b><small>${mod>=0?"+":""}${mod}${bonus?` · ${bonus>0?"+":""}${bonus} эфф.`:""}</small></div>`}).join("");
+ document.getElementById("skillsList").innerHTML=derived.skills.map(skill=>`<div class="stat skill-cell" data-ability="${esc(skillAbilityMap[skill.name]||"")}"><span class="skill-name">${esc(skill.name)}</span><span class="skill-ability">${esc(skillAbilityMap[skill.name]||"")}</span><b>${skill.value>=0?"+":""}${skill.value}</b><small>${skill.manual?"Изменён вручную":"По характеристике и владению"}</small></div>`).join("");
  document.getElementById("inventory").innerHTML=Array.from({length:state.capacity},(_,i)=>{let it=state.items.find(x=>x.slot===i);return `<div class="slot ${it?"filled":""} ${selectedBagId===it?.id?"selected":""}" data-id="${it?it.id:""}" data-slot="${i}" draggable="${!!it}">${it?`<span class="emoji">${esc(it.emoji)}</span><strong>${esc(it.name)}</strong><small>× ${it.qty}</small>`:`<span class="muted">＋</span><small>Пусто</small>`}</div>`}).join("");
  document.getElementById("capacityLabel").textContent=state.capacity+" клеток";
  document.getElementById("weightLabel").textContent=weight().toFixed(2)+" кг";
@@ -441,7 +492,7 @@ function render(){
  document.getElementById("bagCount").textContent=state.items.length+" / "+state.capacity;
  document.getElementById("effectCount").textContent=state.effects.length;
  document.getElementById("characterEffects").innerHTML=state.effects.length?state.effects.map(e=>`<div class="effect"><div class="row between"><b>${esc(e.name)}</b><span class="effect-kind">${effectKindLabel(e.kind)}</span></div>${e.description?`<p>${esc(e.description)}</p>`:""}<div class="tiny">Осталось: ${Number(e.remaining)||0} ${esc(e.unit||"ходов")}</div>${(e.modifiers||[]).length?`<div class="tiny" style="margin-top:5px">${e.modifiers.map(m=>`${esc(modifierTargetLabel(m.target))}: ${Number(m.amount)>0?"+":""}${Number(m.amount)||0}`).join(" · ")}</div>`:""}</div>`).join(""):'<span class="muted">Нет действующих эффектов.</span>';
- document.getElementById("equipment").innerHTML=Object.entries(state.equipment).map(([slot,it])=>{return `<div class="equip" data-slot="${esc(slot)}"><span class="name">${esc(slot)}</span><span class="item">${it?esc(it.emoji+" "+it.name):"<span class='muted'>Пусто · нажать</span>"}</span></div>`}).join("");
+ document.getElementById("equipment").innerHTML=Object.entries(state.equipment).map(([slot,it])=>{return `<button type="button" class="equip" data-slot="${esc(slot)}"><span class="name">${esc(slot)}</span><span class="item">${it?esc(it.emoji+" "+it.name):"<span class='muted'>Пусто</span>"}</span></button>`}).join("");
  
  renderCombat();
  renderCharacterSlots();
@@ -629,7 +680,7 @@ const openLibraryDetails=(item,categoryName)=>{
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll("#appWorkspace .screen").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab))});
 document.getElementById("backToCharacters").onclick=()=>{snapshotActiveCharacter();localStorage.setItem("tavern-state",JSON.stringify(state));document.getElementById("appWorkspace").classList.add("hidden");document.getElementById("characterSelect").classList.remove("hidden");renderCharacterSlots()};
 
-let builderDraft=null,builderStep=0,builderTargetId=null,builderTargetSlotIndex=0;
+let builderDraft=null,builderStep=0,builderTargetId=null,builderTargetSlotIndex=0,builderCustomFields=new Set(),builderPickerRequest=0;
 const emptyCharacter=()=>({name:"Безымянный искатель",class:"Приключенец",level:1,experience:0,combat:defaultCombatState(),notes:"",baseAC:10,initiative:0,stats:{СИЛ:10,ЛОВ:10,ТЕЛ:10,ИНТ:10,МДР:10,ХАР:10}});
 function activateCharacter(id){
  snapshotActiveCharacter();
@@ -641,7 +692,7 @@ function openCharacterBuilderForSlot(index){
  if(state.characters.length>=5)return alert("Все пять ячеек заняты.");
  builderTargetId=null;builderTargetSlotIndex=Number(index);
  builderDraft=emptyCharacter();builderDraft.build={rulesetId:"dnd5e-2014",speciesChoice:null,classChoice:null,backgroundChoice:null,feats:[],references:[]};
- builderStep=0;renderCharacterBuilder();
+ builderStep=0;builderCustomFields=new Set();renderCharacterBuilder(true);
 }
 const builderStepNames=["Основное","Раса","Класс","Предыстория","Характеристики и черты","Проверка"];
 const builderClone=value=>JSON.parse(JSON.stringify(value??{}));
@@ -651,7 +702,7 @@ function openCharacterBuilder(){
  builderDraft.build=builderDraft.build&&typeof builderDraft.build==="object"?builderDraft.build:{rulesetId:"dnd5e-2014",speciesChoice:null,classChoice:null,backgroundChoice:null,feats:[],references:[]};
  builderDraft.build.feats=Array.isArray(builderDraft.build.feats)?builderDraft.build.feats:[];
  builderDraft.build.references=Array.isArray(builderDraft.build.references)?builderDraft.build.references:[];
- builderStep=0;renderCharacterBuilder();
+ builderStep=0;builderCustomFields=new Set();renderCharacterBuilder(true);
 }
 
 const skillAbilityMap={"Акробатика":"ЛОВ","Анализ":"ИНТ","Атлетика":"СИЛ","Внимательность":"МДР","Выживание":"МДР","Выступление":"ХАР","Запугивание":"ХАР","История":"ИНТ","Ловкость рук":"ЛОВ","Магия":"ИНТ","Медицина":"МДР","Обман":"ХАР","Природа":"ИНТ","Проницательность":"МДР","Религия":"ИНТ","Скрытность":"ЛОВ","Убеждение":"ХАР","Уход за животными":"МДР"};
@@ -915,22 +966,55 @@ function tavernBackgroundChoice(preset){
 }
 function selectedTavernBackground(){const name=builderDraft?.build?.backgroundChoice?.name;return TAVERN_BACKGROUNDS.find(x=>x.name===name)||null;}
 
-function renderCharacterBuilder(){
+const EXTRA_STORIES=[
+ ["Последний ключ","Ты запер городские ворота в ночь эвакуации. Утром выяснилось, что у кого-то внутри остался такой же ключ."],
+ ["Долг травнице","Когда ты не мог заплатить за лекарство, травница взяла обещание: однажды ты отнесёшь свёрток тому, кого она назовёт."],
+ ["Карта под кожей","На старой татуировке начали появляться новые линии. Каждая ведёт к месту, где ты ещё ни разу не был."],
+ ["Спасённый соперник","Ты вытащил из-под обвала человека, который много лет пытался тебя обойти. Теперь он предлагает помощь, от которой трудно отказаться."],
+ ["Письма из зимы","Каждую весну приходит письмо от тебя самого. Ты никогда их не писал, но в этом году узнал почерк."],
+ ["Пекарь без печи","Твоя пекарня сгорела, но ты спас закваску. По дороге ты угощаешь людей хлебом и расспрашиваешь о человеке, виденном возле печи в ту ночь."],
+ ["Наследник без имени","В наследство тебе оставили имя, но не имущество. При первом же упоминании этого имени незнакомец попросил тебя вернуть обещанное."],
+ ["Река повернула вспять","Ты был паромщиком в день, когда течение изменилось. На дальнем берегу ты увидел свою лодку, пришвартованную кем-то раньше тебя."]
+];
+function closeCharacterBuilder(showWorkspace){
+ builderPickerRequest++;
+ document.getElementById("builderReferenceOverlay")?.remove();
+ const screen=document.getElementById("builderScreen");screen.classList.add("hidden");screen.innerHTML="";
+ document.getElementById("characterSelect").classList.toggle("hidden",showWorkspace);
+ document.getElementById("appWorkspace").classList.toggle("hidden",!showWorkspace);
+ builderDraft=null;builderTargetId=null;
+ window.scrollTo(0,0);
+}
+function renderCharacterBuilder(scrollTop=false){
  const d=builderDraft,b=d.build,derived=derivedCharacter(d);let body="";
- const field=(label,id,value,type)=>'<div class="field"><label>'+label+'</label><input id="'+id+'" type="'+(type||"text")+'" value="'+esc(value??"")+'"></div>';
+ const field=(label,id,value,type)=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+(type||"text")+'" value="'+esc(value??"")+'"></div>';
+ const picker=(target,label,buttonId,fieldId,name)=>'<div class="builder-summary"><b>'+label+'</b><div>'+esc(name||"Пока не выбрано")+'</div></div><div class="builder-field-actions"><button type="button" class="primary" id="'+buttonId+'">Выбрать из справочника</button><button type="button" data-builder-custom="'+target+'">Свой вариант</button></div>'+(builderCustomFields.has(target)?field("Название своего варианта",fieldId,name):"");
  if(builderStep===0)body=field("Имя персонажа","bdName",d.name)+ '<div class="builder-grid"><div class="field"><label>Редакция правил</label><select id="bdRuleset"><option value="dnd5e-2014" '+(b.rulesetId==="dnd5e-2014"?"selected":"")+'>D&D 5e · 2014</option><option value="dnd5e-2024" '+(b.rulesetId==="dnd5e-2024"?"selected":"")+'>D&D 5e · 2024</option></select></div>'+field("Уровень","bdLevel",d.level||1,"number")+'</div><div class="field"><label>Заметки</label><textarea id="bdNotes">'+esc(d.notes||"")+'</textarea></div>';
- if(builderStep===1)body='<div class="builder-summary"><b>Раса / происхождение</b><div>'+esc(b.speciesChoice?.name||"Пока не выбрано")+'</div><div class="tiny">Выбранная запись сохраняется снимком. Оригинал библиотеки не меняется.</div></div>'+field("Название расы / происхождения","bdSpecies",b.speciesChoice?.name||d.species||"")+'<button class="small" id="bdBrowseSpecies">Найти в справочнике</button>';
- if(builderStep===2)body='<div class="builder-summary"><b>Класс</b><div>'+esc(b.classChoice?.name||d.class||"Не выбран")+'</div></div>'+field("Название класса","bdClass",b.classChoice?.name||d.class||"")+'<button class="small" id="bdBrowseClass">Найти класс в справочнике</button>'+classSkillChoicesHtml();
- if(builderStep===3){const currentPreset=selectedTavernBackground();body='<div class="builder-summary"><b>Предыстория</b><div>'+esc(b.backgroundChoice?.name||"Пока не выбрана")+'</div><div class="tiny">Выбери одну из оригинальных историй Tavern или найди официальную запись в справочнике.</div></div><div class="field"><label for="bdBackgroundPreset">Готовые предыстории Tavern · '+TAVERN_BACKGROUNDS.length+' вариантов</label><select id="bdBackgroundPreset"><option value="">Не выбирать готовую предысторию</option>'+TAVERN_BACKGROUNDS.map(x=>'<option value="'+esc(x.id)+'" '+(currentPreset?.id===x.id?"selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select></div>'+(currentPreset?'<div class="builder-summary"><b>'+esc(currentPreset.tagline)+'</b><p class="tiny">'+esc(currentPreset.story)+'</p><p class="tiny"><b>Навыки:</b> '+esc(currentPreset.skills.join(", "))+'</p><p class="tiny"><b>Особенность:</b> '+esc(currentPreset.feature)+'</p><p class="tiny"><b>Зацепка:</b> '+esc(currentPreset.hook)+'</p></div>':'<p class="tiny">В списке есть истории для исследователей, изгнанников, моряков, магов, воинов, артистов и других героев.</p>')+field("Название предыстории","bdBackground",b.backgroundChoice?.name||d.background||"")+'<button class="small" id="bdBrowseBackground">Найти в справочнике</button><div class="field"><label for="bdBiography">Твоя версия предыстории</label><textarea id="bdBiography" rows="9" placeholder="Добавь детали прошлого, важных людей, события, мотивы и тайны персонажа...">'+esc(d.biography??b.backgroundChoice?.content?.markdown??"")+'</textarea><div class="tiny">Можно свободно переписать готовый текст или написать собственную историю. Изменения сохранятся вместе с персонажем.</div></div>'+backgroundAbilityChoicesHtml();}
- if(builderStep===4)body='<h3>Характеристики</h3><div class="builder-grid">'+Object.entries(d.stats||{}).map(([k,v])=>field(esc(k),"bdStat_"+k,v,"number")).join("")+'</div><div class="builder-summary"><b>Черты (Feats)</b><div>'+ (b.feats.length?b.feats.map((f,i)=>'<div class="row between reference-result"><span>'+esc(f.name)+'</span><button class="small danger" data-remove-feat="'+i+'">Убрать</button></div>').join(""):"Пока не выбраны")+'</div><div class="tiny">Черты D&D являются отдельным каталогом, не расовыми или классовыми особенностями.</div></div><button class="small" id="bdBrowseFeat">Найти черту в справочнике</button>'+field("Базовый КД","bdAC",d.baseAC||10,"number")+field("Инициатива","bdInit",d.initiative||0,"number");
+ if(builderStep===1)body=picker("species","Народ / происхождение","bdBrowseSpecies","bdSpecies",b.speciesChoice?.name||d.species||"");
+ if(builderStep===2)body=picker("class","Класс","bdBrowseClass","bdClass",b.classChoice?.name||(d.class==="Приключенец"?"":d.class))+classSkillChoicesHtml();
+ if(builderStep===3){
+  const currentPreset=selectedTavernBackground();
+  const stories=[...TAVERN_BACKGROUNDS.map(x=>[x.name,x.story]),...EXTRA_STORIES];
+  body=picker("background","Игровая предыстория","bdBrowseBackground","bdBackground",b.backgroundChoice?.name||d.background||"")
+   +'<details '+(currentPreset?"open":"")+'><summary>Предыстории Tavern с игровыми свойствами · '+TAVERN_BACKGROUNDS.length+'</summary><div class="field"><label for="bdBackgroundPreset">Вариант Tavern</label><select id="bdBackgroundPreset"><option value="">Не выбирать</option>'+TAVERN_BACKGROUNDS.map(x=>'<option value="'+esc(x.id)+'" '+(currentPreset?.id===x.id?"selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select></div>'+(currentPreset?'<p class="tiny"><b>Навыки:</b> '+esc(currentPreset.skills.join(", "))+'<br><b>Особенность:</b> '+esc(currentPreset.feature)+'</p>':"")+'</details>'
+   +'<div class="field"><label for="bdStoryIdea">Идея для истории · без изменения правил</label><div class="builder-field-actions"><select id="bdStoryIdea"><option value="">Выбери идею</option>'+stories.map(([title],i)=>'<option value="'+i+'">'+esc(title)+'</option>').join("")+'</select><button type="button" id="bdUseStory">Вставить в черновик</button></div></div>'
+   +'<div class="field"><label for="bdBiography">Твоя история</label><textarea id="bdBiography" rows="9" placeholder="Напиши свою историю или выбери заготовку…">'+esc(d.biography??b.backgroundChoice?.content?.markdown??"")+'</textarea></div>'+backgroundAbilityChoicesHtml();
+ }
+ if(builderStep===4)body='<h3>Характеристики</h3><div class="builder-grid">'+Object.entries(d.stats||{}).map(([k,v])=>field(esc(k),"bdStat_"+k,v,"number")).join("")+'</div><div class="builder-summary"><b>Черты (Feats)</b><div>'+ (b.feats.length?b.feats.map((f,i)=>'<div class="row between reference-result"><span>'+esc(f.name)+'</span><button class="small danger" data-remove-feat="'+i+'">Убрать</button></div>').join(""):"Пока не выбраны")+'</div><div class="tiny">Черты D&D являются отдельным каталогом, не расовыми или классовыми особенностями.</div></div><div class="builder-field-actions"><button type="button" class="primary" id="bdBrowseFeat">Выбрать черту</button></div>'+field("Базовый КД","bdAC",d.baseAC||10,"number")+field("Инициатива","bdInit",d.initiative||0,"number");
  if(builderStep===5)body='<div class="builder-summary"><b>'+esc(d.name||"Безымянный искатель")+'</b><div>'+esc(b.speciesChoice?.name||d.species||"Раса не выбрана")+' · '+esc(b.classChoice?.name||d.class||"Класс не выбран")+' · '+esc(b.backgroundChoice?.name||d.background||"Предыстория не выбрана")+'</div><div class="tiny">Уровень '+(Number(d.level)||1)+' · редакция '+(b.rulesetId==="dnd5e-2024"?"2024":"2014")+'</div></div><div class="builder-summary"><b>Расчёт персонажа</b><div>Максимум хитов: <b>'+(derived.hp??"не определён")+'</b> · Бонус мастерства: <b>+'+derived.prof+'</b> · Кость хитов: <b>'+(derived.die?"d"+derived.die:"не определена")+'</b></div><div class="tiny">Спасброски: '+(derived.saves.length?derived.saves.map(x=>esc(x.name)+" "+(x.value>=0?"+":"")+x.value).join(" · "):"Не рассчитаны") +'</div><div class="tiny">Классовые умения: '+(derived.classFeatures.length?derived.classFeatures.map(x=>"Ур. "+x.level+": "+esc(x.text)).join(" · "):"Нет данных") +'</div></div><h3>Черты</h3>'+(b.feats.length?b.feats.map(f=>'<div class="reference-result"><b>'+esc(f.name)+'</b><div class="tiny">'+esc(f.summary||"")+'</div></div>').join(""):'<p class="muted">Черты пока не выбраны.</p>')+'<p class="tiny">Сохранено снимков записей справочника: '+b.references.length+'.</p><div class="field"><label>Предыстория персонажа · финальная редакция</label><textarea id="bdBiographyFinal" rows="12" placeholder="История твоего героя...">'+esc(d.biography??b.backgroundChoice?.content?.markdown??"")+'</textarea><div class="tiny">Это текст, который останется в листе персонажа. Можешь внести последние изменения перед сохранением.</div></div><div class="field"><label>Заметки</label><textarea id="bdNotesFinal">'+esc(d.notes||"")+'</textarea></div>';
- const steps=builderStepNames.map((name,i)=>'<button class="builder-step '+(i===builderStep?"active":"")+'" data-builder-step="'+i+'">'+(i+1)+'. '+name+'</button>').join("");
- document.getElementById("modalRoot").innerHTML='<div class="modalback" id="builderBack"><div class="modal builder-modal"><div class="row between"><h2>'+(builderTargetId?"Изменение персонажа":"Создание персонажа")+'</h2><button class="small" id="builderClose">✕</button></div><div class="builder-steps">'+steps+'</div><div class="builder-help"><span class="builder-pill">Шаг '+(builderStep+1)+' из 6</span><button class="small" id="openReference">📖 Открыть весь справочник</button></div><div id="builderBody" style="margin-top:12px">'+body+'</div><div class="actions"><button id="builderPrev" '+(builderStep===0?"disabled":"")+'>← Назад</button><button class="primary" id="builderNext">'+(builderStep===5?"Сохранить персонажа":"Далее →")+'</button></div></div></div>';
- document.getElementById("builderClose").onclick=()=>{document.getElementById("modalRoot").innerHTML="";builderDraft=null};
- document.getElementById("builderBack").onclick=e=>{if(e.target.id==="builderBack"){document.getElementById("modalRoot").innerHTML="";builderDraft=null}};
- document.querySelectorAll("[data-builder-step]").forEach(btn=>btn.onclick=()=>{captureBuilderStep();builderStep=Number(btn.dataset.builderStep);renderCharacterBuilder()});
- document.getElementById("builderPrev").onclick=()=>{captureBuilderStep();builderStep=Math.max(0,builderStep-1);renderCharacterBuilder()};
- document.getElementById("builderNext").onclick=()=>{captureBuilderStep();if(builderStep===2&&builderDraft.build.classChoice){const required=classRuleData(builderDraft.build.classChoice).count,selected=(builderDraft.build.classSkillChoices||[]).length;if(required&&selected!==required)return alert("Выбери ровно "+required+" навыка класса. Сейчас выбрано: "+selected+".")}if(builderStep<5){builderStep++;renderCharacterBuilder();return}const wasCreating=!builderTargetId;const completed={...builderDraft,class:builderDraft.build.classChoice?.name||builderDraft.class||"Приключенец",level:Math.max(1,Math.min(20,Number(builderDraft.level)||1))};
+ const steps=builderStepNames.map((name,i)=>'<button type="button" class="builder-step '+(i===builderStep?"active":"")+'" data-builder-step="'+i+'" '+(i===builderStep?'aria-current="step"':'')+'>'+(i+1)+'. '+name+'</button>').join("");
+ const screen=document.getElementById("builderScreen"),wasHidden=screen.classList.contains("hidden");
+ document.getElementById("characterSelect").classList.add("hidden");
+ document.getElementById("appWorkspace").classList.add("hidden");
+ screen.classList.remove("hidden");
+ screen.innerHTML='<header class="builder-header"><div><div class="tiny">Шаг '+(builderStep+1)+' из '+builderStepNames.length+'</div><h2 tabindex="-1" id="builderTitle">'+(builderTargetId?"Изменение персонажа":"Создание персонажа")+'</h2></div><button type="button" class="small" id="builderClose">Закрыть</button></header><nav class="builder-steps" aria-label="Шаги мастера">'+steps+'</nav><div class="builder-help"><h3>'+builderStepNames[builderStep]+'</h3><button type="button" class="small" id="openReference">📖 Весь справочник</button></div><div id="builderBody">'+body+'</div><footer class="builder-nav"><button type="button" id="builderPrev" '+(builderStep===0?"disabled":"")+'>← Назад</button><button type="button" class="primary" id="builderNext">'+(builderStep===5?"Сохранить персонажа":"Далее →")+'</button></footer>';
+ if(wasHidden||scrollTop){window.scrollTo(0,0);document.getElementById("builderTitle").focus({preventScroll:true});screen.querySelector('[aria-current="step"]')?.scrollIntoView({block:"nearest",inline:"nearest"});}
+ document.getElementById("builderClose").onclick=()=>{if(confirm("Выйти из мастера? Несохранённые изменения пропадут."))closeCharacterBuilder(!!builderTargetId)};
+ const goToStep=next=>{captureBuilderStep();builderStep=next;renderCharacterBuilder(true)};
+ screen.querySelectorAll("[data-builder-step]").forEach(btn=>btn.onclick=()=>goToStep(Number(btn.dataset.builderStep)));
+ document.getElementById("builderPrev").onclick=()=>goToStep(Math.max(0,builderStep-1));
+ screen.querySelectorAll("[data-builder-custom]").forEach(btn=>btn.onclick=()=>{captureBuilderStep();builderCustomFields.add(btn.dataset.builderCustom);renderCharacterBuilder();document.getElementById({species:"bdSpecies",class:"bdClass",background:"bdBackground"}[btn.dataset.builderCustom])?.focus()});
+ document.getElementById("builderNext").onclick=()=>{captureBuilderStep();if(builderStep===2&&builderDraft.build.classChoice){const required=classRuleData(builderDraft.build.classChoice).count,selected=(builderDraft.build.classSkillChoices||[]).length;if(required&&selected!==required)return alert("Выбери ровно "+required+" навыка класса. Сейчас выбрано: "+selected+".")}if(builderStep<5){builderStep++;renderCharacterBuilder(true);return}const wasCreating=!builderTargetId;const completed={...builderDraft,class:builderDraft.build.classChoice?.name||builderDraft.class||"Приключенец",level:Math.max(1,Math.min(20,Number(builderDraft.level)||1))};
 if(builderTargetId){state.character={...state.character,...completed}}
 else{
  const id="character-"+Date.now(),slotIndex=Number.isInteger(builderTargetSlotIndex)?builderTargetSlotIndex:state.characters.length;
@@ -938,34 +1022,47 @@ else{
  state.character=completed;state.activeCharacterId=id;state.capacity=12;state.items=[];state.equipment=cloneData(defaultState.equipment);state.effects=[];
  state.characters.push({id,slot:slotIndex,character:cloneData(completed),capacity:12,items:[],equipment:cloneData(defaultState.equipment),effects:[]});
 }
-save();builderDraft=null;builderTargetId=null;document.getElementById("modalRoot").innerHTML="";if(wasCreating){document.getElementById("characterSelect").classList.add("hidden");document.getElementById("appWorkspace").classList.remove("hidden");document.getElementById("workspaceCharacterName").textContent=state.character.name||"Таверна";document.querySelector('[data-tab="character"]').click()}};
+save();closeCharacterBuilder(true);if(wasCreating)document.querySelector('[data-tab="character"]').click()};
  document.getElementById("openReference").onclick=()=>openBuilderReference();
  const bind=(id,target)=>{const button=document.getElementById(id);if(button)button.onclick=()=>openBuilderReference(target)};
  bind("bdBrowseSpecies","species");bind("bdBrowseClass","class");bind("bdBrowseBackground","background");bind("bdBrowseFeat","feat");
- const bgPreset=document.getElementById("bdBackgroundPreset");if(bgPreset)bgPreset.onchange=()=>{const preset=TAVERN_BACKGROUNDS.find(x=>x.id===bgPreset.value);if(preset){builderDraft.build.backgroundChoice=tavernBackgroundChoice(preset);builderDraft.background=preset.name;builderDraft.biography=builderDraft.build.backgroundChoice.content.markdown;}else{builderDraft.build.backgroundChoice=null;builderDraft.background="";builderDraft.build.backgroundAbilityPicks={};builderDraft.biography=""}renderCharacterBuilder()};
+ const bgPreset=document.getElementById("bdBackgroundPreset");if(bgPreset)bgPreset.onchange=()=>{
+  captureBuilderStep();const preset=TAVERN_BACKGROUNDS.find(x=>x.id===bgPreset.value);
+  if(preset){builderCustomFields.delete("background");builderDraft.build.backgroundChoice=tavernBackgroundChoice(preset);builderDraft.build.backgroundAbilityPicks={};builderDraft.background=preset.name;if(!builderDraft.biography?.trim())builderDraft.biography=preset.story;}
+  else if(selectedTavernBackground()){builderDraft.build.backgroundChoice=null;builderDraft.background="";builderDraft.build.backgroundAbilityPicks={};}
+  renderCharacterBuilder();
+ };
+ const storyButton=document.getElementById("bdUseStory");if(storyButton)storyButton.onclick=()=>{const select=document.getElementById("bdStoryIdea"),field=document.getElementById("bdBiography");if(select.value==="")return;const idea=[...TAVERN_BACKGROUNDS.map(x=>[x.name,x.story]),...EXTRA_STORIES][Number(select.value)];if(!idea)return;if(field.value.trim()&&!confirm("Заменить текущий текст выбранной идеей?"))return;field.value=idea[1];builderDraft.biography=idea[1];field.focus();};
  document.querySelectorAll("[data-class-skill]").forEach(box=>box.onchange=()=>{const a=[...document.querySelectorAll("[data-class-skill]:checked")].map(x=>x.dataset.classSkill),max=classRuleData(builderDraft.build.classChoice).count;if(a.length>max){box.checked=false;return alert("Можно выбрать не более "+max+" навыков.")}builderDraft.build.classSkillChoices=a;document.getElementById("classSkillCount").textContent=a.length});const bgTwo=document.getElementById("bdBackgroundTwo"),bgOne=document.getElementById("bdBackgroundOne");if(bgTwo&&bgOne){const syncBg=changed=>{if(bgTwo.value===bgOne.value){const next=[...changed.options].find(o=>o.value!==changed.value);if(next)(changed===bgTwo?bgOne:bgTwo).value=next.value}};bgTwo.onchange=()=>syncBg(bgTwo);bgOne.onchange=()=>syncBg(bgOne)}
   document.querySelectorAll("[data-remove-feat]").forEach(btn=>btn.onclick=()=>{builderDraft.build.feats.splice(Number(btn.dataset.removeFeat),1);renderCharacterBuilder()});
 }
 function captureBuilderStep(){
  const d=builderDraft,b=d.build,val=id=>document.getElementById(id)?.value;
  if(builderStep===0){d.name=val("bdName")||"Безымянный искатель";const nextRuleset=val("bdRuleset")||"dnd5e-2014";if(b.rulesetId!==nextRuleset){b.speciesChoice=null;b.classChoice=null;b.backgroundChoice=null;b.classSkillChoices=[];b.backgroundAbilityPicks={};b.feats=[];b.references=[];d.species="";d.class="";d.background=""}b.rulesetId=nextRuleset;d.level=Math.max(1,Math.min(20,Number(val("bdLevel"))||1));d.notes=val("bdNotes")||""}
- if(builderStep===1){const name=(val("bdSpecies")||"").trim();d.species=name;if(b.speciesChoice&&b.speciesChoice.name!==name)b.speciesChoice=null}
- if(builderStep===2){const name=(val("bdClass")||"").trim();d.class=name;if(b.classChoice&&b.classChoice.name!==name){b.classChoice=null;b.classSkillChoices=[]}b.classSkillChoices=[...document.querySelectorAll("[data-class-skill]:checked")].map(x=>x.dataset.classSkill)}
- if(builderStep===3){const name=(val("bdBackground")||"").trim();d.background=name;const preset=TAVERN_BACKGROUNDS.find(x=>x.name===name);if(preset)b.backgroundChoice=tavernBackgroundChoice(preset);else if(b.backgroundChoice&&b.backgroundChoice.name!==name){b.backgroundChoice=null;b.backgroundAbilityPicks={}}if(document.getElementById("bdBiography"))d.biography=val("bdBiography");if(document.getElementById("bdBackgroundTwo"))b.backgroundAbilityPicks={two:val("bdBackgroundTwo"),one:val("bdBackgroundOne")}}
+ if(builderStep===1&&val("bdSpecies")!==undefined){const name=val("bdSpecies").trim();d.species=name;if(b.speciesChoice&&b.speciesChoice.name!==name)b.speciesChoice=null}
+ if(builderStep===2){if(val("bdClass")!==undefined){const name=val("bdClass").trim();d.class=name;if(b.classChoice&&b.classChoice.name!==name)b.classChoice=null}b.classSkillChoices=b.classChoice?[...document.querySelectorAll("[data-class-skill]:checked")].map(x=>x.dataset.classSkill):[]}
+ if(builderStep===3){if(val("bdBackground")!==undefined){const name=val("bdBackground").trim();d.background=name;if(b.backgroundChoice&&b.backgroundChoice.name!==name){b.backgroundChoice=null;b.backgroundAbilityPicks={}}}if(document.getElementById("bdBiography"))d.biography=val("bdBiography");if(document.getElementById("bdBackgroundTwo"))b.backgroundAbilityPicks={two:val("bdBackgroundTwo"),one:val("bdBackgroundOne")}}
  if(builderStep===4){Object.keys(d.stats||{}).forEach(k=>{const n=Number(val("bdStat_"+k));if(Number.isFinite(n))d.stats[k]=Math.max(1,Math.min(30,n))});d.baseAC=Number(val("bdAC"))||10;d.initiative=Number(val("bdInit"))||0}
  if(builderStep===5){d.notes=val("bdNotesFinal")??d.notes;d.biography=val("bdBiographyFinal")??d.biography??b.backgroundChoice?.content?.markdown??""}
 }
 function openBuilderReference(target="browse"){
  captureBuilderStep();
  const api=window.tavernKnowledge;if(!api){alert("Справочник ещё загружается. Открой вкладку «Справочник» и вернись к мастеру.");return}
- api.load().then(()=>renderBuilderReference(target));
+ const request=++builderPickerRequest,draft=builderDraft;
+ const buttonId={species:"bdBrowseSpecies",class:"bdBrowseClass",background:"bdBrowseBackground",feat:"bdBrowseFeat",browse:"openReference"}[target];
+ const button=document.getElementById(buttonId);
+ if(button){button.disabled=true;button.setAttribute("aria-busy","true");}
+ api.load().then(()=>{
+  if(builderDraft===draft&&builderPickerRequest===request){renderBuilderReference(target);}
+ }).catch(()=>{if(builderDraft===draft&&builderPickerRequest===request)alert("Не удалось загрузить справочник. Попробуй ещё раз.");})
+ .finally(()=>{if(button?.isConnected){button.disabled=false;button.removeAttribute("aria-busy");}});
 }
 function renderBuilderReference(target,query=""){
  const api=window.tavernKnowledge;if(!api)return;
  const eligibleForTarget=r=>{
   const id=String(r.id||""),name=String(r.name||"");
   if(target==="browse")return true;
-  if(target==="class")return api.categoryOf(r)==="classes"&&!/^(Классы|Classes|Мультиклассирование)$/i.test(name);
+  if(target==="class")return /(?:03|06)-classes-(?:0[1-9]|1[0-2])-[a-z]+-md\.entry\.0$/.test(id);
   if(target==="feat")return api.categoryOf(r)==="feats"&&!/^(Черты|Feats)$/i.test(name);
   if(target==="species")return (id.includes("04-races-md.entry.")&&!/^(Расы|Races)$/i.test(name))||(id.includes("04-characterorigins-md.entry.")&&Number((id.match(/entry\.(\d+)$/)||[])[1])>=5);
   if(target==="background")return id.includes("03-characterization-backgrounds.")||(id.includes("04-characterorigins-md.entry.")&&[1,2,3,4].includes(Number((id.match(/entry\.(\d+)$/)||[])[1])));
@@ -973,20 +1070,31 @@ function renderBuilderReference(target,query=""){
  };
  const labels={browse:"Свободный просмотр всей базы",species:"Выбор расы / происхождения",class:"Выбор класса",background:"Выбор предыстории",feat:"Выбор черты (Feat)"};
  document.getElementById("builderReferenceOverlay")?.remove();
- const overlay=document.createElement("div");overlay.id="builderReferenceOverlay";overlay.className="reference-overlay";
- overlay.innerHTML='<div class="reference-drawer"><div class="row between"><h2>Справочник D&D</h2><button class="small" id="refClose">Вернуться к созданию</button></div><p class="tiny">'+(labels[target]||labels.browse)+'. Можно свободно искать и открывать любые записи. Черновик персонажа останется на месте.</p><div class="field"><label>Поиск по всей базе</label><input id="builderRefSearch" type="search" placeholder="Класс, заклинание, правило, предмет…" value="'+esc(query)+'"></div><div class="field"><label>Редакция</label><select id="builderRefEdition" '+(target==="browse"?"":"disabled")+'>'+ (target==="browse"?'<option value="all">Обе редакции</option><option value="dnd5e-2014">2014</option><option value="dnd5e-2024">2024</option>':'<option value="'+builderDraft.build.rulesetId+'">'+(builderDraft.build.rulesetId==="dnd5e-2024"?"2024":"2014")+'</option>') +'</select></div><div id="builderRefContent" class="reference-list"></div></div>';
+ const overlay=document.createElement("div");overlay.id="builderReferenceOverlay";overlay.className="reference-overlay builder-picker";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-labelledby","builderPickerTitle");
+ overlay.innerHTML='<div class="reference-drawer"><div class="row between"><h2 tabindex="-1" id="builderPickerTitle">'+(labels[target]||labels.browse)+'</h2><button type="button" class="small" id="refClose">← К мастеру</button></div><p class="tiny">'+(target==="browse"?"Можно открыть любую запись. Черновик останется на месте.":"Выбери вариант из своей редакции. Поиск можно оставить пустым.")+'</p><div class="field"><label for="builderRefSearch">Поиск</label><input id="builderRefSearch" type="search" placeholder="Начни вводить название" value="'+esc(query)+'"></div><div class="field"><label for="builderRefEdition">Редакция</label><select id="builderRefEdition" '+(target==="browse"?"":"disabled")+'>'+(target==="browse"?'<option value="all">Обе редакции</option><option value="dnd5e-2014">2014</option><option value="dnd5e-2024">2024</option>':'<option value="'+builderDraft.build.rulesetId+'">'+(builderDraft.build.rulesetId==="dnd5e-2024"?"2024":"2014")+'</option>')+'</select></div><div id="builderRefContent" class="reference-list"></div></div>';
  document.getElementById("modalRoot").appendChild(overlay);
  document.getElementById("builderRefEdition").value=builderDraft.build.rulesetId||"all";
- const renderList=()=>{const q=document.getElementById("builderRefSearch").value.trim().toLocaleLowerCase("ru"),edition=document.getElementById("builderRefEdition").value;const found=api.records().filter(r=>eligibleForTarget(r)&&(edition==="all"||r.rulesetId===edition)&&(!q||r._searchText.includes(q))).slice(0,80);document.getElementById("builderRefContent").innerHTML=found.length?found.map((r,i)=>'<div class="reference-result"><div class="row between"><b>'+esc(r.name)+'</b><span class="builder-pill">'+(r.rulesetId==="dnd5e-2014"?"2014":"2024")+'</span></div><div class="tiny">'+esc(api.categoryLabel(api.categoryOf(r)))+' · '+esc(r.summary||"")+'</div><button class="small" data-ref-open="'+i+'">Открыть запись</button></div>').join(""):'<div class="library-empty">Ничего не найдено.</div>';document.querySelectorAll("[data-ref-open]").forEach(btn=>btn.onclick=()=>showBuilderReferenceRecord(found[Number(btn.dataset.refOpen)],target))};
- document.getElementById("refClose").onclick=()=>overlay.remove();document.getElementById("builderRefSearch").oninput=renderList;document.getElementById("builderRefEdition").onchange=renderList;renderList();
+ const renderList=()=>{
+  const q=document.getElementById("builderRefSearch").value.trim(),edition=document.getElementById("builderRefEdition").value;
+  const records=api.searchRecords?api.searchRecords(q,{edition,predicate:eligibleForTarget}):api.records().filter(r=>eligibleForTarget(r)&&(edition==="all"||r.rulesetId===edition)&&(!q||r._searchText.includes(q.toLocaleLowerCase("ru"))));
+  const found=(q||target==="browse"?records:[...records].sort((a,b)=>a.name.localeCompare(b.name,"ru"))).slice(0,80);
+  const scope=document.getElementById("builderRefContent");
+  scope.innerHTML=found.length?found.map((r,i)=>'<div class="reference-result"><div class="row between"><b>'+esc(r.name)+'</b><span class="builder-pill">'+(r.rulesetId==="dnd5e-2014"?"2014":"2024")+'</span></div><div class="tiny">'+esc(api.categoryLabel(api.categoryOf(r)))+'</div><div class="builder-field-actions">'+(target==="browse"?'':'<button type="button" class="primary" data-ref-pick="'+i+'" aria-label="Выбрать: '+esc(r.name)+'">Выбрать</button>')+'<button type="button" class="small" data-ref-open="'+i+'" aria-label="Подробнее: '+esc(r.name)+'">Подробнее</button></div></div>').join(""):'<div class="library-empty">'+(api.records().length?"Ничего не найдено. Попробуй другой запрос.":"Каталог не загрузился. Вернись к мастеру и попробуй открыть список снова.")+'</div>';
+  scope.querySelectorAll("[data-ref-open]").forEach(btn=>btn.onclick=()=>showBuilderReferenceRecord(found[Number(btn.dataset.refOpen)],target));
+  scope.querySelectorAll("[data-ref-pick]").forEach(btn=>btn.onclick=()=>applyBuilderReference(found[Number(btn.dataset.refPick)],target));
+ };
+ document.getElementById("refClose").onclick=()=>{overlay.remove();document.getElementById({species:"bdBrowseSpecies",class:"bdBrowseClass",background:"bdBrowseBackground",feat:"bdBrowseFeat",browse:"openReference"}[target])?.focus()};document.getElementById("builderRefSearch").oninput=renderList;document.getElementById("builderRefEdition").onchange=renderList;renderList();document.getElementById("builderPickerTitle").focus({preventScroll:true});
 }
 function showBuilderReferenceRecord(record,target){
  if(!record)return;const api=window.tavernKnowledge,overlay=document.getElementById("builderReferenceOverlay");if(!overlay)return;
  const detail=document.createElement("div");detail.className="reference-overlay";detail.style.zIndex="42";
  detail.innerHTML='<div class="reference-drawer reference-detail"><div class="row between"><button class="small" id="refDetailBack">← К результатам</button><span class="builder-pill">'+(record.rulesetId==="dnd5e-2014"?"2014":"2024")+'</span></div><div class="reference-detail-actions"><button class="primary" id="refUse">Добавить к персонажу</button></div><h3 style="margin-top:12px">'+esc(record.name)+'</h3><div class="tiny">'+esc(api.categoryLabel(api.categoryOf(record)))+'</div><p class="muted">'+esc(record.summary||"")+'</p>'+api.renderRecord(record)+'<div class="actions"><button id="refDetailClose">Закрыть</button></div></div>';
  overlay.appendChild(detail);document.getElementById("refDetailBack").onclick=()=>detail.remove();document.getElementById("refDetailClose").onclick=()=>detail.remove();
- document.getElementById("refUse").onclick=()=>{
-  const b=builderDraft.build;
+ document.getElementById("refUse").onclick=()=>applyBuilderReference(record,target);
+}
+function applyBuilderReference(record,target){
+  if(!record||!builderDraft)return;
+  const api=window.tavernKnowledge,b=builderDraft.build;
   if(target==="feat"){
    const markdown=record.content?.markdown||record.summary||"";
    const requirement=(markdown.match(/(?:Требовани[ея]|Prerequisite)\s*:\s*([^*\n]+)/i)||[])[1]?.trim();
@@ -1010,11 +1118,12 @@ function showBuilderReferenceRecord(record,target){
   const snapshot={id:record.id,name:record.name,rulesetId:record.rulesetId,type:record.type,summary:record.summary||"",content:builderClone(record.content||{}),typedContent:builderClone(record.typedContent||null),sourceId:record.sourceId||"",licenseId:record.licenseId||""};
   if(target==="species"){const parentIds={"3":2,"5":4,"7":6,"11":10},entry=(record.id.match(/04-races-md\.entry\.(\d+)$/)||[])[1],parentId=parentIds[entry];if(parentId){const parent=api.records().find(x=>x.id===record.id.replace(/entry\.\d+$/,"entry."+parentId));if(parent)snapshot.parentChoice={id:parent.id,name:parent.name,content:builderClone(parent.content||{})}}b.speciesChoice=snapshot;builderDraft.species=record.name}
   else if(target==="class"){if(b.classChoice?.id!==record.id)b.classSkillChoices=[];b.classChoice=snapshot;builderDraft.class=record.name}
-  else if(target==="background"){if(b.backgroundChoice?.id!==record.id)b.backgroundAbilityPicks={};b.backgroundChoice=snapshot;builderDraft.background=record.name;builderDraft.biography=record.content?.markdown||record.summary||""}
+  else if(target==="background"){if(b.backgroundChoice?.id!==record.id)b.backgroundAbilityPicks={};b.backgroundChoice=snapshot;builderDraft.background=record.name}
   else if(target==="feat"){if(!b.feats.some(x=>x.id===record.id&&x.rulesetId===record.rulesetId))b.feats.push(snapshot)}
   else b.references.push(snapshot);
-  detail.remove();overlay.remove();renderCharacterBuilder()
- };
+  builderCustomFields.delete(target);
+  document.getElementById("builderReferenceOverlay")?.remove();
+  renderCharacterBuilder();
 }
 
 const voiceDbPromise=new Promise((resolve,reject)=>{
@@ -1269,7 +1378,9 @@ render();
     STANDARD_ITEMS.map(x => ({...x,source:"standard"}))
       .concat(state.library.templates.map(x => ({...x,source:"personal"})));
   const switchTab = name => {
-    const button = document.querySelector('.tab[data-tab="' + name + '"]');
+    const target = name === "gear" ? "bag" : name;
+    const button = document.querySelector('.tab[data-tab="' + target + '"]');
+    if (name === "gear" && button) { button.click(); el("gear")?.scrollIntoView({block:"start"}); return; }
     if (button) button.click();
   };
   const renderLibrary = () => {
@@ -1522,16 +1633,7 @@ render();
     pendingBagSlot=null;save();switchTab("bag");
   };
   const removeStarterButton=document.getElementById("removeStarterCharacter");
-  if(removeStarterButton)removeStarterButton.onclick=()=>{
-    if(!state.character?.starterCharacterId)return;
-    if(!confirm("Убрать Эйрена? Его история и предметы будут удалены с этого устройства. Это действие нельзя отменить."))return;
-    state.characters=state.characters.filter(x=>x.id!==state.activeCharacterId);
-    state.starterCharacterDismissed=true;
-    const next=state.characters[0];
-    if(next){state.activeCharacterId=next.id;state.character=cloneData(next.character);state.capacity=next.capacity||12;state.items=cloneData(next.items||[]);state.equipment=cloneData(next.equipment||defaultState.equipment);state.effects=cloneData(next.effects||[])}
-    else{state.character=emptyCharacter();state.activeCharacterId="character-1";state.capacity=12;state.items=[];state.equipment=cloneData(defaultState.equipment);state.effects=[];state.characters=[{id:state.activeCharacterId,slot:0,character:cloneData(state.character),capacity:12,items:[],equipment:cloneData(defaultState.equipment),effects:[]}]}
-    save();
-  };
+  if(removeStarterButton)removeStarterButton.onclick=()=>{if(state.character?.starterCharacterId)deleteTavernCharacter(state.activeCharacterId)};
   render();
   fetch("./data/characters/eiren.json").then(response=>{if(!response.ok)throw new Error("HTTP "+response.status);return response.json()}).then(starter=>{
     if(state.starterCharacterDismissed||state.characters.some(x=>x.character?.starterCharacterId==="eiren-betweenstars"))return;
@@ -1738,15 +1840,41 @@ render();
   }catch(error){$("knowledgeStatus").textContent="Ошибка загрузки каталога: "+error.message+". Обнови страницу после публикации данных."; }
   finally{state.loading=false;}
  }
+ // Table slang is search-only: the catalog keeps official names and editions.
+ const normalizeKnowledgeQuery=value=>String(value??"").normalize("NFC").toLocaleLowerCase("ru").replace(/ё/g,"е").trim().replace(/\s+/g," ");
+ const tableSpellAliases=new Map([
+  ["Огненный шар",["фаербол","файрбол","файербол","фаэрбол","фаер бол","fireball","fire ball"]],
+  ["Контрзаклинание",["контрспелл","контрспел","каунтерспелл","каунтерспел","counterspell"]],
+  ["Мистический заряд",["элдрич бласт","элдричбласт","элдритч бласт","eldritch blast"]],
+  ["Магическая стрела",["мэджик миссайл","мэджик мисл","magic missile","волшебная стрела"]],
+  ["Лечение ран",["кьюр вундс","cure wounds"]],
+  ["Целебное слово",["хилинг ворд","healing word","лечащее слово"]],
+  ["Метка охотника",["хантерс марк","hunter's mark","hunter’s mark","hunters mark"]],
+  ["Доспехи мага",["мейдж армор","mage armor","броня мага"]],
+  ["Ускорение",["хейст","haste","поспешность"]]
+ ].flatMap(([title,aliases])=>aliases.map(alias=>[normalizeKnowledgeQuery(alias),normalizeKnowledgeQuery(title)])));
+ const searchKnowledgeRecords=(query,{edition="all",category="all",predicate=()=>true}={})=>{
+  const q=normalizeKnowledgeQuery(query), targetName=tableSpellAliases.get(q);
+  const ranked=[];
+  for(const record of state.records){
+   if((edition!=="all"&&record.rulesetId!==edition)||(category!=="all"&&categoryOf(record)!==category)||!predicate(record))continue;
+   if(!q){ranked.push({record,rank:0});continue}
+   const name=normalizeKnowledgeQuery(record.name);
+   let rank=Infinity;
+   if(name===q)rank=0;
+   else if(targetName&&name===targetName&&categoryOf(record)==="spells")rank=1;
+   else if((record.aliases||[]).some(alias=>normalizeKnowledgeQuery(alias)===q))rank=2;
+   else if(name.startsWith(q))rank=3;
+   else if(record._searchText?.includes(q))rank=4;
+   if(rank!==Infinity)ranked.push({record,rank});
+  }
+  return ranked.sort((a,b)=>a.rank-b.rank).map(x=>x.record);
+ };
  function render(){
   if(!state.loaded)return;
-  const query=$("knowledgeSearch").value.trim().toLocaleLowerCase("ru");
+  const query=$("knowledgeSearch").value;
   const edition=$("knowledgeEdition").value,category=$("knowledgeCategory").value;
-  const filtered=state.records.filter(r=>(edition==="all"||r.rulesetId==="dnd5e-"+edition)&&(category==="all"||categoryOf(r)===category)&&(!query||r._searchText.includes(query))).sort((a,b)=>{
-   if(!query)return 0;
-   const rank=record=>record.name.toLocaleLowerCase("ru")===query?0:(record.aliases||[]).some(alias=>String(alias).toLocaleLowerCase("ru")===query)?1:record.name.toLocaleLowerCase("ru").startsWith(query)?2:3;
-   return rank(a)-rank(b);
-  });
+  const filtered=searchKnowledgeRecords(query,{edition:edition==="all"?"all":"dnd5e-"+edition,category});
   const visible=filtered.slice(0,state.visible);
   $("knowledgeResults").innerHTML=visible.length?visible.map((r,i)=>'<article class="library-item"><div class="library-item-head"><div class="library-item-icon">'+(r.type==="monster"?"🐉":r.type==="spell"?"✨":r.type==="armor"?"🛡️":r.type==="item"?"🎒":"📜")+'</div><div style="min-width:0;flex:1"><b>'+escapeHtml(r.name)+'</b>'+(r.aliases?.length?'<div class="tiny">Английское название: '+escapeHtml(r.aliases.join(", "))+'</div>':"")+'<div class="library-item-meta">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+(r.rulesetId==="dnd5e-2014"?"2014":"2024")+(r.isTyped?' · Структурированная карточка':'')+'</div><div class="library-item-description">'+escapeHtml(r.summary||"")+'</div><button class="small" data-knowledge-open="'+i+'">Открыть запись</button></div></div></article>').join(""):'<div class="library-empty">Ничего не найдено. Попробуй изменить запрос или фильтры.</div>';
   $("knowledgeMore").classList.toggle("hidden",filtered.length<=state.visible);
@@ -1774,7 +1902,7 @@ render();
  $("knowledgeCategory").addEventListener("change",()=>{state.visible=40;render()});
  $("knowledgeMore").addEventListener("click",()=>{state.visible+=40;render()});
  const ensureLoaded=async()=>{if(state.loaded)return state.records;if(state.loading){await new Promise(resolve=>{const check=()=>state.loaded||!state.loading?resolve():setTimeout(check,40);check()});return state.records}await load();return state.records};
-  window.tavernKnowledge={load:ensureLoaded,records:()=>state.records||[],categoryOf,categoryLabel,renderRecord:r=>{const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";return r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent,r.content?.markdown||null):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>'}};
+  window.tavernKnowledge={load:ensureLoaded,records:()=>state.records||[],categoryOf,categoryLabel,searchRecords:searchKnowledgeRecords,renderRecord:r=>{const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";return r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent,r.content?.markdown||null):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>'}};
  document.querySelector('[data-tab="knowledge"]').addEventListener("click",load);
 })();
 </script>
