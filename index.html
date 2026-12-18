@@ -319,6 +319,7 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
  <div class="panel">
   <div class="row between"><h2>Сумка</h2><button class="primary" id="addItem">＋ Добавить предмет</button></div>
   <div class="row between tiny"><span>Единая сетка предметов</span><span id="capacityLabel">12 клеток</span></div>
+  <p class="notice hidden" id="inventoryAddStatus" role="status"></p>
   <div class="inventory" id="inventory" style="margin-top:12px"></div><div class="tiny" style="margin-top:8px">Перетащи предмет на другую ячейку. На телефоне коснись предмета, затем ячейки назначения. Повторное касание выбранного предмета открывает его карточку.</div>
   <section class="bag-wallet" aria-labelledby="walletTitle">
    <h3 id="walletTitle">Кошелёк</h3>
@@ -784,7 +785,7 @@ const openLibraryDetails=(item,categoryName)=>{
  const source=item.source?.attribution?'<div class="tiny">Источник: '+esc(item.source.attribution)+'</div>':"";
  modal(esc(item.name),'<div class="row"><span style="font-size:40px">'+esc(item.emoji||"🎒")+'</span><div><b>'+esc(item.name)+'</b><div class="tiny">'+esc(itemKindLabel(item.kind))+' · '+esc(categoryName||"Без категории")+' · '+Number(item.weight||0)+' кг</div></div></div>'+rules+(item.description?'<p class="muted">'+esc(item.description)+'</p>':'')+source);
 };
-document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll("#appWorkspace .screen").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab))});
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll("#appWorkspace .screen").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));if(b.dataset.tab!=="knowledge")pendingBagSlot=null});
 document.getElementById("backToCharacters").onclick=()=>{snapshotActiveCharacter();localStorage.setItem("tavern-state",JSON.stringify(state));document.getElementById("appWorkspace").classList.add("hidden");document.getElementById("characterSelect").classList.remove("hidden");renderCharacterSlots()};
 
 let builderDraft=null,builderStep=0,builderTargetId=null,builderTargetSlotIndex=0,builderCustomFields=new Set(),builderPickerRequest=0;
@@ -793,7 +794,7 @@ function activateCharacter(id){
  snapshotActiveCharacter();
  const entry=state.characters.find(x=>x.id===id);if(!entry)return;
  state.activeCharacterId=entry.id;state.character=cloneData(entry.character);state.capacity=entry.capacity||12;state.items=cloneData(entry.items||[]);state.equipment=cloneData(entry.equipment||defaultState.equipment);state.effects=cloneData(entry.effects||[]);
- selectedBagId=null;save();document.getElementById("characterSelect").classList.add("hidden");document.getElementById("appWorkspace").classList.remove("hidden");document.getElementById("workspaceCharacterName").textContent=state.character.name||"Таверна";document.querySelector('[data-tab="character"]').click();
+ selectedBagId=null;pendingBagSlot=null;document.getElementById("inventoryAddStatus").classList.add("hidden");save();document.getElementById("characterSelect").classList.add("hidden");document.getElementById("appWorkspace").classList.remove("hidden");document.getElementById("workspaceCharacterName").textContent=state.character.name||"Таверна";document.querySelector('[data-tab="character"]').click();
 }
 function openCharacterBuilderForSlot(index){
  if(state.characters.length>=5)return alert("Все пять ячеек заняты.");
@@ -2194,15 +2195,25 @@ render();
       '<button id="knowledgeAddChoice">Открыть справочник D&D</button></div>' +
       '<p class="tiny">Готовые предметы ищи в справочнике. Свои предметы можно быстро добавить прямо сюда.</p>');
     el("quickAddChoice").onclick=()=>openQuickItemForm();
-    el("knowledgeAddChoice").onclick=()=>{closeModal();switchTab("knowledge");};
+    el("knowledgeAddChoice").onclick=()=>{const slot=pendingBagSlot;closeModal();pendingBagSlot=slot;switchTab("knowledge");};
   };
   window.tavernAddKnowledgeItem = record => {
-    if(!record||!["item","armor"].includes(record.type))return alert("Эту запись пока нельзя добавить в инвентарь как предмет.");
-    const typed=record.typedContent||{};
-    const instance={id:nextItemId(),templateId:"knowledge:"+record.id,name:record.name,emoji:record.type==="armor"?"🛡️":"🎒",qty:1,weight:Number(typed.weight)||0,ac:0,description:record.summary||"",properties:[],schemaVersion:1,rulesetId:record.rulesetId||"",kind:record.type,source:{id:record.id,name:record.name,sourceId:record.sourceId||""},knowledgeContent:structuredClone(typed)};
-    const slot=Number.isInteger(pendingBagSlot)?pendingBagSlot:freeBagSlot();
+    if(!record?.inventoryItem)return alert("Эту запись нельзя добавить в сумку как предмет.");
+    const typed=record.typedContent||{},extra=record.inventoryItem;
+    const armor=record.type==="armor"&&["light","medium","heavy","shield"].includes(typed.armorCategory)?{
+      armorType:typed.armorCategory,baseAC:typed.isShield?null:typed.baseAC,shieldBonus:typed.isShield?typed.baseAC:0,
+      dexterity:{applies:["full","capped"].includes(typed.dexterityModifier),maxBonus:typed.dexterityModifier==="capped"?(typed.dexterityCap??2):null},
+      stealthDisadvantage:!!typed.stealthDisadvantage,strengthRequirement:typed.strengthRequirement||null
+    }:null;
+    const kg=typeof extra.weightKg==="number"?extra.weightKg:(Number(typed.weight)||0)*0.45359237;
+    const instance={id:nextItemId(),templateId:"knowledge:"+record.id,name:record.name,emoji:armor?"🛡️":extra.weapon?"⚔️":"🎒",qty:1,weight:Math.round(kg*1000)/1000,ac:0,description:record.summary||typed.description||"",properties:[],schemaVersion:1,rulesetId:record.rulesetId||"",kind:armor?"armor":extra.weapon?"weapon":"gear",armor,weapon:extra.weapon||null,source:{id:record.id,name:record.name,sourceId:record.sourceId||""},knowledgeContent:structuredClone(typed)};
+    const slot=Number.isInteger(pendingBagSlot)?pendingBagSlot:freeBagSlot(),previousItems=cloneData(state.items);
     if(!addToBag(instance,slot))return alert(freeBagSlot()<0?"Сумка полна. Освободи ячейку или увеличь вместимость.":"Не удалось добавить предмет в выбранную ячейку.");
-    pendingBagSlot=null;save();switchTab("bag");
+    try{save()}catch(error){state.items=previousItems;snapshotActiveCharacter();return alert("Не удалось сохранить предмет. Проверь доступное место на устройстве.");}
+    pendingBagSlot=null;selectedBagId=null;
+    const notice=el("inventoryAddStatus");
+    notice.textContent="Добавлено в сумку: "+instance.name;notice.classList.remove("hidden");
+    switchTab("bag");notice.scrollIntoView({block:"start"});
   };
   const removeStarterButton=document.getElementById("removeStarterCharacter");
   if(removeStarterButton)removeStarterButton.onclick=()=>{if(state.character?.starterCharacterId)deleteTavernCharacter(state.activeCharacterId)};
@@ -2394,29 +2405,56 @@ render();
    const typedById=new Map(typedRecords.map(record=>[record.id,record]));
    const typedByName=new Map(typedRecords.map(record=>[record.rulesetId+"|"+String(record.name||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,""),record]));
    const referenceRecords=files.flatMap(data=>data.records||[]);
-   // Index individual weapons from the existing licensed edition tables, without altering the source catalogs.
+   const gearKey=value=>String(value||"").toLocaleLowerCase("ru").replace(/ё/g,"е").replace(/[^a-zа-я0-9]+/g,"-").replace(/^-|-$/g,"");
+   const knownNames=[["Рапира","Rapier"],["Длинный меч","Longsword"],["Длинный лук","Longbow"],["Кинжал","Dagger"],["Двуручный меч","Greatsword"],["Булава","Mace"],["Праща","Sling"],["Копьё","Spear"],["Скимитар","Scimitar","Скамитар"],["Секира","Greataxe"],["Лёгкий арбалет","Light Crossbow","Арбалет лёгкий"],["Лютня","Lute"]];
+   const weightKg=text=>{
+    const normalized=String(text||"").replace(/¼/g,"0.25").replace(/½/g,"0.5").replace(/¾/g,"0.75");
+    const value=normalized.match(/(\d+(?:[.,]\d+)?)\s*(фнт|фунт|lb|кг|kg)/i);
+    return value?Number(value[1].replace(",","."))*(/^(кг|kg)$/i.test(value[2])?1:0.45359237):undefined;
+   };
    for(const table of referenceRecords.filter(r=>r.tags?.includes("equipment")&&/[.](06|09)-equipment-md[.]entry[.]0$/.test(r.id))){
-    const lines=String(table.content?.markdown||"").split(/\r?\n/);
+    let heads=[],section="",weaponGroup="";
+    const sameName=(record,names)=>[record.name,...(record.aliases||[])].some(n=>names.some(name=>gearKey(n)===gearKey(name)));
     const cells=line=>line.trim().replace(/^\||\|$/g,"").split("|").map(s=>s.trim());
-    for(const [title,english,key,otherNames] of [["Рапира","Rapier","rapier"],["Длинный меч","Longsword","longsword"],["Длинный лук","Longbow","longbow"],["Кинжал","Dagger","dagger"],["Двуручный меч","Greatsword","greatsword"],["Булава","Mace","mace"],["Праща","Sling","sling"],["Копьё","Spear","spear",["Копье"]],["Скимитар","Scimitar","scimitar",["Скимитар","Скамитар"]],["Секира","Greataxe","greataxe"],["Лёгкий арбалет","Light Crossbow","light-crossbow",["Арбалет лёгкий","Легкий арбалет"]],["Лютня","Lute","lute"]]){
-     if(referenceRecords.some(r=>r.rulesetId===table.rulesetId&&r.tags?.includes("equipment")&&[r.name,...(r.aliases||[])].some(n=>String(n).trim().toLowerCase()===title.toLowerCase()||String(n).trim().toLowerCase()===english.toLowerCase())))continue;
-     const i=lines.findIndex(l=>l.trim().startsWith("|")&&[title,...(otherNames||[])].includes(cells(l)[0].replace(/^~s*/,"")));
-     if(i<0)continue;
-     let j=i;while(j>0&&lines[j-1].trim().startsWith("|"))j--;
-     const heads=cells(lines[j]),values=cells(lines[i]);
-     if(heads.length!==values.length)continue;
-     const properties=heads.slice(1).map((head,k)=>[head==="Стоимость"?"Цена":head,values[k+1]]);
-     const summary=properties.map(([head,value])=>head+": "+value).join(" · ");
-     const markdown=properties.map(([head,value])=>"**"+head+":** "+value).join("\n\n");
-     referenceRecords.push({id:table.rulesetId+".tavern.weapon."+key,name:title,aliases:[english],rulesetId:table.rulesetId,type:"rule",tags:["equipment"],sourceId:table.sourceId,licenseId:table.licenseId,summary,content:{documentType:"equipment",sourcePath:table.content.sourcePath,markdown}});
+    for(const line of String(table.content?.markdown||"").split(/\r?\n/)){
+     if(/^##? /.test(line))section=line;
+     if(/Таблица:.*оружие/i.test(line))weaponGroup=line;
+     if(!line.trim().startsWith("|")){heads=[];continue}
+     const values=cells(line),first=values[0];
+     if(first==="Название"&&values.includes("Урон")||first==="Предмет"&&values.includes("Вес")){heads=values;continue}
+     if(first.includes("оружие**")){weaponGroup=first;continue}
+     if(heads.length!==values.length||!/^[^*~—-]/.test(first))continue;
+     const fields=Object.fromEntries(heads.map((key,i)=>[key,values[i]]));
+     const damage=String(fields["Урон"]||"").match(/^(\d+(?:[dк]\d+)?)\s+([а-яё]+)/i);
+     const weapons=heads.includes("Урон")&&!!damage;
+     if(!weapons&&!(heads[0]==="Предмет"&&section.match(/Снаряжение для приключений|Инструменты/)))continue;
+     const alias=knownNames.find(([ru,en,alt])=>[ru,alt].some(n=>n&&gearKey(n)===gearKey(first)));
+     const name=alias?.[0]||first,aliases=alias?[alias[1]]:[];
+     const props=String(fields["Свойства"]||"");
+     const propertyPatterns={ammunition:/боеприпас/i,finesse:/фехтовальн/i,heavy:/тяж[её]л/i,light:/л[её]гк/i,loading:/перезарядк/i,reach:/досягаемост/i,special:/особое/i,thrown:/метательн/i,"two-handed":/двуручн/i,versatile:/универсальн/i};
+     const versatile=props.match(/универсальн[^()]*\((\d+[dк]\d+)\)/i),range=props.match(/(\d+)\s*\/\s*(\d+)/);
+     const weapon=weapons?{
+      weaponType:/воинское/i.test(weaponGroup)?"martial":"simple",mode:/дальнобой/i.test(weaponGroup)?"ranged":"melee",
+      damage:{dice:damage[1].replace(/к/ig,"d"),type:damage[2]},properties:Object.entries(propertyPatterns).filter(([,pattern])=>pattern.test(props)).map(([id])=>({id})),
+      versatileDamage:versatile?{dice:versatile[1].replace(/к/ig,"d"),type:damage[2]}:null,range:range?{normal:Number(range[1]),long:Number(range[2])}:null,mastery:fields["Мастерство"]||""
+     }:null;
+     const inventoryItem={weapon,weightKg:weightKg(fields["Вес"])};
+     const matching=referenceRecords.find(r=>r.rulesetId===table.rulesetId&&r.tags?.includes("equipment")&&sameName(r,[name,first,...aliases]));
+     if(matching){matching.inventoryItem=inventoryItem;continue}
+     const pairs=heads.slice(1).map((head,k)=>[head==="Стоимость"?"Цена":head,values[k+1]]);
+     const summary=pairs.map(([head,value])=>head+": "+value).join(" · ");
+     const markdown=pairs.map(([head,value])=>"**"+head+":** "+value).join("\n\n");
+     referenceRecords.push({id:table.rulesetId+".tavern."+(weapons||alias?.[1]==="Lute"?"weapon.":"gear.")+gearKey(alias?.[1]||name),name,aliases,rulesetId:table.rulesetId,type:"rule",tags:["equipment"],sourceId:table.sourceId,licenseId:table.licenseId,summary,content:{documentType:"equipment",sourcePath:table.content.sourcePath,markdown},inventoryItem});
     }
    }
-   const referenceIds=new Set(referenceRecords.map(record=>record.id));
    state.records=referenceRecords.map(record=>{
     const typed=typedById.get(record.id)||(record.aliases||[]).map(alias=>typedByName.get(record.rulesetId+"|"+String(alias).normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,""))).find(Boolean);
     const typedContent=typed?.content||null;
     const searchText=[record.name,(record.aliases||[]).join(" "),record.summary||"",record.content?.markdown||"",typedContent?JSON.stringify(typedContent):""].join(" ");
-    return {...record,type:typed?.type||record.type,typedContent,isTyped:!!typed,_searchText:searchText.toLocaleLowerCase("ru")};
+    const type=typed?.type||record.type;
+    const isGear=record.tags?.includes("equipment")&&/[.](06|09)-equipment-md[.]entry[.][1-9]\d*$/.test(record.id);
+    const inventoryItem=record.inventoryItem||(["item","armor"].includes(type)||isGear?{}:null);
+    return {...record,type,typedContent,inventoryItem,isTyped:!!typed,_searchText:searchText.toLocaleLowerCase("ru")};
    });
    // Показываем только записи из выбранного локализованного корпуса. Англоязычные typed-записи без русской пары не добавляем в выдачу.
    state.records.sort((a,b)=>a.name.localeCompare(b.name,"ru"));
@@ -2545,16 +2583,16 @@ render();
    const {current:r,older}=card;
    const body=r.content?.markdown||r.summary||"Для этой записи нет дополнительного текста.";
    const entryBody=r.type==="monster"&&r.typedContent?monsterHtml(r.typedContent,body):r.type==="spell"&&r.typedContent?spellHtml(r.typedContent,body):r.type==="item"&&r.typedContent?itemHtml(r.typedContent,r.content?.markdown||null):r.type==="armor"&&r.typedContent?armorHtml(r.typedContent,r.content?.markdown||null):'<div class="knowledge-markdown">'+markdownHtml(body)+'</div>';
-   $("knowledgeResults").innerHTML='<div class="panel"><button class="small" id="knowledgeBack">← К результатам</button><h3 style="margin-top:12px">'+escapeHtml(r.name)+'</h3>'+(r.aliases?.length?'<div class="tiny">Английское название: '+escapeHtml(r.aliases.join(", "))+'</div>':"")+'<div class="tiny">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+('D&D 5e '+knowledgeEditionCaption(r,older))+(r.isTyped?' · Структурированная карточка':'')+'</div><p class="muted">'+escapeHtml(r.summary||"")+'</p>' +tavernEngraving(r)+entryBody+olderEditionNotes(r,older)+'<div class="tiny">Источник: '+escapeHtml(r.sourceId)+' · '+escapeHtml(r.licenseId)+' · '+escapeHtml(r.content?.sourcePath||"")+'</div></div>';
+   $("knowledgeResults").innerHTML='<div class="panel"><button class="small" id="knowledgeBack">← К результатам</button><h3 style="margin-top:12px">'+escapeHtml(r.name)+'</h3><div class="actions" id="knowledgeItemActions"></div>'+(r.aliases?.length?'<div class="tiny">Английское название: '+escapeHtml(r.aliases.join(", "))+'</div>':"")+'<div class="tiny">'+escapeHtml(categoryLabel(categoryOf(r)))+' · '+('D&D 5e '+knowledgeEditionCaption(r,older))+(r.isTyped?' · Структурированная карточка':'')+'</div><p class="muted">'+escapeHtml(r.summary||"")+'</p>' +tavernEngraving(r)+entryBody+olderEditionNotes(r,older)+'<div class="tiny">Источник: '+escapeHtml(r.sourceId)+' · '+escapeHtml(r.licenseId)+' · '+escapeHtml(r.content?.sourcePath||"")+'</div></div>';
    $("knowledgeBack").onclick=render;
-   const inventoryRecords=(edition==="2014"&&older?[older,r]:[r,older]).filter(record=>record&&["item","armor"].includes(record.type));
+   const inventoryRecords=(edition==="2014"&&older?[older,r]:[r,older]).filter(record=>record?.inventoryItem);
    for(const inventoryRecord of inventoryRecords){
     const addButton=document.createElement("button");
     addButton.className="primary";
     addButton.textContent="Добавить в инвентарь"+(inventoryRecords.length>1?" · "+(inventoryRecord.rulesetId==="dnd5e-2014"?"2014":"2024"):"");
     addButton.style.marginTop="12px";
     addButton.onclick=()=>{if(typeof window.tavernAddKnowledgeItem==="function")window.tavernAddKnowledgeItem(inventoryRecord);else alert("Инвентарь ещё загружается. Попробуй ещё раз.")};
-    $("knowledgeResults").querySelector(".panel").appendChild(addButton);
+    $("knowledgeItemActions").appendChild(addButton);
    }
   }));
  }
