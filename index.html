@@ -143,6 +143,8 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 #bag #gear h2{margin-bottom:0}
 #bag .gear-intro{margin:6px 0 10px}
 #bag #equipment{gap:5px}
+#bag #equipment{grid-template-areas:". head cloak" "left-hand torso right-hand" "left-ring gloves right-ring" ". belt ." ". boots ."}
+#bag #equipment .equip[data-position]{grid-area:var(--equip-position)}
 #bag #equipment .equip{min-height:48px;min-width:0;gap:2px;text-align:left;padding:5px 6px;justify-content:center}
 #bag #equipment .equip .name{font-size:10px}
 #bag #equipment .equip .item{font-size:11px;overflow-wrap:anywhere}
@@ -158,6 +160,11 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
 .wallet-controls{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:3px}
 .wallet-controls button{padding:0;min-height:44px;font-size:21px}
 .wallet-controls input{width:100%;min-width:0;min-height:44px;padding:0 2px;font-size:16px;text-align:center;font-variant-numeric:tabular-nums}
+#carriedRelics{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+#carriedRelics h3{margin:0;color:var(--gold)}
+.relic-list{display:grid;gap:6px;margin-top:8px}
+.relic-entry{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px;min-height:44px;overflow-wrap:anywhere}
+.relic-entry .tiny{display:block}
 #bag #gearAC{color:var(--gold);font-variant-numeric:tabular-nums}
 @media(min-width:650px){#bag #equipment{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:480px){#appWorkspace .tabs{gap:4px}#appWorkspace .tab{font-size:clamp(10px,2.9vw,13px);padding:9px 5px}}
@@ -303,6 +310,11 @@ textarea{min-height:75px;resize:vertical}.field{display:grid;gap:5px;margin:9px 
   <div class="row between"><h2 id="gearTitle">Надето</h2><span class="tiny">Класс брони: <b id="gearAC">10</b></span></div>
   <p class="tiny gear-intro">Коснись ячейки, чтобы надеть или снять предмет.</p>
   <div class="equipment" id="equipment"></div>
+  <section id="carriedRelics" aria-labelledby="carriedRelicsTitle">
+   <div class="row between wrap"><h3 id="carriedRelicsTitle">Реликвии при себе</h3><button type="button" class="small" id="addRelic">＋ Носить реликвию</button></div>
+   <p class="tiny">Пассивные свойства действуют, пока реликвия при тебе. Слоты экипировки она не занимает.</p>
+   <div class="relic-list" id="relicList"></div>
+  </section>
  </div>
  <div class="panel">
   <div class="row between"><h2>Сумка</h2><button class="primary" id="addItem">＋ Добавить предмет</button></div>
@@ -441,20 +453,38 @@ const exportTavernSave=async()=>{
 document.getElementById("exportTavernSave")?.addEventListener("click",()=>exportTavernSave().catch(error=>alert("Не удалось экспортировать сохранение: "+(error?.message||error))));
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const weight=()=>state.items.reduce((s,i)=>s+(+i.weight||0)*(+i.qty||1),0);
-const nextItemId=()=>{const used=new Set(state.items.concat(Object.values(state.equipment).filter(Boolean)).map(item=>Number(item.id)));let id=1;while(used.has(id)&&id<Number.MAX_SAFE_INTEGER)id++;return id};
+const nextItemId=()=>{const used=new Set(state.items.concat(Object.values(state.equipment).filter(Boolean),carriedRelics()).map(item=>Number(item.id)));let id=1;while(used.has(id)&&id<Number.MAX_SAFE_INTEGER)id++;return id};
 const safeQty=value=>{const n=Number(value);return Number.isFinite(n)?Math.min(Number.MAX_SAFE_INTEGER,Math.max(1,Math.floor(n))):1};
 const safeNumber=(value,fallback=0)=>{const n=Number(value);return Number.isFinite(n)?n:fallback};
-const sameStack=(a,b)=>{if(a.templateId&&b.templateId)return a.templateId===b.templateId;return a.name===b.name&&a.emoji===b.emoji&&Number(a.weight)===Number(b.weight)&&Number(a.ac)===Number(b.ac)&&a.description===b.description};
+const sameStack=(a,b)=>{if(JSON.stringify(relicProperties(a))!==JSON.stringify(relicProperties(b)))return false;if(a.templateId&&b.templateId)return a.templateId===b.templateId;return a.name===b.name&&a.emoji===b.emoji&&Number(a.weight)===Number(b.weight)&&Number(a.ac)===Number(b.ac)&&a.description===b.description};
 const freeBagSlot=()=>{const used=new Set(state.items.map(x=>x.slot));for(let i=0;i<state.capacity;i++)if(!used.has(i))return i;return -1};
 const addToBag=(item,targetSlot=null)=>{const existing=state.items.find(x=>sameStack(x,item));if(existing){const total=safeQty(existing.qty)+safeQty(item.qty);if(total>Number.MAX_SAFE_INTEGER)return false;existing.qty=total;return true}const slot=Number.isInteger(targetSlot)?targetSlot:freeBagSlot();if(slot<0||slot>=state.capacity||state.items.some(x=>x.slot===slot))return false;state.items.push({...item,slot});return true};
 const moveBagItem=(id,targetSlot,amount=null)=>{const source=state.items.find(x=>x.id===id);if(!source||!Number.isInteger(targetSlot)||targetSlot<0||targetSlot>=state.capacity||source.slot===targetSlot)return false;const target=state.items.find(x=>x.slot===targetSlot);if(!target){source.slot=targetSlot;return true}if(sameStack(source,target)){const moving=amount===null?source.qty:Math.max(1,Math.min(source.qty,Math.floor(Number(amount)||1)));if(target.qty+moving>Number.MAX_SAFE_INTEGER)return false;target.qty+=moving;source.qty-=moving;if(source.qty===0)state.items=state.items.filter(x=>x.id!==source.id);return true}const old=source.slot;source.slot=target.slot;target.slot=old;return true};
 const takeOneFromBag=id=>{const item=state.items.find(x=>x.id===id);if(!item)return null;const equipped={...item,qty:1};if(item.qty>1){item.qty--;equipped.id=nextItemId()}else state.items=state.items.filter(x=>x.id!==id);return equipped};
+const equipmentLayout=[
+ ["Голова","head","Голова"],["Плащ","cloak","Плащ"],
+ ["Левая","left-hand","Левая рука"],["Броня","torso","Торс · броня"],["Правая","right-hand","Правая рука"],
+ ["Кольцо1","left-ring","Кольцо слева"],["Перчатки","gloves","Перчатки"],["Кольцо2","right-ring","Кольцо справа"],
+ ["Пояс","belt","Пояс"],["Обувь","boots","Обувь"]
+];
+const equipmentLabel=key=>equipmentLayout.find(([slot])=>slot===key)?.[2]||key;
 const gearBonus=()=>Object.values(state.equipment).reduce((sum,item)=>{if(!item)return sum;const legacy=Number(item.ac)||0;const mods=Array.isArray(item.modifiers)?item.modifiers.filter(m=>m&&m.target==="ac"&&m.operation==="add").reduce((n,m)=>n+(Number(m.value)||0),0):0;const shield=item.armor&&item.armor.armorType==="shield"?(Number(item.armor.shieldBonus)||0):0;return sum+legacy+mods+shield},0);
 const equippedArmor=()=>Object.values(state.equipment).find(item=>item&&item.armor&&["light","medium","heavy"].includes(item.armor.armorType))||null;
 const armorClassValue=()=>{const armor=equippedArmor();const dexScore=typeof derivedCharacter==="function"?derivedCharacter(state.character).stats["ЛОВ"]:(typeof currentStat==="function"?currentStat("ЛОВ"):(Number(state.character.stats["ЛОВ"])||10));const dexMod=Math.floor((dexScore-10)/2);let base=Number.isFinite(Number(state.character.baseAC))?Number(state.character.baseAC):10;if(armor){const rule=armor.armor.dexterity||{};const dex=rule.applies===false?0:(rule.maxBonus===null||rule.maxBonus===undefined?dexMod:Math.min(dexMod,Number(rule.maxBonus)));base=(Number.isFinite(Number(armor.armor.baseAC))?Number(armor.armor.baseAC):10)+dex}return base+gearBonus()+effectBonus("ac")};
-const effectBonus=target=>state.effects.reduce((sum,e)=>sum+((e.kind==="mechanical"||e.kind==="mixed")?(e.modifiers||[]).filter(m=>m.target===target).reduce((n,m)=>n+(Number(m.amount)||0),0):0),0);
+const effectBonus=(target,character=state.character)=>relicBonus(target,character)+state.effects.reduce((sum,e)=>sum+((e.kind==="mechanical"||e.kind==="mixed")?(e.modifiers||[]).filter(m=>m.target===target).reduce((n,m)=>n+(Number(m.amount)||0),0):0),0);
 const currentStat=key=>(Number(state.character.stats[key])||0)+effectBonus("stat:"+key);
 const modifierTargets=[["stat:СИЛ","Сила"],["stat:ЛОВ","Ловкость"],["stat:ТЕЛ","Телосложение"],["stat:ИНТ","Интеллект"],["stat:МДР","Мудрость"],["stat:ХАР","Харизма"],["ac","Класс брони"],["initiative","Инициатива"]];
+function carriedRelics(character=state.character){
+ return Array.isArray(character.carriedRelics)?character.carriedRelics.filter(item=>item&&Number.isSafeInteger(item.id)&&item.id>0):[];
+}
+function relicProperties(item){
+ const props=item?.relicProperties;
+ if(!props)return null;
+ return {text:typeof props.text==="string"?props.text.slice(0,1200):"",modifiers:(Array.isArray(props.modifiers)?props.modifiers:[]).slice(0,16).filter(m=>m&&modifierTargets.some(([key])=>key===m.target)&&Number.isInteger(m.amount)&&m.amount!==0&&Math.abs(m.amount)<=100).map(m=>({target:m.target,amount:m.amount}))};
+}
+function relicBonus(target,character){
+ return carriedRelics(character).reduce((sum,item)=>sum+(relicProperties(item)?.modifiers||[]).reduce((n,m)=>n+(m.target===target?m.amount:0),0),0);
+}
 state.effects=(Array.isArray(state.effects)?state.effects:[]).filter(e=>e&&typeof e==="object"&&!Array.isArray(e)).map((e,i)=>{const modifiers=(Array.isArray(e.modifiers)?e.modifiers:[]).filter(m=>m&&typeof m==="object"&&!Array.isArray(m)).map(m=>{const target=modifierTargets.some(([key])=>key===m.target)?m.target:(modifierTargets.some(([key])=>key==="stat:"+m.target)?"stat:"+m.target:String(m.target||""));return {...m,target,amount:Number.isFinite(Number(m.amount))?Number(m.amount):0}});const kind=["info","mechanical","mixed"].includes(e.kind)?e.kind:(modifiers.some(m=>modifierTargets.some(([key])=>key===m.target))?"mechanical":"info");const remaining=Number(e.remaining);return {...e,id:e.id??(Date.now()+i),name:String(e.name||"Эффект"),description:String(e.description||""),kind,modifiers,remaining:Number.isFinite(remaining)?Math.max(0,remaining):0,unit:String(e.unit||"ходов")}}).filter(e=>e.remaining>0);
 const modifierTargetLabel=key=>modifierTargets.find(x=>x[0]===key)?.[1]||modifierTargets.find(x=>x[0]==="ac"&&key==="ac")?.[1]||key;
 const effectKindLabel=kind=>({info:"Информационный",mechanical:"Механический",mixed:"Смешанный"}[kind]||"Информационный");
@@ -562,13 +592,14 @@ function render(){
  document.getElementById("skillsList").innerHTML=renderGroupedSkills(derived.skills);
  document.getElementById("inventory").innerHTML=Array.from({length:state.capacity},(_,i)=>{let it=state.items.find(x=>x.slot===i);return `<div class="slot ${it?"filled":""} ${selectedBagId===it?.id?"selected":""}" data-id="${it?it.id:""}" data-slot="${i}" draggable="${!!it}">${it?`<span class="emoji">${esc(it.emoji)}</span><strong>${esc(it.name)}</strong><small>× ${it.qty}</small>`:`<span class="muted">＋</span><small>Пусто</small>`}</div>`}).join("");
  renderWallet();
+ renderRelics();
  document.getElementById("capacityLabel").textContent=state.capacity+" клеток";
  document.getElementById("weightLabel").textContent=weight().toFixed(2)+" кг";
  document.getElementById("bagWeight").textContent=weight().toFixed(2)+" кг";
  document.getElementById("bagCount").textContent=state.items.length+" / "+state.capacity;
  document.getElementById("effectCount").textContent=state.effects.length;
  document.getElementById("characterEffects").innerHTML=state.effects.length?state.effects.map(e=>`<div class="effect"><div class="row between"><b>${esc(e.name)}</b><span class="effect-kind">${effectKindLabel(e.kind)}</span></div>${e.description?`<p>${esc(e.description)}</p>`:""}<div class="tiny">Осталось: ${Number(e.remaining)||0} ${esc(e.unit||"ходов")}</div>${(e.modifiers||[]).length?`<div class="tiny" style="margin-top:5px">${e.modifiers.map(m=>`${esc(modifierTargetLabel(m.target))}: ${Number(m.amount)>0?"+":""}${Number(m.amount)||0}`).join(" · ")}</div>`:""}</div>`).join(""):'<span class="muted">Нет действующих эффектов.</span>';
- document.getElementById("equipment").innerHTML=Object.entries(state.equipment).map(([slot,it])=>{return `<button type="button" class="equip" data-slot="${esc(slot)}"><span class="name">${esc(slot)}</span><span class="item">${it?esc(it.emoji+" "+it.name):"<span class='muted'>Пусто</span>"}</span></button>`}).join("");
+ document.getElementById("equipment").innerHTML=[...equipmentLayout,...Object.keys(state.equipment).filter(key=>!equipmentLayout.some(([slot])=>slot===key)).map(key=>[key,"",key])].map(([slot,position,label])=>{const it=state.equipment[slot];return `<button type="button" class="equip" data-slot="${esc(slot)}"${position?` data-position="${position}" style="--equip-position:${position}"`:""}><span class="name">${esc(label)}</span><span class="item">${it?esc(it.emoji+" "+it.name):"<span class='muted'>Пусто</span>"}</span></button>`}).join("");
  
  renderCombat();
  renderCharacterSlots();
@@ -818,7 +849,7 @@ function speciesHitPointBonus(choice,level){
 function derivedCharacter(ch){
  const b=ch.build||{},klass=classRuleData(b.classChoice),racial=speciesAbilityBonuses(b.speciesChoice,b.speciesAbilityPicks),bg={},p=b.backgroundAbilityPicks||{},allowed=backgroundRuleData(b.backgroundChoice).abilities;
  if(p.two&&allowed.includes(p.two))bg[abilityNamesRu[p.two]]=2;if(p.one&&allowed.includes(p.one)&&p.one!==p.two)bg[abilityNamesRu[p.one]]=1;
- const stats={};Object.values(abilityNamesRu).forEach(k=>stats[k]=(Number(ch.stats?.[k])||10)+(racial[k]||0)+(bg[k]||0)+(typeof effectBonus==="function"?effectBonus("stat:"+k):0));
+ const stats={};Object.values(abilityNamesRu).forEach(k=>stats[k]=(Number(ch.stats?.[k])||10)+(racial[k]||0)+(bg[k]||0)+(typeof effectBonus==="function"?effectBonus("stat:"+k,ch):0));
  const mod=k=>Math.floor((stats[k]-10)/2),level=Math.max(1,Math.min(20,Number(ch.level)||1)),prof=Math.ceil(level/4)+1,die=klass.die,con=mod("ТЕЛ"),hp=die?Math.max(1,die+con+(level-1)*(Math.floor(die/2)+1+con)+speciesHitPointBonus(b.speciesChoice,level)):null;
  const saveKey={"Сила":"СИЛ","Ловкость":"ЛОВ","Телосложение":"ТЕЛ","Интеллект":"ИНТ","Мудрость":"МДР","Харизма":"ХАР"},saves=klass.saves.map(x=>({name:x,value:mod(saveKey[x]||"СИЛ")+prof}));
  const skillNames=[...(b.classSkillChoices||[]),...backgroundRuleData(b.backgroundChoice).skills,...(b.speciesSkillChoices||[]),...(b.subclassSkillChoices||[])],proficient=new Set(skillNames),expertise=new Set(b.expertiseChoices||[]),manual=ch.manualSkills&&typeof ch.manualSkills==="object"?ch.manualSkills:{},skills=skillNamesAll.map(name=>({name,value:Object.prototype.hasOwnProperty.call(manual,name)?Number(manual[name]):mod(skillAbilityMap[name])+ (proficient.has(name)?prof:0)+(expertise.has(name)?prof:0),manual:Object.prototype.hasOwnProperty.call(manual,name)}));
@@ -1644,13 +1675,70 @@ document.getElementById("addExperience").onclick=()=>{
  };
 };
 document.getElementById("addItem").onclick=()=>{selectedBagId=null;modal("Новый предмет",`<div class="field"><label>Название</label><input id="iName" placeholder="Например, факел"></div><div class="grid2"><div class="field"><label>Эмодзи</label><input id="iEmoji" value="🎒"></div><div class="field"><label>Количество</label><input id="iQty" type="number" min="1" value="1"></div><div class="field"><label>Вес, кг</label><input id="iWeight" type="number" min="0" step=".1" value="0"></div><div class="field"><label>Бонус к КД</label><input id="iAC" type="number" value="0"></div></div><div class="field"><label>Описание</label><textarea id="iDesc"></textarea></div><div class="field"><label>Ячейка сумки</label><select id="iSlot">${Array.from({length:state.capacity},(_,i)=>{const current=state.items.find(x=>x.slot===i);return `<option value="${i}" ${i===(Number.isInteger(pendingBagSlot)?pendingBagSlot:freeBagSlot())?"selected":""}>${i+1}. ${current?esc(current.name)+" × "+current.qty:"Пустая ячейка"}</option>`}).join("")}</select></div><div class="actions"><button class="primary" id="saveItem">Добавить в сумку</button></div>`);document.getElementById("saveItem").onclick=()=>{let name=document.getElementById("iName").value.trim();if(!name)return alert("Введи название предмета.");const item={id:nextItemId(),name,emoji:document.getElementById("iEmoji").value||"🎒",qty:safeQty(document.getElementById("iQty").value),weight:Math.max(0,safeNumber(document.getElementById("iWeight").value)),ac:safeNumber(document.getElementById("iAC").value),description:document.getElementById("iDesc").value};const slot=Number(document.getElementById("iSlot").value);if(!Number.isInteger(slot)||slot<0||slot>=state.capacity)return alert("Выбери ячейку сумки.");if(!addToBag(item,slot))return alert("Выбранная ячейка занята или свободного места нет.");pendingBagSlot=null;closeModal();save()}};
-const openBagItem=id=>{const it=state.items.find(x=>x.id===id);if(!it)return;modal(esc(it.name),`<div class="row"><span style="font-size:40px">${esc(it.emoji)}</span><div><b>${esc(it.name)}</b><div class="tiny">Количество: ${it.qty} · Вес: ${it.weight} кг</div></div></div><p class="muted">${esc(it.description||"Нет описания.")}</p>${itemRulesDetails(it)}<div class="actions"><button id="minusQty" ${it.qty<=1?"disabled":""}>− 1</button><button id="plusQty" ${it.qty>=Number.MAX_SAFE_INTEGER?"disabled":""}>＋ 1</button><button id="equipItem" class="primary">Надеть</button><button id="removeItem" class="danger">Удалить</button></div>`);document.getElementById("minusQty").onclick=()=>{if(it.qty<=1)return;it.qty--;closeModal();save()};document.getElementById("plusQty").onclick=()=>{if(it.qty>=Number.MAX_SAFE_INTEGER)return;it.qty++;closeModal();save()};document.getElementById("removeItem").onclick=()=>{state.items=state.items.filter(x=>x.id!==id);selectedBagId=null;closeModal();save()};document.getElementById("equipItem").onclick=()=>{closeModal();modal("Выбрать слот",Object.keys(state.equipment).map(k=>`<button class="slotpick" data-pick="${esc(k)}" style="margin:4px">${esc(k)}</button>`).join(""));document.querySelectorAll("[data-pick]").forEach(btn=>btn.onclick=()=>{const slot=btn.dataset.pick,backup=state.items.map(x=>({...x})),equipped=takeOneFromBag(id);if(!equipped)return;if(state.equipment[slot]&&!addToBag(state.equipment[slot])){state.items=backup;return alert("В сумке нет свободной ячейки.")}state.equipment[slot]=equipped;selectedBagId=null;closeModal();save()})}};
+const openBagItem=id=>{const it=state.items.find(x=>x.id===id);if(!it)return;modal(esc(it.name),`<div class="row"><span style="font-size:40px">${esc(it.emoji)}</span><div><b>${esc(it.name)}</b><div class="tiny">Количество: ${it.qty} · Вес: ${it.weight} кг</div></div></div><p class="muted">${esc(it.description||"Нет описания.")}</p>${itemRulesDetails(it)}${it.relicProperties?`<p class="tiny"><b>Реликвия в сумке:</b> свойства не действуют. ${esc(relicProperties(it)?.text||"")}</p>`:""}<div class="actions"><button id="minusQty" ${it.qty<=1?"disabled":""}>− 1</button><button id="plusQty" ${it.qty>=Number.MAX_SAFE_INTEGER?"disabled":""}>＋ 1</button><button id="equipItem" class="primary">Надеть</button><button id="removeItem" class="danger">Удалить</button></div>`);document.getElementById("minusQty").onclick=()=>{if(it.qty<=1)return;it.qty--;closeModal();save()};document.getElementById("plusQty").onclick=()=>{if(it.qty>=Number.MAX_SAFE_INTEGER)return;it.qty++;closeModal();save()};document.getElementById("removeItem").onclick=()=>{state.items=state.items.filter(x=>x.id!==id);selectedBagId=null;closeModal();save()};document.getElementById("equipItem").onclick=()=>{closeModal();modal("Выбрать слот",Object.keys(state.equipment).map(k=>`<button class="slotpick" data-pick="${esc(k)}" style="margin:4px">${esc(k)}</button>`).join(""));document.querySelectorAll("[data-pick]").forEach(btn=>btn.onclick=()=>{const slot=btn.dataset.pick,backup=state.items.map(x=>({...x})),equipped=takeOneFromBag(id);if(!equipped)return;if(state.equipment[slot]&&!addToBag(state.equipment[slot])){state.items=backup;return alert("В сумке нет свободной ячейки.")}state.equipment[slot]=equipped;selectedBagId=null;closeModal();save()})}};
 document.getElementById("inventory").onclick=e=>{const cell=e.target.closest(".slot");if(!cell)return;const slot=Number(cell.dataset.slot),id=Number(cell.dataset.id);if(selectedBagId!==null){if(id===selectedBagId){selectedBagId=null;render();openBagItem(id);return}const source=state.items.find(x=>x.id===selectedBagId),target=state.items.find(x=>x.slot===slot);if(source&&target&&sameStack(source,target)){let amount=source.qty;if(source.qty>1){const entered=prompt("Сколько предметов перенести? (1–"+source.qty+")",String(source.qty));if(entered===null)return;amount=Math.floor(Number(entered));if(!Number.isFinite(amount)||amount<1||amount>source.qty)return alert("Укажи количество от 1 до "+source.qty)}if(!moveBagItem(source.id,slot,amount))return alert("Не удалось объединить стопки.")}else if(!moveBagItem(selectedBagId,slot))return;selectedBagId=null;save();return}if(!id){pendingBagSlot=slot;document.getElementById("addItem").click();return}selectedBagId=id;render()};
 document.getElementById("inventory").ondragstart=e=>{const cell=e.target.closest(".slot.filled");if(!cell)return;e.dataTransfer.setData("text/plain",cell.dataset.id);e.dataTransfer.effectAllowed="move";selectedBagId=Number(cell.dataset.id)};
 document.getElementById("inventory").ondragover=e=>{if(e.target.closest(".slot"))e.preventDefault()};
 document.getElementById("inventory").ondrop=e=>{const cell=e.target.closest(".slot");if(!cell)return;e.preventDefault();const id=Number(e.dataTransfer.getData("text/plain")),slot=Number(cell.dataset.slot),source=state.items.find(x=>x.id===id),target=state.items.find(x=>x.slot===slot);if(!source||source.slot===slot)return;if(target&&sameStack(source,target)){let amount=source.qty;if(source.qty>1){const entered=prompt("Сколько предметов перенести? (1–"+source.qty+")",String(source.qty));if(entered===null)return;amount=Math.floor(Number(entered));if(!Number.isFinite(amount)||amount<1||amount>source.qty)return alert("Некорректное количество.")}if(!moveBagItem(id,slot,amount))return alert("Не удалось объединить стопки.")}else moveBagItem(id,slot);selectedBagId=null;save()};
-document.getElementById("equipment").onclick=e=>{let el=e.target.closest(".equip");if(!el)return;let slot=el.dataset.slot,it=state.equipment[slot];let choices=state.items.map(x=>`<button class="slotpick" data-equip="${x.id}" style="display:block;width:100%;margin:6px 0;text-align:left">${esc(x.emoji+" "+x.name)}</button>`).join("");modal(slot,`<div class="tiny">Слот: ${esc(slot)}</div>${it?`<p>Сейчас надето: <b>${esc(it.name)}</b></p><button class="danger" id="unequip">Снять предмет</button>`:""}<h3 style="margin-top:14px">Надеть из сумки</h3>${choices||'<p class="muted">Сумка пуста.</p>'}`);if(document.getElementById("unequip"))document.getElementById("unequip").onclick=()=>{if(!addToBag(it))return alert("Нет свободной ячейки. Освободи место или сними предмет, который можно объединить с существующей стопкой.");state.equipment[slot]=null;closeModal();save()};document.querySelectorAll("[data-equip]").forEach(b=>b.onclick=()=>{let next=state.items.find(x=>x.id===+b.dataset.equip);if(!next)return;const previousItems=state.items.map(x=>({...x}));const equipped=takeOneFromBag(next.id);if(!equipped)return;if(it&&!addToBag(it)){state.items=previousItems;return alert("Нет свободной ячейки, чтобы вернуть прежний предмет. Освободи место или объедини подходящие стопки.")}state.equipment[slot]=equipped;closeModal();save()})};
+document.getElementById("equipment").onclick=e=>{let el=e.target.closest(".equip");if(!el)return;let slot=el.dataset.slot,it=state.equipment[slot];let choices=state.items.map(x=>`<button class="slotpick" data-equip="${x.id}" style="display:block;width:100%;margin:6px 0;text-align:left">${esc(x.emoji+" "+x.name)}</button>`).join("");modal(esc(equipmentLabel(slot)),`<div class="tiny">Слот: ${esc(equipmentLabel(slot))}</div>${it?`<p>Сейчас надето: <b>${esc(it.name)}</b></p><button class="danger" id="unequip">Снять предмет</button>`:""}<h3 style="margin-top:14px">Надеть из сумки</h3>${choices||'<p class="muted">Сумка пуста.</p>'}`);if(document.getElementById("unequip"))document.getElementById("unequip").onclick=()=>{if(!addToBag(it))return alert("Нет свободной ячейки. Освободи место или сними предмет, который можно объединить с существующей стопкой.");state.equipment[slot]=null;closeModal();save()};document.querySelectorAll("[data-equip]").forEach(b=>b.onclick=()=>{let next=state.items.find(x=>x.id===+b.dataset.equip);if(!next)return;const previousItems=state.items.map(x=>({...x}));const equipped=takeOneFromBag(next.id);if(!equipped)return;if(it&&!addToBag(it)){state.items=previousItems;return alert("Нет свободной ячейки, чтобы вернуть прежний предмет. Освободи место или объедини подходящие стопки.")}state.equipment[slot]=equipped;closeModal();save()})};
 document.getElementById("bagSettings").onclick=()=>{modal("Настройки сумки",`<div class="field"><label>Количество клеток</label><input id="capacity" type="number" min="${state.items.length}" max="100" value="${state.capacity}"></div><div class="tiny">Одинаковые предметы всегда объединяются в стопки.</div><div class="actions"><button class="primary" id="saveBag">Сохранить</button></div>`);document.getElementById("saveBag").onclick=()=>{const requested=Number(document.getElementById("capacity").value);let n=Math.max(state.items.reduce((m,x)=>Math.max(m,x.slot+1),0),Math.min(100,Math.max(1,Math.floor(Number.isFinite(requested)&&document.getElementById("capacity").value!==""?requested:12))));state.capacity=n;state.stacking=true;closeModal();save()}};
+const relicList=document.getElementById("relicList");
+function renderRelics(){
+ const items=carriedRelics();
+ relicList.innerHTML=items.map(item=>{
+  const properties=relicProperties(item),mods=properties?.modifiers||[];
+  const summary=mods.length?mods.map(m=>modifierTargetLabel(m.target)+" "+(m.amount>0?"+":"")+m.amount).join(" · "):(properties?.text?"Особое свойство":"Без числовых изменений");
+  return `<button type="button" class="relic-entry" data-relic-edit="${item.id}"><span><strong>${esc(item.name)}</strong><span class="tiny">${esc(summary)}</span></span><span aria-hidden="true">›</span></button>`;
+ }).join("")||'<div class="tiny">Пока ничего не носишь.</div>';
+}
+document.getElementById("addRelic").onclick=()=>{
+ const items=state.items.map(i=>'<option value="'+i.id+'">'+esc(i.name)+(i.qty>1?" × "+i.qty:"")+'</option>').join("");
+ modal("Носить реликвию",'<div class="field"><label for="relicSource">Выбрать предмет из сумки</label><select id="relicSource"><option value="">Выбери предмет</option>'+items+'</select></div><div class="actions"><button type="button" class="primary" id="relicFromBag" '+(items?"":"disabled")+'>Выбрать из сумки</button><button type="button" id="relicNew">Создать реликвию</button></div>');
+ document.getElementById("relicFromBag").onclick=()=>{const item=state.items.find(i=>i.id===Number(document.getElementById("relicSource").value));if(item)openRelicEditor(item,"bag");else alert("Выбери предмет из сумки.")};
+ document.getElementById("relicNew").onclick=()=>openRelicEditor(null,"new");
+};
+relicList.onclick=event=>{
+ const id=Number(event.target.closest("[data-relic-edit]")?.dataset.relicEdit),item=carriedRelics().find(i=>i.id===id);
+ if(item)openRelicEditor(item,"edit");
+};
+function openRelicEditor(item,mode){
+ const props=relicProperties(item),existing=mode==="edit";
+ modal(item?esc(item.name):"Новая реликвия",`
+ ${item?'':'<div class="field"><label for="relicName">Название</label><input id="relicName" maxlength="80" placeholder="Например, рог минотавра"></div><div class="field"><label for="relicWeight">Вес, кг</label><input id="relicWeight" type="number" min="0" max="100000" step="any" value="0"></div>'}
+ <div class="field"><label for="relicPower">Пассивное свойство</label><textarea id="relicPower" rows="3" maxlength="1200" placeholder="Что даёт предмет, пока он при герое?">${esc(props?.text||"")}</textarea></div>
+ <div class="effect-modifiers"><div class="tiny">Числовые изменения применяются автоматически. Остальные свойства остаются в описании.</div><div id="relicMods">${modifierRowsHtml(props?.modifiers||[])}</div><button type="button" class="small" id="relicAddModifier">＋ Добавить изменение</button></div>
+ <div class="actions"><button type="button" class="primary" id="relicSave">${existing?"Сохранить":"Носить при себе"}</button>${existing?'<button type="button" id="relicPutAway">В сумку</button>':''}</div>`);
+ const rows=document.getElementById("relicMods");
+ const read=()=>[...rows.querySelectorAll(".modifier-row")].map(row=>({target:row.querySelector("select").value,amount:Number(row.querySelector("input").value)}));
+ document.getElementById("relicAddModifier").onclick=()=>{const list=read();if(list.length<16)rows.innerHTML=modifierRowsHtml([...list,{target:"ac",amount:1}])};
+ rows.onclick=event=>{const btn=event.target.closest("[data-remove-mod]");if(!btn)return;rows.innerHTML=modifierRowsHtml(read().filter((_,i)=>i!==Number(btn.dataset.removeMod)))};
+ document.getElementById("relicSave").onclick=()=>{
+  const mods=read();
+  if(mods.some(m=>!Number.isInteger(m.amount)||Math.abs(m.amount)>100))return alert("Введи целые изменения от −100 до +100.");
+  const properties={text:document.getElementById("relicPower").value.trim(),modifiers:mods.filter(m=>m.amount!==0)};
+  const active=carriedRelics();
+  if(existing)state.character.carriedRelics=active.map(i=>i.id===item.id?{...i,relicProperties:properties}:i);
+  else{
+   let next;
+   if(mode==="bag"){next=takeOneFromBag(item.id);if(!next)return}
+   else{
+    const name=document.getElementById("relicName").value.trim();
+    const weight=Number(document.getElementById("relicWeight").value);
+    if(!name)return alert("Введи название реликвии.");
+    if(!Number.isFinite(weight)||weight<0||weight>100000)return alert("Укажи вес от 0 до 100 000 кг.");
+    next={id:nextItemId(),name,weight,emoji:"✦",description:"",qty:1,kind:"gear"};
+   }
+   delete next.slot;
+   state.character.carriedRelics=[...active,{...next,relicProperties:properties}];
+  }
+  selectedBagId=null;closeModal();save();
+ };
+ if(existing)document.getElementById("relicPutAway").onclick=()=>{
+  if(!addToBag(item))return alert("Сумка полна. Освободи ячейку, чтобы убрать реликвию.");
+  state.character.carriedRelics=carriedRelics().filter(i=>i.id!==item.id);
+  selectedBagId=null;closeModal();save();
+ };
+}
 const openEffectEditor=(defaultCategory="character")=>{
  let draftModifiers=[{target:"stat:СИЛ",amount:0}];
  const buildModifierSection=()=>`<div id="modifierSection" class="effect-modifiers"><div class="tiny">Укажи только те числовые изменения, которые эффект действительно даёт персонажу.</div><div id="modifierRows">${modifierRowsHtml(draftModifiers)}</div><button type="button" class="small" id="addModifier">＋ Добавить изменение</button></div>`;
